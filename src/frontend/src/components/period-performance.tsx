@@ -16,6 +16,7 @@ export function PeriodPerformance({
   currency = "EUR",
   period,
   label = "Return",
+  amountText,
   className,
 }: {
   pct: number;
@@ -23,6 +24,8 @@ export function PeriodPerformance({
   currency?: string;
   period: string;
   label?: string;
+  /** Preformatted signed change, for figures that aren't money (e.g. unit values). */
+  amountText?: string;
   className?: string;
 }) {
   const isNegative = pct < 0;
@@ -48,7 +51,7 @@ export function PeriodPerformance({
             amount < 0 ? "text-negative-ink" : "text-positive",
           )}
         >
-          <PrivateNumber text={signedMoney(amount, currency)} />
+          <PrivateNumber text={amountText ?? signedMoney(amount, currency)} />
         </span>
       </span>
     </span>

@@ -80,11 +80,6 @@ export function formatFixed(value: number, digits: number): string {
   }).format(value);
 }
 
-/** Short month name for a 0-based month, e.g. "Jan" / "gen". */
-export function shortMonthName(month: number): string {
-  return cachedDateFormatter("short-month", { month: "short" }).format(new Date(2000, month, 15));
-}
-
 /** Compact currency for tight spaces like chart axes, e.g. "€45k", "€2.0k". */
 export function compactMoney(value: number, currency = "EUR"): string {
   return cachedFormatter(compactMoneyFormatters, currency, {

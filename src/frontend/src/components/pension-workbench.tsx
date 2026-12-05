@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, type FormEvent, type ReactElement } from "react";
+import { useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { ClipboardPaste, Coins, Hourglass, PiggyBank, Pencil, Plus, Trash2, TrendingUp } from "lucide-react";
+import { ClipboardPaste, PiggyBank, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,17 +23,10 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTable, type Column } from "@/components/data-table";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
-import { StatCard } from "@/components/stat-card";
 import { PensionChart } from "@/components/charts/pension-chart";
 import { PensionUnitChart } from "@/components/charts/pension-unit-chart";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { PeriodFilter, sparseWindow } from "@/components/period-filter";
+import { PeriodPerformance } from "@/components/period-performance";
 import {
   SEGMENTED_CONTROL_ACTIVE_CLASS,
   SEGMENTED_CONTROL_CLASS,
@@ -63,7 +56,6 @@ import {
   formatPercent,
   monthLabel,
   shortDate,
-  shortMonthName,
 } from "@/lib/format";
 import { parseUnitPrices } from "@/lib/pension-prices";
 import { cn } from "@/lib/utils";
@@ -103,40 +95,88 @@ export function PensionWorkbench() {
 
   return (
     <>
-      <FundHeader funds={funds} fund={fund} onSelect={setSelectedId} />
+      {funds.length > 1 ? <FundSwitcher funds={funds} fund={fund} onSelect={setSelectedId} /> : null}
       <FundKpis fund={fund} />
-      <Card className="col-span-12 gap-0 p-5 animate-fu">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="font-display text-base font-semibold">{t("chartTitle")}</p>
-            <p className="text-xs text-muted-foreground">{t("chartSubtitle")}</p>
-          </div>
-        </div>
-        <div className="mt-4">
-          {fund.series.length >= 2 ? (
-            <PensionChart data={fund.series} currency={fund.currency} />
-          ) : (
-            <div className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
-              {t("notEnoughHistory")}
-            </div>
-          )}
-        </div>
-      </Card>
+      <FundChartCard fund={fund} />
       <UnitPriceCard fund={fund} />
-      {fund.unitPrices.length > 0 ? (
-        <>
-          <UnitReturnsCard fund={fund} />
-          <UnitPricesCard fund={fund} />
-        </>
-      ) : null}
       <ValuationsCard fund={fund} />
+      <UnitPricesCard fund={fund} />
       <ContributionsCard fund={fund} />
     </>
   );
 }
 
-/** Fund switcher (when several), name and fund-level actions. */
-function FundHeader({
+/** Cumulative contributions by source topped by the return, with a period filter. */
+function FundChartCard({ fund }: { fund: PensionFund }) {
+  const t = useTranslations("pensionPage");
+  const inv = useTranslations("investmentsPage");
+  const ov = useTranslations("overviewPage");
+  const [period, setPeriod] = useState<string>("Max");
+  const data = sparseWindow(fund.series, period);
+  const valued = data.filter((p) => p.value != null);
+  const first = valued[0]?.value;
+  const last = valued.at(-1)?.value ?? fund.summary.value;
+  return (
+    <Card className="col-span-12 gap-0 p-5 animate-fu xl:col-span-6">
+      <ChartHeader
+        title={t("chartTitle")}
+        figure={last == null ? "—" : <MoneyAmount value={last} currency={fund.currency} />}
+        performance={
+          first && last != null && valued.length >= 2 ? (
+            <PeriodPerformance
+              pct={((last - first) / first) * 100}
+              amount={last - first}
+              currency={fund.currency}
+              period={period}
+              label={ov("change")}
+            />
+          ) : null
+        }
+      >
+        <PeriodFilter value={period} onChange={setPeriod} maxLabel={inv("max")} />
+      </ChartHeader>
+      {/* The chart fills whatever height the row gets from the unit-value card beside it. */}
+      <div className="relative mt-4 min-h-[260px] flex-1 sm:min-h-[300px]">
+        {data.length >= 2 ? (
+          <div className="absolute inset-0">
+            <PensionChart data={data} currency={fund.currency} className="aspect-auto h-full w-full" />
+          </div>
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            {t("notEnoughHistory")}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** Chart card header in the Overview net-worth style: label, big figure, period change; filter on the right. */
+function ChartHeader({
+  title,
+  figure,
+  performance,
+  children,
+}: {
+  title: string;
+  figure: ReactNode;
+  performance: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-muted-foreground">{title}</p>
+        <p className="mt-1.5 font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{figure}</p>
+        {performance ? <div className="mt-2">{performance}</div> : null}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+/** Fund switcher, shown only when there are several funds. */
+function FundSwitcher({
   funds,
   fund,
   onSelect,
@@ -146,69 +186,22 @@ function FundHeader({
   onSelect: (id: string) => void;
 }) {
   const t = useTranslations("pensionPage");
-  const common = useTranslations("common");
-  const del = useDeletePensionFund();
   return (
-    <div className="col-span-12 flex flex-wrap items-center justify-between gap-3">
-      {funds.length > 1 ? (
-        <div role="group" aria-label={t("funds")} className={cn(SEGMENTED_CONTROL_CLASS, "w-full sm:w-fit")}>
-          {funds.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={f.id === fund.id}
-              onClick={() => onSelect(f.id)}
-              className={cn(
-                SEGMENTED_CONTROL_ITEM_CLASS,
-                f.id === fund.id ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
-              )}
-            >
-              {f.name}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="min-w-0">
-          <p className="truncate font-display text-xl font-semibold">{fund.name}</p>
-          {fund.note ? <p className="truncate text-xs text-muted-foreground">{fund.note}</p> : null}
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-1">
-        <FundDialog
-          fund={fund}
-          trigger={
-            <Button variant="ghost" size="icon" aria-label={t("editFund", { name: fund.name })}>
-              <Pencil />
-            </Button>
-          }
-        />
-        <ConfirmDialog
-          title={t("deleteFundTitle")}
-          description={t("deleteFundDescription", { name: fund.name })}
-          confirmLabel={common("delete")}
-          confirmVariant="destructive"
-          onConfirm={() =>
-            del.mutate(fund.id, {
-              onSuccess: () => toast.success(t("fundDeleted")),
-              onError: (e) => toast.error(e.message),
-            })
-          }
-          trigger={
-            <Button variant="ghost" size="icon" aria-label={t("deleteFund", { name: fund.name })}>
-              <Trash2 />
-            </Button>
-          }
-        />
-        <FundDialog
-          onSaved={onSelect}
-          trigger={
-            <Button variant="outline" size="sm">
-              <Plus data-icon="inline-start" />
-              {t("addFund")}
-            </Button>
-          }
-        />
-      </div>
+    <div role="group" aria-label={t("funds")} className={cn(SEGMENTED_CONTROL_CLASS, "col-span-12 w-full sm:w-fit")}>
+      {funds.map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          aria-pressed={f.id === fund.id}
+          onClick={() => onSelect(f.id)}
+          className={cn(
+            SEGMENTED_CONTROL_ITEM_CLASS,
+            f.id === fund.id ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
+          )}
+        >
+          {f.name}
+        </button>
+      ))}
     </div>
   );
 }
@@ -218,57 +211,54 @@ function FundKpis({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
   const s = fund.summary;
   const cur = fund.currency;
+  const gainTone = s.gain != null && s.gain < 0 ? "text-negative-ink" : "text-positive";
   return (
-    <div className="col-span-12 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard
-        label={t("value")}
-        icon={PiggyBank}
-        value={
-          s.value == null ? (
-            <span className="text-base text-muted-foreground">{t("awaitingValuation")}</span>
-          ) : (
-            <MoneyAmount value={s.value} currency={cur} className="font-mono text-2xl font-semibold" />
-          )
-        }
-        delta={s.valueDate ? { label: t("asOf", { date: shortDate(s.valueDate) }), tone: "muted" } : undefined}
-      />
-      <StatCard
-        label={t("contributed")}
-        icon={Coins}
-        value={<MoneyAmount value={s.contributed.total} currency={cur} className="font-mono text-2xl font-semibold" />}
-      >
-        <p className="mt-2 text-xs text-muted-foreground">
-          {t("tfr")} <PrivateNumber text={formatMoney(s.contributed.tfr, cur)} /> ·{" "}
-          {t("employee")} <PrivateNumber text={formatMoney(s.contributed.employee, cur)} /> ·{" "}
-          {t("employer")} <PrivateNumber text={formatMoney(s.contributed.employer, cur)} />
-        </p>
-      </StatCard>
-      <StatCard
-        label={t("return")}
-        icon={TrendingUp}
-        accent={s.gain != null && s.gain < 0 ? "negative" : "positive"}
-        value={
-          s.gain == null ? (
-            <span className="text-base text-muted-foreground">—</span>
-          ) : (
-            <MoneyAmount value={s.gain} currency={cur} colored signed className="font-mono text-2xl font-semibold" />
-          )
-        }
-        delta={
-          s.gainPct == null
-            ? undefined
-            : { label: formatPercent(s.gainPct), tone: s.gainPct >= 0 ? "positive" : "negative" }
-        }
-      />
-      <StatCard
-        label={t("pending")}
-        icon={Hourglass}
-        value={<MoneyAmount value={s.pending} currency={cur} className="font-mono text-2xl font-semibold" />}
-      >
-        <p className="mt-2 text-xs text-muted-foreground">{t("pendingHelp")}</p>
-      </StatCard>
-    </div>
+    <>
+      <Kpi label={t("value")}>
+        {s.value == null ? (
+          <span className="text-base text-muted-foreground">{t("awaitingValuation")}</span>
+        ) : (
+          <MoneyAmount value={s.value} currency={cur} />
+        )}
+        {s.valueDate ? <KpiNote>{t("asOf", { date: shortDate(s.valueDate) })}</KpiNote> : null}
+      </Kpi>
+      <Kpi label={t("contributed")}>
+        <MoneyAmount value={s.contributed.total} currency={cur} />
+        <KpiNote>
+          {t("tfr")} <PrivateNumber text={formatMoney(s.contributed.tfr, cur)} /> · {t("employeeShort")}{" "}
+          <PrivateNumber text={formatMoney(s.contributed.employee, cur)} /> · {t("employerShort")}{" "}
+          <PrivateNumber text={formatMoney(s.contributed.employer, cur)} />
+        </KpiNote>
+      </Kpi>
+      <Kpi label={t("return")}>
+        {s.gain == null ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <MoneyAmount value={s.gain} currency={cur} colored signed />
+        )}
+        {s.gainPct != null ? <KpiNote className={cn("font-semibold", gainTone)}>{formatPercent(s.gainPct)}</KpiNote> : null}
+      </Kpi>
+      <Kpi label={t("pending")}>
+        <MoneyAmount value={s.pending} currency={cur} />
+        <KpiNote>{t("pendingHelp")}</KpiNote>
+      </Kpi>
+    </>
   );
+}
+
+/** Compact KPI tile matching the Overview row: label, figure, one short note. */
+function Kpi({ label, children }: { label: string; children: [ReactNode, ReactNode] }) {
+  return (
+    <Card className="col-span-6 gap-0 p-5 animate-fu xl:col-span-3">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-2.5 font-mono text-2xl font-semibold tabular-nums">{children[0]}</p>
+      {children[1]}
+    </Card>
+  );
+}
+
+function KpiNote({ children, className }: { children: ReactNode; className?: string }) {
+  return <span className={cn("mt-1 block text-xs text-muted-foreground", className)}>{children}</span>;
 }
 
 /** Monthly official valuations (newest first). */
@@ -314,13 +304,14 @@ function ValuationsCard({ fund }: { fund: PensionFund }) {
     },
   ];
   return (
-    <Card className="col-span-12 gap-3 p-5 animate-fu xl:col-span-5">
+    <Card className="col-span-12 flex flex-col gap-3 p-5 animate-fu xl:col-span-6">
       <SectionHeader
         title={t("valuationsTitle")}
         subtitle={t("valuationsSubtitle")}
         action={<ValuationDialog fund={fund} trigger={<Button size="sm"><Plus data-icon="inline-start" />{t("addValuation")}</Button>} />}
       />
-      <DataTable
+      <CappedTable
+        title={t("valuationsTitle")}
         columns={columns}
         data={fund.valuations}
         getRowKey={(v) => v.id}
@@ -369,19 +360,68 @@ function ContributionsCard({ fund }: { fund: PensionFund }) {
     },
   ];
   return (
-    <Card className="col-span-12 gap-3 p-5 animate-fu xl:col-span-7">
+    <Card className="col-span-12 flex flex-col gap-3 p-5 animate-fu">
       <SectionHeader
         title={t("contributionsTitle")}
         subtitle={t("contributionsSubtitle")}
         action={<ContributionDialog fund={fund} trigger={<Button size="sm"><Plus data-icon="inline-start" />{t("addContribution")}</Button>} />}
       />
-      <DataTable
+      <CappedTable
+        title={t("contributionsTitle")}
         columns={columns}
         data={fund.contributions}
         getRowKey={(c) => c.id}
         emptyState={<p className="py-6 text-center text-sm text-muted-foreground">{t("noContributions")}</p>}
       />
     </Card>
+  );
+}
+
+const VISIBLE_ROWS = 10;
+
+/**
+ * The newest rows inline (cards in a row keep the same height); the full list
+ * opens in a dialog from a "show all" link under the table.
+ */
+function CappedTable<T>({
+  title,
+  columns,
+  data,
+  getRowKey,
+  emptyState,
+}: {
+  title: string;
+  columns: Column<T>[];
+  data: T[];
+  getRowKey: (row: T) => string;
+  emptyState: React.ReactNode;
+}) {
+  const t = useTranslations("pensionPage");
+  const hidden = data.length - VISIBLE_ROWS;
+  return (
+    <>
+      <DataTable columns={columns} data={data.slice(0, VISIBLE_ROWS)} getRowKey={getRowKey} emptyState={emptyState} />
+      {hidden > 0 ? (
+        <Dialog>
+          <DialogTrigger
+            render={
+              <Button variant="ghost" size="sm" className="mt-auto self-center text-muted-foreground">
+                {t("showAll", { count: data.length })}
+              </Button>
+            }
+          />
+          <DialogContent className="sm:max-w-3xl">
+            <DialogHeader>
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription>{t("allRows", { count: data.length })}</DialogDescription>
+            </DialogHeader>
+            <div className="max-h-[65vh] overflow-y-auto">
+              <DataTable columns={columns} data={data} getRowKey={getRowKey} />
+            </div>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </>
   );
 }
 
@@ -701,30 +741,14 @@ function Pct({ value }: { value: number | null }) {
 /** Compartment performance from the public month-end unit values. */
 function UnitPriceCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
+  const inv = useTranslations("investmentsPage");
+  const ov = useTranslations("overviewPage");
+  const [period, setPeriod] = useState<string>("Max");
   const stats = fund.unitStats;
-  const history = [...fund.unitPrices].reverse(); // oldest first for the chart
-  const actions = (
-    <div className="flex flex-wrap gap-2">
-      <PasteUnitPricesDialog
-        fund={fund}
-        trigger={
-          <Button variant="outline" size="sm">
-            <ClipboardPaste data-icon="inline-start" />
-            {t("pastePrices")}
-          </Button>
-        }
-      />
-      <UnitPriceDialog
-        fund={fund}
-        trigger={
-          <Button size="sm">
-            <Plus data-icon="inline-start" />
-            {t("addUnitPrice")}
-          </Button>
-        }
-      />
-    </div>
-  );
+  const history = sparseWindow([...fund.unitPrices].reverse(), period); // oldest first
+  const first = history[0]?.price;
+  const last = history.at(-1)?.price;
+  const change = first && last != null && history.length >= 2 ? last - first : null;
   const metrics = [
     { label: t("monthReturn"), value: stats.monthPct },
     { label: t("ytdReturn"), value: stats.ytdPct },
@@ -732,30 +756,39 @@ function UnitPriceCard({ fund }: { fund: PensionFund }) {
     { label: t("sinceStartReturn"), value: stats.sincePct },
   ];
   return (
-    <Card className="col-span-12 gap-0 p-5 animate-fu">
-      <SectionHeader title={t("unitTitle")} subtitle={t("unitSubtitle")} action={actions} />
+    <Card className="col-span-12 gap-0 p-5 animate-fu xl:col-span-6">
+      <ChartHeader
+        title={t("unitTitle")}
+        figure={last == null ? "—" : unitValue(last)}
+        performance={
+          change != null && first ? (
+            <PeriodPerformance
+              pct={(change / first) * 100}
+              amount={change}
+              amountText={`${change >= 0 ? "+" : "−"}${unitValue(Math.abs(change))}`}
+              period={period}
+              label={ov("change")}
+            />
+          ) : null
+        }
+      >
+        {stats.latest ? <PeriodFilter value={period} onChange={setPeriod} maxLabel={inv("max")} /> : null}
+      </ChartHeader>
       {stats.latest ? (
         <>
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-border py-3 sm:grid-cols-5">
-            <div className="col-span-2 sm:col-span-1">
-              <dt className="text-xs text-muted-foreground">{t("latestUnitValue")}</dt>
-              <dd className="mt-0.5 flex items-baseline gap-2">
-                <span className="font-mono text-lg font-semibold tabular-nums">{unitValue(stats.latest.price)}</span>
-                <span className="text-xs text-muted-foreground">{monthLabel(stats.latest.date)}</span>
-              </dd>
-            </div>
+          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-y border-border py-2.5 sm:grid-cols-4">
             {metrics.map((m) => (
               <div key={m.label}>
-                <dt className="text-xs text-muted-foreground">{m.label}</dt>
-                <dd className="mt-0.5 text-lg font-semibold">
+                <dt className="truncate text-xs text-muted-foreground">{m.label}</dt>
+                <dd className="mt-0.5 text-base font-semibold">
                   <Pct value={m.value} />
                 </dd>
               </div>
             ))}
           </dl>
-          <div className="mt-4">
+          <div className="mt-3">
             {history.length >= 2 ? (
-              <PensionUnitChart data={history} />
+              <PensionUnitChart data={history} className="h-[240px] w-full sm:h-[260px]" />
             ) : (
               <p className="py-10 text-center text-sm text-muted-foreground">{t("unitNotEnoughHistory")}</p>
             )}
@@ -764,50 +797,6 @@ function UnitPriceCard({ fund }: { fund: PensionFund }) {
       ) : (
         <p className="mt-4 max-w-xl text-sm text-muted-foreground">{t("unitEmpty")}</p>
       )}
-    </Card>
-  );
-}
-
-/** Month-by-month returns per year, plus the year's total. */
-function UnitReturnsCard({ fund }: { fund: PensionFund }) {
-  const t = useTranslations("pensionPage");
-  const cell = "px-2 py-2 text-right text-xs";
-  return (
-    <Card className="col-span-12 gap-3 p-5 animate-fu xl:col-span-8 xl:self-start">
-      <div>
-        <p className="font-display text-base font-semibold">{t("returnsTitle")}</p>
-        <p className="text-xs text-muted-foreground">{t("returnsSubtitle")}</p>
-      </div>
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="px-2 text-xs">{t("year")}</TableHead>
-              {Array.from({ length: 12 }, (_, m) => (
-                <TableHead key={m} className={cn(cell, "capitalize")}>
-                  {shortMonthName(m)}
-                </TableHead>
-              ))}
-              <TableHead className={cn(cell, "font-semibold text-foreground")}>{t("yearTotal")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {fund.unitReturns.map((y) => (
-              <TableRow key={y.year}>
-                <TableCell className="px-2 font-mono text-xs font-semibold tabular-nums">{y.year}</TableCell>
-                {y.months.map((m, i) => (
-                  <TableCell key={i} className={cell}>
-                    <Pct value={m} />
-                  </TableCell>
-                ))}
-                <TableCell className={cn(cell, "border-l border-border font-semibold")}>
-                  <Pct value={y.yearPct} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
     </Card>
   );
 }
@@ -845,15 +834,40 @@ function UnitPricesCard({ fund }: { fund: PensionFund }) {
     },
   ];
   return (
-    <Card className="col-span-12 gap-3 p-5 animate-fu xl:col-span-4">
-      <div>
-        <p className="font-display text-base font-semibold">{t("unitPricesTitle")}</p>
-        <p className="text-xs text-muted-foreground">{t("unitPricesSubtitle", { count: fund.unitPrices.length })}</p>
-      </div>
-      {/* ponytail: fixed-height scroller; paginate if a fund ever has decades of prices */}
-      <div className="max-h-[360px] overflow-y-auto">
-        <DataTable columns={columns} data={fund.unitPrices} getRowKey={(p) => p.id} />
-      </div>
+    <Card className="col-span-12 flex flex-col gap-3 p-5 animate-fu xl:col-span-6">
+      <SectionHeader
+        title={t("unitPricesTitle")}
+        subtitle={t("unitPricesSubtitle", { count: fund.unitPrices.length })}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <PasteUnitPricesDialog
+              fund={fund}
+              trigger={
+                <Button variant="outline" size="sm">
+                  <ClipboardPaste data-icon="inline-start" />
+                  {t("pastePrices")}
+                </Button>
+              }
+            />
+            <UnitPriceDialog
+              fund={fund}
+              trigger={
+                <Button size="sm">
+                  <Plus data-icon="inline-start" />
+                  {t("addUnitPrice")}
+                </Button>
+              }
+            />
+          </div>
+        }
+      />
+      <CappedTable
+        title={t("unitPricesTitle")}
+        columns={columns}
+        data={fund.unitPrices}
+        getRowKey={(p) => p.id}
+        emptyState={<p className="py-6 text-center text-sm text-muted-foreground">{t("noUnitPrices")}</p>}
+      />
     </Card>
   );
 }
@@ -959,5 +973,75 @@ function PasteUnitPricesDialog({ fund, trigger }: { fund: PensionFund; trigger: 
             })}
       </p>
     </FormDialog>
+  );
+}
+
+/** Settings → pension funds: create, rename and delete the funds tracked under Wealth → Pension. */
+export function PensionFundsSettingsCard() {
+  const t = useTranslations("pensionPage");
+  const common = useTranslations("common");
+  const { data } = usePension();
+  const del = useDeletePensionFund();
+  const funds = data ?? [];
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("funds")}</CardTitle>
+        <CardDescription>{t("settingsDescription")}</CardDescription>
+        <CardAction>
+          <FundDialog
+            trigger={
+              <Button variant="outline" size="sm">
+                <Plus data-icon="inline-start" />
+                {t("addFund")}
+              </Button>
+            }
+          />
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        {funds.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("emptyTitle")}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {funds.map((fund) => (
+              <div key={fund.id} className="flex items-center justify-between gap-1 rounded-lg border bg-card px-3 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{fund.name}</p>
+                  {fund.note ? <p className="truncate text-xs text-muted-foreground">{fund.note}</p> : null}
+                </div>
+                <div className="flex shrink-0 items-center">
+                  <FundDialog
+                    fund={fund}
+                    trigger={
+                      <Button variant="ghost" size="icon-sm" aria-label={t("editFund", { name: fund.name })}>
+                        <Pencil />
+                      </Button>
+                    }
+                  />
+                  <ConfirmDialog
+                    title={t("deleteFundTitle")}
+                    description={t("deleteFundDescription", { name: fund.name })}
+                    confirmLabel={common("delete")}
+                    confirmVariant="destructive"
+                    onConfirm={() =>
+                      del.mutate(fund.id, {
+                        onSuccess: () => toast.success(t("fundDeleted")),
+                        onError: (e) => toast.error(e.message),
+                      })
+                    }
+                    trigger={
+                      <Button variant="ghost" size="icon-sm" aria-label={t("deleteFund", { name: fund.name })}>
+                        <Trash2 />
+                      </Button>
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
