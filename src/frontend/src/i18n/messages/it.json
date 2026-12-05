@@ -654,6 +654,8 @@
     "tag": "Tag",
     "from": "Dal",
     "to": "Al",
-    "clearRange": "Rimuovi intervallo"
+    "clearRange": "Rimuovi intervallo",
+    "type": "Tipo",
+    "period": "Periodo"
   }
 }

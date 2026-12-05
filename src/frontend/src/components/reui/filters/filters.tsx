@@ -1,5 +1,7 @@
 "use client"
 
+import { XIcon } from "lucide-react"
+
 import * as React from "react"
 import { FiltersAdvanced } from "@/components/reui/filters/filters-advanced"
 import { FiltersBuilder } from "@/components/reui/filters/filters-builder"
@@ -1129,18 +1131,19 @@ export function FiltersRow({ trigger, showClear, className }: FiltersRowProps) {
       {showClear && ruleCount > 0 ? (
         // `ms-auto` and not `ml-auto`, so Clear stays on the trailing edge
         // under RTL, where the whole bar mirrors.
+        // Ledgerly: an icon X beside the Add filter trigger, not a trailing word.
         <Button
           variant="outline"
-          /* The same rung as the Add filter trigger beside it. */
-          size={sizes.button}
-          className="ms-auto"
+          size={sizes.icon}
+          aria-label={actions.labels.clear}
+          title={actions.labels.clear}
           /* `disabled` for the hard flag, `aria-disabled` for the soft one, so
              a read-only Clear keeps its tab stop and can still be found. */
           disabled={actions.disabled}
           {...filterReadOnlyProps(actions)}
           onClick={() => actions.clearQuery()}
         >
-          {actions.labels.clear}
+          <XIcon />
         </Button>
       ) : null}
 
