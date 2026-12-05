@@ -139,12 +139,15 @@ export function PillarsCard({
         </div>
       ) : null}
 
-      <ul className="mt-3 flex flex-col divide-y divide-border">
+      {/* When the card beside it sets a taller row, the pillars share the spare height: each
+          row grows by the same amount and keeps its content centred, so the list reads as four
+          bands instead of a list with a hole under it. Stacked (mobile) there is nothing to share. */}
+      <ul className="mt-3 flex flex-1 flex-col divide-y divide-border">
         {slots.map(({ position, pillar, members, total }) => {
           const color = PILLAR_COLORS[position - 1];
           const name = pillar?.name ?? t("pillarN", { number: position });
           return (
-            <li key={position} className="flex flex-col gap-2 py-3 last:pb-0">
+            <li key={position} className="flex grow flex-col justify-center gap-2 py-3 last:pb-1">
               <div className="flex items-center gap-2.5">
                 <span
                   className={cn(
