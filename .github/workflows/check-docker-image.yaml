@@ -117,7 +117,8 @@ jobs:
           test "$(docker compose exec -T backend id -un)" = bun
           test "$(docker compose exec -T frontend id -un)" = bun
           docker compose exec -T frontend sh -c 'mkdir -p .next/cache && touch .next/cache/smoke'
-          docker compose logs worker | grep -q "Apple Wallet worker started"
+          # The worker runs migrate deploy before it starts, so give it up to 60 s.
+          timeout 60 sh -c 'until docker compose logs worker | grep -q "Apple Wallet worker started"; do sleep 2; done'
 
       - name: Logs on failure
         if: failure()
