@@ -26,6 +26,8 @@ export function useDashboard(months?: number) {
 export function useNetWorthHistory() {
   return useQuery({
     queryKey: queryKeys.netWorthHistory,
+    // Heavy server computation; every ledger mutation invalidates ["dashboard"].
+    staleTime: 5 * 60_000,
     queryFn: async () =>
       unwrap<NetWorthPoint[]>(await api.dashboard["networth-history"].$get()),
   });

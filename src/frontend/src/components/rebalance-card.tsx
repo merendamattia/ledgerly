@@ -39,7 +39,7 @@ import {
   type RebalanceGroup,
 } from "@/hooks/use-rebalance";
 import type { DashboardData } from "@/hooks/use-dashboard";
-import { cn } from "@/lib/utils";
+import { cn, compareText } from "@/lib/utils";
 
 type Holding = DashboardData["netWorth"]["holdings"][number];
 
@@ -135,7 +135,7 @@ export function RebalanceCard({
       });
     }
 
-    return out.sort((a, b) => b.value - a.value);
+    return out.sort((a, b) => compareText(a.name, b.name));
   }, [groups.data, holdings, totalValue]);
 
   const totals = useMemo(

@@ -17,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts, useDeleteAccount, type Account } from "@/hooks/use-accounts";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
-import { cn } from "@/lib/utils";
+import { cn, compareText } from "@/lib/utils";
 
 const SECTION_ORDER = ["LIQUIDITY", "CREDIT", "OTHER_ASSET"];
 
@@ -145,7 +145,7 @@ export default function AccountsPage() {
     category,
     items: accounts
       .filter((account) => account.category === category)
-      .sort((a, b) => a.name.localeCompare(b.name)),
+      .sort((a, b) => compareText(a.name, b.name)),
   })).filter((section) => section.items.length > 0);
 
   return (

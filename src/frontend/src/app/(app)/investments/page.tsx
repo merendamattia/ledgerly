@@ -20,7 +20,7 @@ import { useDashboard, type DashboardData } from "@/hooks/use-dashboard";
 import { useInvestmentHistory } from "@/hooks/use-investments";
 import { usePrivacyMode } from "@/components/privacy-mode";
 import { formatNumber, formatPercent, truncate } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn, compareText } from "@/lib/utils";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
 
 const PositionTransactionsDialog = dynamic(
@@ -133,11 +133,15 @@ export default function InvestmentsPage() {
   const filteredHoldings = useMemo(
     () =>
       (classFilter === "ALL" ? [...holdings] : holdings.filter((h) => h.type === classFilter)).sort(
-        (a, b) => b.value - a.value,
+        (a, b) => compareText(a.name, b.name),
       ),
     [classFilter, holdings],
   );
-  const classes = ["ALL", ...new Set(holdings.map((h) => h.type))];
+  const classLabel = (cls: string) => tickerTypes[cls as keyof typeof tickerTypes] ?? cls;
+  const classes = [
+    "ALL",
+    ...[...new Set(holdings.map((h) => h.type))].sort((a, b) => compareText(classLabel(a), classLabel(b))),
+  ];
   const totalValue = useMemo(() => holdings.reduce((s, h) => s + h.value, 0), [holdings]);
 
   if (searchParams.get("view") === "accounts") {
@@ -268,7 +272,7 @@ export default function InvestmentsPage() {
                       : "border bg-card text-foreground hover:bg-muted",
                   )}
                 >
-                  {cls === "ALL" ? t("all") : (tickerTypes[cls as keyof typeof tickerTypes] ?? cls)}
+                  {cls === "ALL" ? t("all") : classLabel(cls)}
                 </button>
               );
             })}

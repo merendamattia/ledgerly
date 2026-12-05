@@ -12,6 +12,8 @@ export type CashflowMatrix = InferResponseType<
 export function useCashflowMatrix() {
   return useQuery({
     queryKey: queryKeys.cashflowMatrix,
+    // Heavy server computation; every ledger mutation invalidates ["dashboard"].
+    staleTime: 5 * 60_000,
     queryFn: async () => unwrap<CashflowMatrix>(await api.dashboard["cashflow-matrix"].$get()),
   });
 }

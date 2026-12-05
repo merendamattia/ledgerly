@@ -53,7 +53,7 @@ import {
   resolveTransactionRange,
   shouldShowTransactionInsights,
 } from "@/lib/transaction-period";
-import { cn } from "@/lib/utils";
+import { cn, compareText } from "@/lib/utils";
 import {
   SEGMENTED_CONTROL_ACTIVE_CLASS,
   SEGMENTED_CONTROL_INACTIVE_CLASS,
@@ -150,7 +150,7 @@ export default function TransactionsPage() {
       { value: "all", label: tr("allCategories") },
       ...(categories.data ?? [])
         .slice()
-        .sort((a, b) => a.name.localeCompare(b.name))
+        .sort((a, b) => compareText(a.name, b.name))
         .map((c) => ({ value: c.id, label: c.name })),
     ],
     [categories.data, tr],

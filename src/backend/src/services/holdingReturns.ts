@@ -23,38 +23,40 @@ export interface HoldingReturn {
 export async function computeHoldingReturns(userId: string, from?: Date): Promise<HoldingReturn[]> {
   const holdings = await holdingRepository.list(userId);
   const latestByTicker = await latestPrices(holdings.map((h) => h.tickerId));
-  const out: HoldingReturn[] = [];
-  for (const h of holdings) {
-    const latest = latestByTicker.get(h.tickerId);
-    if (!latest) continue;
+  // Per-holding lookups are independent: run them concurrently (was N sequential round-trips).
+  const rows = await Promise.all(
+    holdings.map(async (h): Promise<HoldingReturn | null> => {
+      const latest = latestByTicker.get(h.tickerId);
+      if (!latest) return null;
 
-    // Max (no `from`) starts at the oldest transaction for this asset.
-    let windowStart = from;
-    if (!windowStart) {
-      const txs = await investmentTransactionRepository.listByTicker(userId, h.tickerId);
-      windowStart = txs[0]?.date;
-    }
+      // Max (no `from`) starts at the oldest transaction for this asset.
+      let windowStart = from;
+      if (!windowStart) {
+        const txs = await investmentTransactionRepository.listByTicker(userId, h.tickerId);
+        windowStart = txs[0]?.date;
+      }
 
-    let baseClose: number | null = null;
-    if (windowStart) {
-      const base = await priceRepository.onOrBefore(h.tickerId, windowStart);
-      baseClose = base ? Number(base.close) : null;
-    }
-    if (baseClose === null) {
-      // No close at/before the window start: fall back to the earliest close.
-      const series = await priceRepository.series(h.tickerId);
-      baseClose = series[0] ? Number(series[0].close) : null;
-    }
-    if (baseClose === null || baseClose === 0) continue;
+      let baseClose: number | null = null;
+      if (windowStart) {
+        const base = await priceRepository.onOrBefore(h.tickerId, windowStart);
+        baseClose = base ? Number(base.close) : null;
+      }
+      if (baseClose === null) {
+        // No close at/before the window start: fall back to the earliest close.
+        const series = await priceRepository.series(h.tickerId);
+        baseClose = series[0] ? Number(series[0].close) : null;
+      }
+      if (baseClose === null || baseClose === 0) return null;
 
-    out.push({
-      holdingId: h.id,
-      tickerId: h.tickerId,
-      symbol: h.ticker.symbol,
-      name: h.ticker.name,
-      type: h.ticker.type,
-      returnPct: (Number(latest.close) / baseClose - 1) * 100,
-    });
-  }
-  return out;
+      return {
+        holdingId: h.id,
+        tickerId: h.tickerId,
+        symbol: h.ticker.symbol,
+        name: h.ticker.name,
+        type: h.ticker.type,
+        returnPct: (Number(latest.close) / baseClose - 1) * 100,
+      };
+    }),
+  );
+  return rows.filter((row): row is HoldingReturn => row !== null);
 }
