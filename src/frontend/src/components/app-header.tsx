@@ -1,8 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Search } from "lucide-react";
@@ -82,41 +81,10 @@ function CashflowPeriodControl({ className }: { className?: string }) {
   );
 }
 
-/** Portfolio · Accounts · Pension views of the Wealth page. */
-function WealthViews() {
-  const t = useTranslations("nav");
-  const view = useSearchParams().get("view");
-  const current = view === "accounts" || view === "pension" ? view : null;
-  const views = [
-    { view: null, label: t("portfolio") },
-    { view: "accounts", label: t("accounts") },
-    { view: "pension", label: t("pension") },
-  ] as const;
-  return (
-    <nav aria-label={t("wealthViews")} className="grid grid-cols-3 gap-1">
-      {views.map((entry) => (
-        <Button
-          key={entry.label}
-          size="sm"
-          nativeButton={false}
-          variant={current === entry.view ? "secondary" : "ghost"}
-          render={
-            <Link
-              href={entry.view ? `/investments?view=${entry.view}` : "/investments"}
-              aria-current={current === entry.view ? "page" : undefined}
-            />
-          }
-        >
-          {entry.label}
-        </Button>
-      ))}
-    </nav>
-  );
-}
-
 /**
  * Sticky page header: sidebar toggle, page title and the route's own controls
- * (search on Activity, period on Cash flow, the contextual Add action). Phones
+ * (search on Activity, period on Cash flow, the contextual Add action), then the
+ * notifications bell at the far right. Phones
  * get those controls on a second row so nothing scrolls sideways.
  */
 export function AppHeader() {
@@ -130,7 +98,6 @@ export function AppHeader() {
   const title = meta.titleKey ? nav(meta.titleKey) : common("appName");
   const showSearch = pathname.startsWith("/transactions");
   const showPeriod = pathname.startsWith("/cashflow");
-  const showWealth = pathname.startsWith("/investments");
   const addMode = addModeFor(pathname);
 
   const search = (
@@ -159,10 +126,8 @@ export function AppHeader() {
             {pageMeta(meta.subtitleKey)}
           </p>
         </div>
-        {showWealth ? <div className="hidden w-80 lg:block"><WealthViews /></div> : null}
         {showSearch ? <div className="hidden w-64 md:block">{search}</div> : null}
         {showPeriod ? <div className="hidden sm:block"><CashflowPeriodControl /></div> : null}
-        <NotificationCenter />
         {addMode ? (
           <>
             <Button aria-label={nav(ADD_LABEL_KEY[addMode])} onClick={() => setAddOpenFor(pathname)}>
@@ -178,14 +143,10 @@ export function AppHeader() {
             ) : null}
           </>
         ) : null}
+        <NotificationCenter />
       </div>
       {showSearch ? <div className="md:hidden">{search}</div> : null}
       {showPeriod ? <div className="sm:hidden"><CashflowPeriodControl className="w-full" /></div> : null}
-      {showWealth ? (
-        <div className="lg:hidden">
-          <WealthViews />
-        </div>
-      ) : null}
     </header>
   );
 }

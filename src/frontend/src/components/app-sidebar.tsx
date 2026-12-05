@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -33,11 +33,21 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { signOut, useSession } from "@/lib/auth-client";
 import { clearLedgerQueryCache } from "@/lib/query-keys";
+
+/** Views of the Wealth page, listed under it in the sidebar. */
+const WEALTH_VIEWS = [
+  { view: null, labelKey: "portfolio" },
+  { view: "accounts", labelKey: "accounts" },
+  { view: "pension", labelKey: "pension" },
+] as const;
 
 /** Tablets start on the icon rail so content keeps its room. */
 const TABLET_QUERY = "(min-width: 768px) and (max-width: 1023px)";
@@ -53,6 +63,8 @@ export function AppSidebar() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
+  const view = useSearchParams().get("view");
+  const wealthView = view === "accounts" || view === "pension" ? view : null;
   const { setOpen, setOpenMobile, isMobile } = useSidebar();
   const secondary = visibleSecondaryNavItems(session?.user.role);
   const tools = secondary.filter((item) => item.href !== "/settings" && !item.adminOnly);
@@ -69,7 +81,7 @@ export function AppSidebar() {
   // Close the phone sheet once a destination is picked.
   useEffect(() => {
     if (isMobile) setOpenMobile(false);
-  }, [pathname, isMobile, setOpenMobile]);
+  }, [pathname, wealthView, isMobile, setOpenMobile]);
 
   async function handleSignOut() {
     await signOut();
@@ -90,6 +102,28 @@ export function AppSidebar() {
           <entry.icon />
           <span>{label}</span>
         </SidebarMenuButton>
+        {entry.href === "/investments" ? (
+          <SidebarMenuSub>
+            {WEALTH_VIEWS.map((sub) => {
+              const current = active && wealthView === sub.view;
+              return (
+                <SidebarMenuSubItem key={sub.labelKey}>
+                  <SidebarMenuSubButton
+                    render={
+                      <Link
+                        href={sub.view ? `/investments?view=${sub.view}` : "/investments"}
+                        aria-current={current ? "page" : undefined}
+                      />
+                    }
+                    isActive={current}
+                  >
+                    <span>{t(sub.labelKey)}</span>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              );
+            })}
+          </SidebarMenuSub>
+        ) : null}
       </SidebarMenuItem>
     );
   };
