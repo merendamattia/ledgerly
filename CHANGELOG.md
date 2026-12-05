@@ -1,3 +1,47 @@
+# [2.8.0](https://github.com/merendamattia/ledgerly/compare/v2.7.0...v2.8.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* **backend:** invalidate the response cache on every Prisma write ([a5e2ed5](https://github.com/merendamattia/ledgerly/commit/a5e2ed528c43cbf499f0355442139c341f24966b))
+* **backend:** keep the CSV calendar day when importing snapshots ([a2a2d0b](https://github.com/merendamattia/ledgerly/commit/a2a2d0b335e17d11e49a079a7baf4d6293d2d492))
+* **frontend:** "Rebalance now" as a text action in the card header ([4a43225](https://github.com/merendamattia/ledgerly/commit/4a43225fb160640d297bb1da968a495f0e19d3fa))
+* **frontend:** brand-green round avatar with initials in the sidebar footer ([572e31f](https://github.com/merendamattia/ledgerly/commit/572e31f3387d93f7f111b72c927ac66f919e7b6e))
+* **frontend:** cash flow trend range, net savings split bar, sankey label spacing ([b72b6e7](https://github.com/merendamattia/ledgerly/commit/b72b6e780a97fab5bb2f3caca1b40fb2131de46b))
+* **frontend:** collapsed sidebar group label no longer blocks the item above ([906fd3e](https://github.com/merendamattia/ledgerly/commit/906fd3eead46034f6e9f11667a53367bedee1cd7))
+* **frontend:** ledger column order and larger section rows ([dae3f49](https://github.com/merendamattia/ledgerly/commit/dae3f49aa29e59faab15640146f58e17e12a5194))
+* **frontend:** one chip per filter field, chips as tall as the bar buttons ([f86a01b](https://github.com/merendamattia/ledgerly/commit/f86a01b60c9709ee14260ca83283106710feda5f))
+* **frontend:** pillar rows share the card's spare height ([1a13d18](https://github.com/merendamattia/ledgerly/commit/1a13d18bf2538ca4980c837f7341d037bf973db7))
+* **frontend:** readable chart change line, logical cash flow periods, green CI ([5e408d1](https://github.com/merendamattia/ledgerly/commit/5e408d14f79d2bcd2c430f49ea1e7c726247a31b))
+* **frontend:** say what the ledger change and trend measure ([6da3be9](https://github.com/merendamattia/ledgerly/commit/6da3be95727e4ee3d9afa337332d9245f9a8a341))
+* **frontend:** separate surfaces and raise control contrast ([b25f1db](https://github.com/merendamattia/ledgerly/commit/b25f1dbc8d952b887b03b0f61ddb4812e62de80a)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+* **frontend:** shadcn tooltips instead of native titles, drop the sankey legend ([a905235](https://github.com/merendamattia/ledgerly/commit/a905235d330b8c210ec31d62a285ea334a822af1))
+* **frontend:** year-long KPI trends and recent cards that fill their height ([e398f80](https://github.com/merendamattia/ledgerly/commit/e398f80fc81c756e84bde899a77967b6b81cfd0f))
+* income notifications, trend range on phones, debt submit label ([bf862ab](https://github.com/merendamattia/ledgerly/commit/bf862ab0eafbd75025e5844a9ad4b8d48cd9e738))
+
+
+### Features
+
+* apply the tweakcn Supabase theme and add the ReUI registry ([7b13f80](https://github.com/merendamattia/ledgerly/commit/7b13f80184c5eb4711b3c2790a447b0745422c41)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+* **backend:** serve authenticated reads from a Redis response cache ([5e69417](https://github.com/merendamattia/ledgerly/commit/5e69417e07e033343a9ccce5d6c5363623364903))
+* **backend:** snapshot account and debt values on every edit ([93de3bb](https://github.com/merendamattia/ledgerly/commit/93de3bb0e51937ca4665e5984d0ab790aca220b0))
+* **frontend:** cash flow period as a page filter chip, currency as a select ([ca4b39a](https://github.com/merendamattia/ledgerly/commit/ca4b39af897a9ba327a324b59dcd58b98589b236)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+* **frontend:** cash flow period by kind with quarters and a month picker; legends use the space they have ([e13917b](https://github.com/merendamattia/ledgerly/commit/e13917b6277a1ebe494ff3353d571c216350c5d8))
+* **frontend:** chart data for screen readers, phone-friendly database rows ([f4a0267](https://github.com/merendamattia/ledgerly/commit/f4a0267c353b5a3c03ff83978044925ae8c5851c))
+* **frontend:** collapsible sidebar shell and shared Segmented control ([090f39a](https://github.com/merendamattia/ledgerly/commit/090f39ad5418fc1ee0f1efe756d34f811d5d166d)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+* **frontend:** date picker, forecast cards, privacy for percents ([0049ba3](https://github.com/merendamattia/ledgerly/commit/0049ba3aaeafb082ffa35a60b00772e7112d4900))
+* **frontend:** download the cash flow sankey as an image, "Last year" preset ([a1287da](https://github.com/merendamattia/ledgerly/commit/a1287dac46a916884387d53981742a418e9039f2))
+* **frontend:** ledger columns for trend, last snapshot and change ([45c8896](https://github.com/merendamattia/ledgerly/commit/45c889669bf5acdadec39131a4ea64cc84c031ea))
+* **frontend:** light and dark themes, reworked dialogs, mobile fixes ([ca66c59](https://github.com/merendamattia/ledgerly/commit/ca66c598ffa3afe58b9cf9d064beb89780d81a6a))
+* **frontend:** one accounts ledger, row menus, currency select, full i18n ([5aace24](https://github.com/merendamattia/ledgerly/commit/5aace241a246e6aaa9d78fe4055b64d01dc269d0))
+* **frontend:** one compact menu per chart instead of in-card switches ([adc5ed9](https://github.com/merendamattia/ledgerly/commit/adc5ed9e2aee8694b79e0799daef01719c00a238)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+* **frontend:** redesign the pillars card as one composition bar and a pillar list ([8c3a68c](https://github.com/merendamattia/ledgerly/commit/8c3a68cba12f9c1ae374de4a3cb940d432686903))
+* **frontend:** ReUI filter bar on Activity ([585ba13](https://github.com/merendamattia/ledgerly/commit/585ba1369d34ce3acd0a3e0ff114c0e5c67bfb70)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+* **frontend:** show each account's last snapshot date ([e31e7a7](https://github.com/merendamattia/ledgerly/commit/e31e7a781ce8948908d3f65e46ab268ccc98a89d))
+* **frontend:** text search as a filter chip, cleaner header ([6aa7247](https://github.com/merendamattia/ledgerly/commit/6aa724717145967909f9fd4815b90da33d567026)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+* **frontend:** type and period as filter chips on Activity ([6750f3c](https://github.com/merendamattia/ledgerly/commit/6750f3c84edbaf8c916f5f7293d46599197c0cf4)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+* **frontend:** wealth submenu in the sidebar and a reworked notification panel ([0b344c6](https://github.com/merendamattia/ledgerly/commit/0b344c614d9eecb56c2dc4ef29363707b4685716)), closes [#91](https://github.com/merendamattia/ledgerly/issues/91)
+
 # [2.7.0](https://github.com/merendamattia/ledgerly/compare/v2.6.0...v2.7.0) (2026-12-05)
 
 
