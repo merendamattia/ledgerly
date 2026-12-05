@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -65,9 +66,12 @@ function Amount({ value }: { value: number }) {
 export function CashflowMatrixTable({
   data,
   isLoading,
+  action,
 }: {
   data?: CashflowMatrix;
   isLoading: boolean;
+  /** Sits at the right of the table header (the CSV export). */
+  action?: ReactNode;
 }) {
   const t = useTranslations("matrix");
   if (isLoading) return <Skeleton className="h-[28rem] w-full rounded-[var(--card-radius)]" />;
@@ -132,7 +136,7 @@ export function CashflowMatrixTable({
   /** A category row: label + one numeric cell per column. */
   const categoryRow = (row: CashflowMatrix["expense"][number]) => (
     <tr key={row.id} className="border-t border-border hover:bg-muted/30">
-      <td className={cn(CAT, "border-r border-border bg-card font-medium")}>{row.label}</td>
+      <td className={cn(CAT, "border-r border-border bg-card font-medium capitalize")}>{row.label}</td>
       {columns.map((c, i) => (
         <td key={i} className={cn(MONTH, isSummary(c) && SUMMARY)}>
           <Amount value={cellValue(row.values, c)} />
@@ -156,11 +160,14 @@ export function CashflowMatrixTable({
 
   return (
     <Card className="animate-fu overflow-hidden p-0">
-      <div className="border-b border-border px-6 py-5">
-        <div className="font-display text-base font-semibold tracking-tight">{t("cashflowMatrix")}</div>
-        <div className="mt-0.5 text-sm text-muted-foreground">
-          {t("cashflowMatrixDescription", { currency: baseCurrency })}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="min-w-0">
+          <div className="font-display text-base font-semibold tracking-tight">{t("cashflowMatrix")}</div>
+          <div className="mt-0.5 text-sm text-muted-foreground">
+            {t("cashflowMatrixDescription", { currency: baseCurrency })}
+          </div>
         </div>
+        {action}
       </div>
 
       <div className="overflow-x-auto">
@@ -208,7 +215,8 @@ export function CashflowMatrixTable({
               </td>
               {columns.map((c, i) => {
                 const v = savingsRate(c);
-                const intensity = v == null ? null : (6 + Math.min(1, Math.abs(v) / 60) * 30).toFixed(1);
+                // Tint strength follows the size of the change, capped at 26%.
+                const intensity = v == null ? null : (6 + Math.min(1, Math.abs(v) / 60) * 20).toFixed(1);
                 const tint =
                   v == null
                     ? undefined
@@ -220,7 +228,8 @@ export function CashflowMatrixTable({
                     className={cn(
                       MONTH,
                       "font-mono font-semibold not-italic",
-                      v == null ? "text-muted-foreground" : v < 0 ? "text-negative-ink" : "text-positive",
+                      // The tint carries the sign; the figure stays foreground for contrast.
+                      v == null ? "text-muted-foreground" : "text-foreground",
                     )}
                   >
                     {v == null ? "—" : formatPercent(v)}

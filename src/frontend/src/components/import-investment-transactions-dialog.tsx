@@ -877,21 +877,23 @@ export function ImportInvestmentTransactionsDialog({
           </div>
         )}
 
-        <DialogFooter showCloseButton>
-          {stage === "mapping" ? (
-            <Button onClick={confirmMapping} disabled={!canProceed || parse.isPending || inspecting}>
-              {parse.isPending ? ti("parsing") : ti("proceed")}
-            </Button>
-          ) : rows ? (
-            <Button onClick={confirm} disabled={commit.isPending || previewRows.length === 0 || !allMapped}>
-              {commit.isPending
-                ? ti("importing")
-                : !allMapped
-                  ? ti("mapAll")
-                  : ti("importCount", { count: previewRows.length })}
-            </Button>
-          ) : null}
-        </DialogFooter>
+        {stage === "mapping" || rows ? (
+          <DialogFooter>
+            {stage === "mapping" ? (
+              <Button onClick={confirmMapping} disabled={!canProceed || parse.isPending || inspecting}>
+                {parse.isPending ? ti("parsing") : ti("proceed")}
+              </Button>
+            ) : rows ? (
+              <Button onClick={confirm} disabled={commit.isPending || previewRows.length === 0 || !allMapped}>
+                {commit.isPending
+                  ? ti("importing")
+                  : !allMapped
+                    ? ti("mapAll")
+                    : ti("importCount", { count: previewRows.length })}
+              </Button>
+            ) : null}
+          </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

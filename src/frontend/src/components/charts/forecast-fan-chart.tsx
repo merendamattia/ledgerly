@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef } from "react";
+import { useTheme } from "next-themes";
 import { LineChart } from "echarts/charts";
 import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
 import type { ComposeOption } from "echarts/core";
@@ -17,6 +18,7 @@ import {
 } from "./forecast-fan-chart-config";
 import {
   buildChartCss,
+  chartTheme,
   resolveColors,
   withAlpha,
   type ChartConfig,
@@ -69,6 +71,8 @@ export function ForecastFanChart({
   const mountRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ReturnType<typeof echarts.init> | null>(null);
   const { privateText } = usePrivateNumberFormatter();
+  // Colors are read from the DOM, so a light/dark switch must redraw.
+  const { resolvedTheme } = useTheme();
   const chartId = `forecast-${useId().replace(/:/g, "")}`;
   const config = useMemo(
     () =>
@@ -92,7 +96,7 @@ export function ForecastFanChart({
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-    const chart = echarts.init(mount, undefined, { renderer: "canvas" });
+    const chart = echarts.init(mount, chartTheme(mount), { renderer: "canvas" });
     chartRef.current = chart;
     const resize = new ResizeObserver(() => chart.resize());
     resize.observe(mount);
@@ -300,6 +304,7 @@ export function ForecastFanChart({
     };
     chart.setOption(option, { notMerge: true });
   }, [
+    resolvedTheme,
     actualLabel,
     config,
     currency,

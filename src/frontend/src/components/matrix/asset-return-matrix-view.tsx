@@ -16,7 +16,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PrivateNumber } from "@/components/private-number";
 import { cn, compareText } from "@/lib/utils";
-import { formatDate, formatMoney, formatPercent } from "@/lib/format";
+import { formatDate, formatMoney, formatPercent, shortMonth } from "@/lib/format";
 import { useAssetReturnMatrix, type AssetReturnMatrix } from "@/hooks/use-asset-return-matrix";
 
 const ASSET = "sticky left-0 z-20 w-60 min-w-60 px-3 py-2 text-left";
@@ -184,7 +184,7 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
 
   return (
     <Card className="animate-fu overflow-hidden p-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-6 py-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div>
           <div className="font-display text-base font-semibold tracking-tight">{t("returnTitle")}</div>
           <div className="mt-0.5 text-sm text-muted-foreground">
@@ -215,9 +215,10 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
                     <th className={cn(VALUE, "border-y border-r border-border text-foreground")}>
                       {yearBlock.year - 1}
                     </th>
-                    {data.monthLabels.map((label) => (
+                    {data.monthLabels.map((label, monthIndex) => (
                       <th key={`${yearBlock.year}-${label}`} className={cn(VALUE, "border-y border-r border-border")}>
-                        {label}
+                        {/* The API sends English codes ("JAN"); show the user's locale. */}
+                        {shortMonth(monthIndex)}
                       </th>
                     ))}
                     <th className={cn(VALUE, "border-y border-border text-foreground")}>

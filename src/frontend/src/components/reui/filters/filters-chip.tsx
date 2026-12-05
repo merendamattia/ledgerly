@@ -68,7 +68,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { ChevronRightIcon, CornerDownRightIcon, CopyIcon, ArrowLeftRightIcon, LayersIcon, SlidersHorizontalIcon, Trash2Icon, XIcon, EllipsisVerticalIcon } from "lucide-react"
+import { ChevronRightIcon, CornerDownRightIcon, CopyIcon, ArrowLeftRightIcon, LayersIcon, SlidersHorizontalIcon, Trash2Icon, XIcon } from "lucide-react"
 
 /** Which part of the chip a pointer or key is aimed at. No `field`: the chip's
  *  attribute segment is display only, and only the builder re-picks one. */
@@ -857,10 +857,6 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
   // height, so the kebab's rung is the pill's. The RADIUS survives because
   // every style whose `icon-sm` rounds differently re-pins it in a group.
   const sizes = filterControlSizes(actions)
-  // The kebab is CONTROLLED so it can refuse to open: every mutating row
-  // behind it is gated. That puts "Convert to advanced filter" out of reach
-  // while locked; a consumer-composed menu still draws it.
-  const [menuOpen, setMenuOpen] = React.useState(false)
   // Exactly one chip is in the tab order at a time. Before anything has been
   // focused that is the first chip, so Tab reaches the row in one press.
   const isTabStop = focused || (noFocus && index === 0)
@@ -979,6 +975,9 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
         <span className="flex items-center">{pathLabel}</span>
       </ButtonGroupText>
 
+      {/* ledgerly: a field with one operator has nothing to choose, so the
+          segment ("è") is hidden instead of opening a one-row menu. */}
+      {incomplete || visibleFilterOperators(operators).length > 1 ? (
       <FilterOperatorPopover
         rule={rule}
         field={field}
@@ -998,6 +997,7 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
           </ButtonGroupText>
         }
       />
+      ) : null}
 
       {/* No condition, no value: `getFilterArity(undefined)` defaults to "one",
           so testing the operator alone renders a stray value segment. */}
@@ -1029,41 +1029,7 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
         />
       ) : null}
 
-      <DropdownMenu
-        open={menuOpen}
-        onOpenChange={(next) => {
-          if (next && locked) return
-          setMenuOpen(next)
-        }}
-      >
-        <DropdownMenuTrigger
-          disabled={actions.disabled}
-          {...filterReadOnlyProps(actions)}
-          render={
-            <Button
-              variant="outline"
-              size={sizes.icon}
-              /* The same surface the three text segments force. Styles whose
-                 outline button is transparent in dark (sera, luma, rhea) left
-                 the kebab as a notch in an otherwise filled pill. */
-              className="bg-background dark:bg-input/30"
-              aria-label={actions.labels.chipMenu(field.label)}
-              onPointerDown={() => focusSegment("menu")}
-            />
-          }
-        >
-          <EllipsisVerticalIcon
-          />
-        </DropdownMenuTrigger>
-        {/* The SAME sizing the builder's menus use, from one constant: a menu
-            that cuts "Convert to group" in one chrome is one defect twice. */}
-        <DropdownMenuContent
-          align="end"
-          className={cn(FILTER_MENU_CLASS, actions.menuClassName)}
-        >
-          <FilterRuleMenuItems ruleId={rule.id} />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {/* ledgerly: no kebab. Duplicate/negate are blocked by every caller and each chip already clears with its X. */}
     </ButtonGroup>
   )
 }

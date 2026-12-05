@@ -32,9 +32,9 @@ export interface SelectedTicker {
 const TYPE_TINT: Record<string, string> = {
   EQUITY: "bg-accent text-accent-foreground",
   ETF: "bg-accent text-accent-foreground",
-  CRYPTO: "bg-[#FDF1DD] text-[#8a6516]",
-  BOND: "bg-[#E7EEF7] text-[#3a5d8f]",
-  COMMODITY: "bg-[#F3E9DC] text-[#836012]",
+  CRYPTO: "bg-[#FDF1DD] text-[#8a6516] dark:bg-[#8a6516]/30 dark:text-[#f0d39a]",
+  BOND: "bg-[#E7EEF7] text-[#3a5d8f] dark:bg-[#3a5d8f]/30 dark:text-[#b7cdee]",
+  COMMODITY: "bg-[#F3E9DC] text-[#836012] dark:bg-[#836012]/30 dark:text-[#ead3a0]",
 };
 
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;

@@ -26,8 +26,9 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - `chart-header.tsx` — every chart card header: muted title + `ChartMenu` on one row, the `text-3xl` mono
   figure, then `PeriodPerformance` as a sentence ("↗ +25.828 € (+292,64%) da inizio anno"). The privacy
   eye (`PrivacyToggle`, `privacy-mode.tsx`) sits in the app header beside the bell. Area series use the `gradient` fill, the main
-  series is `var(--primary)`, legends sit top-left.
-- `chart-menu.tsx` — the one control on a chart card: a small ghost button ("YTD · Total") opening radio
+  series is `var(--primary)`. Multi-series charts pass `legend` (swatch, label, value per series): the key
+  sits on the right of the header, never inside the plot.
+- `chart-menu.tsx` — the one control on a chart card: a small ghost button ("YTD", the period only) opening radio
   groups (period, view, flow). Charts carry no chip rows or segmented switches.
 - `filter-choice.tsx` — a single-value ReUI filter chip (notifications status, pension fund).
 - `row-actions.tsx` — the one action control on a list row: a ⋯ menu with Edit / Delete (confirmed).
@@ -35,13 +36,17 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - `currency-select.tsx` — every currency field (EUR / USD); never a free-text currency input.
 - `accounts-ledger.tsx` — Wealth → Accounts: one table of accounts and debts. Values change only via the
   edit dialog, whose date the backend records as that day's snapshot.
-- `charts/` — `net-worth-chart`, `allocation-chart`, `cashflow-chart` (shadcn Chart + Recharts).
+- `charts/` — `net-worth-chart`, `allocation-chart`, `pension-chart`, `forecast-fan-chart`, `cashflow-sankey`
+  (shadcn Chart + Recharts, ECharts via `evilcharts/`; canvas fonts from `chartTheme`).
+- Dialogs: shared `ui/dialog.tsx` (bottom sheet on mobile, 1rem from every edge on desktop). A movement
+  form inside a dialog goes in `<div className={EMBEDDED_FORM_CLASS}>` (`add-transaction-dialog.tsx`).
 
 ## Design system ("modern ledger" — see root `DESIGN.md`)
-- **Light theme only.** No dark mode, no `dark:` variants.
-- **Fonts:** `font-display` (Space Grotesk) for headings/titles, `font-sans` (Hanken Grotesk) for
-  body, `font-mono` (JetBrains Mono) for **every figure** — always pair with `tabular-nums`.
-- **Palette via tokens:** `bg-primary` (lime) for CTAs/active nav, `text-positive`/`text-negative`
+- **Light and dark themes** (`next-themes`, Settings → Appearance). Semantic tokens handle both; `dark:`
+  only for raw categorical tints (`category-badge.tsx`, ledger section rows, ticker tints).
+- **Fonts:** `font-sans` / `font-display` (Outfit) for words, `font-mono` (JetBrains Mono) for
+  **every figure** — always pair with `tabular-nums`.
+- **Palette via tokens:** `bg-primary` (green) for CTAs/active nav, `text-positive`/`text-negative`
   for income/expense, `bg-sidebar` for ink "spotlight" cards, `var(--chart-1..6)` categorical ramp.
 - **Cards:** 16px `border shadow-card ring-0` on opaque `bg-card`; titles `font-display font-semibold`.
 - **Motion:** `.animate-fu` (fade-up entrance), `.animate-grow` (bar/progress fills).

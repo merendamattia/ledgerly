@@ -74,7 +74,7 @@ export function PensionChart({
         roundness="xl"
         valueFormatter={(value) => privateText(formatMoney(value, currency))}
       />
-      <EChartsAreaChart.Legend align="left" verticalAlign="top" variant="rounded-square" />
+      {/* The key lives in the card header (ChartHeader legend), beside the figures. */}
       <EChartsAreaChart.Area dataKey="tfr" variant="gradient" strokeVariant="solid" strokeWidth={1.5} />
       <EChartsAreaChart.Area dataKey="employee" variant="gradient" strokeVariant="solid" strokeWidth={1.5} />
       <EChartsAreaChart.Area dataKey="employer" variant="gradient" strokeVariant="solid" strokeWidth={1.5} />

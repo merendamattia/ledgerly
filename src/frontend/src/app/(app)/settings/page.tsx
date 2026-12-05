@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { RowActions } from "@/components/row-actions";
@@ -76,6 +77,36 @@ function BaseCurrencyCard() {
           className="w-full sm:w-64"
           aria-label={t("baseCurrencyTitle")}
         />
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Light, dark or follow the device: stored per device by next-themes. */
+function AppearanceCard() {
+  const t = useTranslations("settings");
+  const { theme, setTheme } = useTheme();
+  const items = { light: t("themeLight"), dark: t("themeDark"), system: t("themeSystem") };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("appearanceTitle")}</CardTitle>
+        <CardDescription>{t("appearanceDescription")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Select value={theme ?? "system"} items={items} onValueChange={(value) => value && setTheme(value)}>
+          <SelectTrigger className="w-full sm:w-64" aria-label={t("appearanceTitle")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="light">{items.light}</SelectItem>
+              <SelectItem value="dark">{items.dark}</SelectItem>
+              <SelectItem value="system">{items.system}</SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       </CardContent>
     </Card>
   );
@@ -171,19 +202,22 @@ function EditCategoryDialog({
         </DialogHeader>
         <form onSubmit={submit}>
           <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="edit-cat-emoji">{t("emoji")}</FieldLabel>
-              <EmojiPickerField id="edit-cat-emoji" value={emoji} onChange={setEmoji} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="edit-cat-name">{t("name")}</FieldLabel>
-              <Input
-                id="edit-cat-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </Field>
+            {/* Emoji and name side by side, as in the add form. */}
+            <div className="flex items-end gap-3">
+              <Field className="w-fit">
+                <FieldLabel htmlFor="edit-cat-emoji">{t("emoji")}</FieldLabel>
+                <EmojiPickerField id="edit-cat-emoji" value={emoji} onChange={setEmoji} />
+              </Field>
+              <Field className="min-w-0 flex-1">
+                <FieldLabel htmlFor="edit-cat-name">{t("name")}</FieldLabel>
+                <Input
+                  id="edit-cat-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
             <DialogFooter>
               <Button type="submit" disabled={update.isPending}>
                 {common("save")}
@@ -209,7 +243,7 @@ function CategoryRow({ category }: { category: Category }) {
         className="flex min-w-0 items-center gap-2 text-left outline-none hover:underline focus-visible:underline underline-offset-4"
       >
         <CategoryIcon name={category.name} emoji={category.emoji} className="size-7" />
-        <span className="min-w-0 truncate text-sm font-medium">{category.name}</span>
+        <span className="min-w-0 truncate text-sm font-medium capitalize">{category.name}</span>
       </button>
       <RowActions
         name={category.name}
@@ -332,6 +366,7 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <LanguageCard />
+      <AppearanceCard />
       <BaseCurrencyCard />
       <CategoriesCard />
       <PensionFundsSettingsCard />

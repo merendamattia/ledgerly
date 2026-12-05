@@ -331,18 +331,17 @@ export function ImportSnapshotsDialog({
           </div>
         )}
 
-        <DialogFooter>
-          {parsed ? (
-            <>
-              <Button variant="ghost" onClick={reset}>
-                {t("chooseAnother")}
-              </Button>
-              <Button onClick={() => void submit()} disabled={commit.isPending}>
-                {commit.isPending ? t("importing") : t("importSnapshots")}
-              </Button>
-            </>
-          ) : null}
-        </DialogFooter>
+        {/* No footer until there is something to import. */}
+        {parsed ? (
+          <DialogFooter>
+            <Button variant="ghost" onClick={reset}>
+              {t("chooseAnother")}
+            </Button>
+            <Button onClick={() => void submit()} disabled={commit.isPending}>
+              {commit.isPending ? t("importing") : t("importSnapshots")}
+            </Button>
+          </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

@@ -114,12 +114,13 @@ export function AllocationChart({
               cornerRadius={6}
             />
           </EChartsPieChart>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-xs text-muted-foreground">{t("total")}</span>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+            <span className="text-xs leading-none text-muted-foreground">{t("total")}</span>
+            {/* Mono digits are wide: tight tracking keeps the total inside the hole. */}
             <MoneyAmount
               value={total}
               currency={currency}
-              className="block max-w-[8.5rem] truncate text-center text-base font-semibold sm:text-lg"
+              className="block max-w-[7rem] truncate text-center text-base leading-tight font-semibold tracking-tighter"
             />
           </div>
         </div>

@@ -75,7 +75,7 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b bg-card/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:px-4 lg:px-6">
-        <SidebarTrigger className="-ml-1" />
+        <SidebarTrigger className="-ml-1" aria-label={nav("toggleSidebar")} title={nav("toggleSidebar")} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="truncate text-base leading-tight font-semibold tracking-tight">{title}</h1>
           <p className="hidden truncate text-xs text-muted-foreground sm:block">

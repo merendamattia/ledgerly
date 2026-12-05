@@ -1,5 +1,7 @@
 {
   "common": {
+    "add": "Aggiungi",
+    "close": "Chiudi",
     "save": "Salva",
     "cancel": "Annulla",
     "delete": "Elimina",
@@ -8,6 +10,7 @@
     "italian": "Italiano",
     "confirm": "Conferma",
     "noData": "Nessun dato.",
+    "searchEmoji": "Cerca emoji…",
     "pickEmoji": "Scegli un'emoji",
     "noEmoji": "Nessuna emoji trovata.",
     "edit": "Modifica",
@@ -33,6 +36,7 @@
     "temporaryPassword": "Password temporanea",
     "newPassword": "Nuova password",
     "confirmPassword": "Conferma nuova password",
+    "wrongCurrentPassword": "La password attuale non è corretta",
     "passwordMismatch": "Le nuove password non coincidono",
     "passwordUpdated": "Password aggiornata",
     "setPassword": "Imposta la password e continua"
@@ -62,6 +66,7 @@
     "primary": "Principale",
     "workspace": "Area di lavoro",
     "wealthViews": "Viste patrimonio",
+    "toggleSidebar": "Mostra o nascondi la barra laterale",
     "skipContent": "Vai al contenuto",
     "portfolio": "Portafoglio",
     "searchTransactions": "Cerca movimenti",
@@ -89,6 +94,11 @@
     "description": "Preferenze, categorie e sicurezza dell'account.",
     "languageTitle": "Lingua",
     "languageDescription": "Scegli la lingua usata in Ledgerly.",
+    "appearanceTitle": "Aspetto",
+    "appearanceDescription": "Tema chiaro, scuro o come il dispositivo. Vale solo su questo dispositivo.",
+    "themeLight": "Chiaro",
+    "themeDark": "Scuro",
+    "themeSystem": "Come il sistema",
     "languageUpdated": "Lingua aggiornata",
     "baseCurrencyTitle": "Valuta di base",
     "baseCurrencyDescription": "Tutti i valori vengono convertiti in questa valuta.",
@@ -195,6 +205,7 @@
     "currentPassword": "Password attuale",
     "newPassword": "Nuova password",
     "confirmPassword": "Conferma nuova password",
+    "wrongCurrentPassword": "La password attuale non è corretta",
     "passwordMismatch": "Le nuove password non coincidono",
     "passwordChanged": "Password cambiata",
     "changePassword": "Cambia password"
@@ -222,7 +233,13 @@
     "saveErrorTitle": "Non è stato possibile registrare la visualizzazione della versione.",
     "retry": "Chiudi di nuovo per riprovare.",
     "saving": "Salvataggio…",
-    "confirm": "Ho capito"
+    "confirm": "Ho capito",
+    "sections": {
+      "features": "Novità",
+      "bugFixes": "Correzioni",
+      "performance": "Prestazioni",
+      "reverts": "Modifiche annullate"
+    }
   },
   "enums": {
     "income": "Entrata",
@@ -498,7 +515,7 @@
     "deleteAllDebtDescription": "Elimina definitivamente {count, plural, one {# rilevazione} other {# rilevazioni}} e azzera l'importo corrente dei debiti interessati. L'azione non può essere annullata.",
     "deleteAll": "Elimina tutto",
     "deletedCount": "Eliminate {count, plural, one {# rilevazione} other {# rilevazioni}}",
-    "debtSnapshots": "Rilevazioni debiti"
+    "debtSnapshots": "Rilevazioni · Debiti"
   },
   "pensionPage": {
     "funds": "Fondi pensione",
@@ -931,6 +948,8 @@
     "create": "Crea"
   },
   "positionDialog": {
+    "movements": "Movimenti",
+    "plOnInvested": "sul capitale investito",
     "movementCount": "{count, plural, one {# movimento} other {# movimenti}}",
     "quantity": "Quantità",
     "avgCost": "Costo medio",
@@ -958,8 +977,7 @@
     "deleteTitle": "Eliminare il movimento?",
     "deleteDescription": "Rimuove l’acquisto/vendita e ricalcola la posizione.",
     "movementDeleted": "Movimento eliminato",
-    "editOrDelete": "Modifica o elimina questo movimento.",
-    "deleteButton": "Elimina movimento"
+    "editOrDelete": "Modifica o elimina questo movimento."
   },
   "transactionDetail": {
     "updated": "Movimento aggiornato",
@@ -976,6 +994,7 @@
     "date": "Data",
     "amount": "Importo",
     "note": "Nota",
+    "tagHint": "Scrivi <tag>#nome</tag> nella nota per creare un tag.",
     "tags": "Tag",
     "recurring": "Ricorrente",
     "deleteTitle": "Eliminare il movimento?",
@@ -996,6 +1015,8 @@
     "loadingRuns": "Caricamento esecuzioni…",
     "noRuns": "Nessuna esecuzione.",
     "jobFinished": "Job terminato: {status}",
+    "status": {"RUNNING": "In corso", "SUCCESS": "Riuscito", "FAILED": "Fallito"},
+    "trigger": {"CRON": "Pianificato", "MANUAL": "Manuale"},
     "title": "Job pianificati",
     "description": "Job in background e storico delle esecuzioni. Espandi un job per i dettagli."
   },
@@ -1028,7 +1049,7 @@
     "pillarN": "Pilastro {number}",
     "noMembers": "Nessun elemento.",
     "more": "+{count} altri",
-    "seeDetails": "Vedi dettagli →",
+    "seeDetails": "Modifica pilastro →",
     "groupHint": "Raggruppa conti e strumenti in questo pilastro.",
     "setUp": "Configura",
     "saved": "Pilastro salvato",

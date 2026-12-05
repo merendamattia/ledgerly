@@ -11,6 +11,8 @@ import {
   type TooltipVariant,
 } from "@/components/evilcharts/ui/echarts-tooltip";
 import {
+  chartFonts,
+  chartTheme,
   DEFAULT_ECHARTS_RENDERER,
   buildChartCss,
   getColorsCount,
@@ -702,7 +704,7 @@ function buildNodeLabel(ctx: OptionBuildContext): SankeySeriesOption["label"] {
       },
       value: {
         color: withAlpha(tokens.foreground, inside ? 0.6 : 0.5),
-        fontFamily: "monospace",
+        fontFamily: chartFonts(document.body).mono,
         fontSize: inside ? 11 : 12,
         lineHeight: 15,
       },
@@ -1204,7 +1206,7 @@ export function EChartsSankeyChart({
     const container = containerRef.current;
     if (!mount || !container) return;
 
-    const chart = echarts.init(mount, null, { renderer });
+    const chart = echarts.init(mount, chartTheme(mount), { renderer });
     echartsRef.current = chart;
 
     const resizeObserver = new ResizeObserver(() => {

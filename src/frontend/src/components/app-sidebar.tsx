@@ -184,7 +184,7 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
-      <SidebarRail />
+      <SidebarRail aria-label={t("toggleSidebar")} title={t("toggleSidebar")} />
     </Sidebar>
   );
 }

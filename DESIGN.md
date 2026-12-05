@@ -1,21 +1,21 @@
 ---
 name: Ledgerly — The Quiet Ledger
-description: A light, neutral finance console — ledger precision, one green voice, color only where money means something.
+description: A neutral finance console, light or dark — ledger precision, one green voice, color only where money means something.
 colors:
   background: "oklch(0.9702 0 0)"          # cool neutral canvas
   foreground: "oklch(0.2046 0 0)"          # near-black text
   card: "oklch(1 0 0)"
   card-foreground: "oklch(0.2046 0 0)"
   popover: "oklch(1 0 0)"
-  primary: "oklch(0.5568 0.1355 155.812)"  # Supabase green — CTAs, active nav, focus
+  primary: "oklch(0.5 0.13 155.8)"         # Supabase green, AA with white text — CTAs, active nav, focus
   primary-foreground: "oklch(1 0 0)"
   secondary: "oklch(0.9551 0 0)"
   muted: "oklch(0.9551 0 0)"
   muted-foreground: "oklch(0.5103 0 0)"
   accent: "oklch(0.9461 0 0)"
   border: "oklch(0.8975 0 0)"
-  input: "oklch(0.8576 0 0)"
-  ring: "oklch(0.5568 0.1355 155.812)"
+  input: "oklch(0.78 0 0)"                 # field stroke, ≥1.5:1 on white
+  ring: "oklch(0.5 0.13 155.8)"
   positive: "oklch(0.5 0.12 155.8)"        # money in, gains
   negative: "oklch(0.5523 0.1927 32.7272)" # money out, losses (fills, charts)
   negative-ink: "oklch(0.49 0.17 32.7)"    # AA text tone of negative
@@ -116,7 +116,9 @@ filters as ReUI chips.
 - One accent (Supabase green) for CTAs, the active nav item and focus rings.
 - Every money figure in JetBrains Mono with tabular numerals.
 - Color is meaning: income green, expense coral, sections and series from `chart-1…6`.
-- Light theme in use; `.dark` tokens exist but nothing switches to them yet.
+- Light and dark themes (Settings → Appearance; the default follows the system). Dark tokens are
+  stepped so each layer is lighter than the one under it: background 0.165 < card 0.205 < popover
+  0.235 < muted 0.27 < border 0.32 < input 0.40; dark primary is a lighter green (0.72) with dark text.
 
 ## Colors
 
@@ -164,7 +166,8 @@ two jobs.
 - **Title** (600, 1rem): card and dialog titles.
 - **Body** (400, 0.875rem, 0.025em tracking): UI text, table cells, descriptions.
 - **Label** (500, 0.75rem): meta, field help, counts.
-- **Figure** (mono, tabular-nums): every amount, percentage and quantity.
+- **Figure** (mono, tabular-nums): every amount, percentage and quantity. `formatMoney` joins the
+  number and the currency with a narrow no-break space (U+202F) so figures stay compact.
 
 ### Named Rules
 **The Tabular Rule.** Any number a user might compare with another number is mono and tabular.
@@ -206,11 +209,21 @@ round. Borders are 1px hairlines.
 - One ghost ⋯ button per row (`row-actions.tsx`) opening **Edit** and **Delete**; delete always goes
   through a destructive confirm dialog. Clicking the row's name opens Edit too.
 
+### Dialogs and sheets
+- One `Dialog` primitive: a bottom sheet below `sm`, a centered panel above it (default `max-w-md`,
+  wider only when content needs it) that keeps 1rem from every viewport edge. Header band with title
+  and one-line description; a footer only when it holds actions.
+- Edit dialogs put the destructive action beside the description (ghost, `negative-ink`), the save
+  button at the bottom. Movement forms embedded in a dialog use `EMBEDDED_FORM_CLASS` so fields and
+  the sticky save bar run edge to edge and the bar sits on the dialog's bottom edge.
+- Pickers inside forms (category, account) are tiles with a primary edge and tint when chosen.
+
 ### Cards / Containers
 - White, hairline border at 80%, `shadow-card`, 0.7rem radius, 20px padding (16px for `size="sm"`).
 
 ### Inputs / Fields
-- White, `input` stroke, 0.5rem radius, green focus ring. Currency is always a select
+- Card fill (`input/30` in dark), `input` stroke that gets stronger on hover, 0.5rem radius, green
+  focus ring. Currency is always a select
   (`currency-select.tsx`: EUR / USD), dates are native date inputs, phone text inputs ≥ 16px.
 - **The Select Label Rule.** A select trigger shows a human label, never the stored key: always
   pass `items` to the Base UI `<Select>` root.
@@ -230,10 +243,14 @@ round. Borders are 1px hairlines.
 ### Charts
 - Recharts (shadcn Chart) and ECharts; series colors from `var(--chart-n)`, `var(--positive)`,
   `var(--negative)`. One compact menu (`chart-menu.tsx`) per chart card; no chip rows on charts.
-- Header (`chart-header.tsx`), read top to bottom: muted title with the chart menu ("YTD · Totale") on
+- Header (`chart-header.tsx`), read top to bottom: muted title with the chart menu (the period, "YTD"; it closes on pick) on
   the same row, the figure, then the change as one sentence ("↗ +25.828 € (+292,64%) da inizio anno")
   with the period in words; no pill badges. The privacy eye lives in the app header. Areas use a soft gradient fill (no dot patterns), the main series is
-  primary green, grid lines are dashed hairlines, legends sit top-left, bars stay thin (3px radius).
+  primary green, grid lines are dashed hairlines, bars stay thin (3px radius).
+- Multi-series charts carry their key in the header, not inside the plot: `ChartHeader legend` puts a
+  swatch, name and current value per series on the right, balancing the figure on the left.
+- ECharts draws on canvas and cannot read CSS variables: fonts come from `chartTheme(el)` /
+  `chartFonts(el)` and colors are re-resolved when the theme class changes.
 
 ## Do's and Don'ts
 
@@ -246,5 +263,6 @@ round. Borders are 1px hairlines.
 ### Don't:
 - **Don't** add free-text currency fields; use `CurrencySelect`.
 - **Don't** put editable boxes around values in lists; edit via ⋯ → Edit.
-- **Don't** add `dark:` variants until a theme switch exists.
+- **Don't** add `dark:` variants for anything a semantic token covers; they are only for raw
+  categorical tints (category badges, ledger section rows, ticker type tints).
 - **Don't** add a third typeface or a second static shadow.

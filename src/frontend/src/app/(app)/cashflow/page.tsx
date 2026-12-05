@@ -143,14 +143,15 @@ export default function CashFlowPage() {
       return acc;
     }, []);
     const total = series.length ? series[series.length - 1] : 0;
-    const thisMonth = rp.from.slice(0, 7);
+    // The card is always year-to-date, so "this month" is the calendar month, not the picked period.
+    const thisMonth = ytd.to.slice(0, 7);
     const monthDelta = (months.find((m) => m.month === thisMonth) ?? { income: 0, expense: 0 }) as {
       income: number;
       expense: number;
       investment?: number;
     };
     return { total, series, monthDelta: monthDelta.income - monthDelta.expense };
-  }, [accumulated.data, rp.from]);
+  }, [accumulated.data, ytd.to]);
 
   return (
     <div className="flex flex-col gap-3 animate-fu md:gap-4">

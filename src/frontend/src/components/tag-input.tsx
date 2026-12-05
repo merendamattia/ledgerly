@@ -5,6 +5,7 @@ import { addTagToNote, extractTags, removeTagFromNote } from "@/lib/tags";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useRecurringExpenses } from "@/hooks/use-recurring";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 /**
  * Renders a tag picker that edits `#hashtags` directly in the note string.
@@ -19,6 +20,7 @@ export function TagInput({
   const expenses = useExpenses({ limit: 5000 });
   const recurring = useRecurringExpenses();
   const noteTags = extractTags(note);
+  const t = useTranslations("transactionDetail");
 
   // Distinct tags already used anywhere (notes of movements + recurring rules),
   // excluding ones already in the current note (those render first, as active).
@@ -44,7 +46,7 @@ export function TagInput({
   if (all.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        Type <span className="font-mono">#name</span> in the note to create a tag.
+        {t.rich("tagHint", { tag: (chunks) => <span className="font-mono">{chunks}</span> })}
       </p>
     );
   }

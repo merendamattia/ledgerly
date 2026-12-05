@@ -50,8 +50,8 @@ function RunRow({ run }: { run: CronRun }) {
             open && "rotate-180",
           )}
         />
-        <Badge variant={statusVariant(run.status)}>{run.status}</Badge>
-        <Badge variant="secondary">{run.triggeredBy}</Badge>
+        <Badge variant={statusVariant(run.status)}>{t(`status.${run.status}`)}</Badge>
+        <Badge variant="secondary">{t(`trigger.${run.triggeredBy}`)}</Badge>
         <span className="ml-auto font-mono text-xs text-muted-foreground tabular-nums">
           {formatDateTime(run.startedAt)}
         </span>
@@ -139,7 +139,7 @@ function JobRow({
         <div className="ml-auto flex items-center gap-3">
           {lastRun ? (
             <div className="hidden items-center gap-2 sm:flex">
-              <Badge variant={statusVariant(lastRun.status)}>{lastRun.status}</Badge>
+              <Badge variant={statusVariant(lastRun.status)}>{t(`status.${lastRun.status}`)}</Badge>
               <span className="text-xs text-muted-foreground">
                 {formatDateTime(lastRun.startedAt)}
               </span>
@@ -192,7 +192,7 @@ export function CronSection() {
   /** Starts a manual cron job run and reports the result via toast. */
   function handleRun(key: string) {
     runJob.mutate(key, {
-      onSuccess: (run) => toast.success(t("jobFinished", { status: run.status })),
+      onSuccess: (run) => toast.success(t("jobFinished", { status: t(`status.${run.status}`) })),
       onError: (e) => toast.error(e.message),
     });
   }

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 // A category style: the tints used by both the leading tile and the pill badge,
@@ -67,10 +68,10 @@ export function CategoryIcon({
   return (
     <div
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-[9px] text-base leading-none",
+        "flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-(--badge-bg) text-base leading-none dark:bg-[color-mix(in_oklch,var(--badge-fg)_30%,transparent)]",
         className,
       )}
-      style={{ background: style.badgeBg }}
+      style={{ "--badge-bg": style.badgeBg, "--badge-fg": style.badgeFg } as CSSProperties}
     >
       <span aria-hidden>{emoji || style.emoji}</span>
     </div>
@@ -89,8 +90,9 @@ export function CategoryBadge({
   const style = styleFor(name);
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-semibold capitalize"
-      style={{ background: style.badgeBg, color: style.badgeFg }}
+      // Dark mode keeps each category's hue: a translucent tint and a lightened label.
+      className="inline-flex items-center gap-1.5 rounded-md bg-(--badge-bg) px-2.5 py-1 text-[11.5px] font-semibold text-(--badge-fg) capitalize dark:bg-[color-mix(in_oklch,var(--badge-fg)_30%,transparent)] dark:text-[color-mix(in_oklch,var(--badge-fg)_40%,white)]"
+      style={{ "--badge-bg": style.badgeBg, "--badge-fg": style.badgeFg } as CSSProperties}
     >
       <span aria-hidden>{emoji || style.emoji}</span>
       {name}

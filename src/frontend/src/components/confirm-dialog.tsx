@@ -24,7 +24,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  confirmVariant = "default",
+  // Every confirm in the app guards a delete, remove or revoke.
+  confirmVariant = "destructive",
   onConfirm,
   open: openProp,
   onOpenChange,

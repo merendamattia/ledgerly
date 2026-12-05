@@ -144,65 +144,69 @@ function DetailContent({
       {editing ? (
         <form onSubmit={save}>
           <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="detail-direction">{t("direction")}</FieldLabel>
-              <Select
-                value={direction}
-                items={directions}
-                onValueChange={(v) => {
-                  setDirection((v ?? "EXPENSE") as typeof direction);
-                  setCategoryId("");
-                }}
-              >
-                <SelectTrigger id="detail-direction">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="EXPENSE">{directions.EXPENSE}</SelectItem>
-                  <SelectItem value="INCOME">{directions.INCOME}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="detail-category">{t("category")}</FieldLabel>
-              <Select
-                value={categoryId}
-                items={categories.data?.map((c) => ({ value: c.id, label: c.name })) ?? []}
-                onValueChange={(v) => setCategoryId(v ?? "")}
-              >
-                <SelectTrigger id="detail-category">
-                  <SelectValue placeholder={t("selectCategory")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.data?.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="detail-date">{t("date")}</FieldLabel>
-              <Input
-                id="detail-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="detail-amount">{t("amount")}</FieldLabel>
-              <Input
-                id="detail-amount"
-                type="number"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-              />
-            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="detail-direction">{t("direction")}</FieldLabel>
+                <Select
+                  value={direction}
+                  items={directions}
+                  onValueChange={(v) => {
+                    setDirection((v ?? "EXPENSE") as typeof direction);
+                    setCategoryId("");
+                  }}
+                >
+                  <SelectTrigger id="detail-direction">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="EXPENSE">{directions.EXPENSE}</SelectItem>
+                    <SelectItem value="INCOME">{directions.INCOME}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="detail-category">{t("category")}</FieldLabel>
+                <Select
+                  value={categoryId}
+                  items={categories.data?.map((c) => ({ value: c.id, label: c.name })) ?? []}
+                  onValueChange={(v) => setCategoryId(v ?? "")}
+                >
+                  <SelectTrigger id="detail-category" className="capitalize">
+                    <SelectValue placeholder={t("selectCategory")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.data?.map((c) => (
+                      <SelectItem key={c.id} value={c.id} className="capitalize">
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="detail-date">{t("date")}</FieldLabel>
+                <Input
+                  id="detail-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="detail-amount">{t("amount")}</FieldLabel>
+                <Input
+                  id="detail-amount"
+                  type="number"
+                  step="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
             <Field>
               <FieldLabel htmlFor="detail-note">{t("note")}</FieldLabel>
               <Input id="detail-note" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -250,8 +254,6 @@ function DetailContent({
             <dd>{directions[tx.direction]}</dd>
             <dt className="text-muted-foreground">{t("date")}</dt>
             <dd>{formatDate(tx.date)}</dd>
-            <dt className="text-muted-foreground">{t("category")}</dt>
-            <dd>{tx.category?.name ?? "—"}</dd>
             <dt className="text-muted-foreground">{t("note")}</dt>
             <dd className="break-words">{tx.note || "—"}</dd>
           </dl>

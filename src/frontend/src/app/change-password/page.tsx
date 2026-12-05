@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { WRONG_CURRENT_PASSWORD } from "@/components/account-security-card";
 import { toast } from "sonner";
 import { AppLogo } from "@/components/app-logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -45,7 +46,8 @@ export default function ChangePasswordPage() {
           toast.success(t("passwordUpdated"));
           router.replace("/language");
         },
-        onError: (requestError) => setError(requestError.message),
+        onError: (requestError) =>
+          setError(requestError.message === WRONG_CURRENT_PASSWORD ? t("wrongCurrentPassword") : requestError.message),
       },
     );
   }

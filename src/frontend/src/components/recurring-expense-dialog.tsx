@@ -96,10 +96,10 @@ export function RecurringExpenseDialog({
       />
       <SheetContent
         side={isMobile ? "bottom" : "right"}
-        className="flex w-full flex-col gap-0 p-0 data-[side=bottom]:h-[92dvh] data-[side=right]:w-[88%] sm:max-w-xl"
+        className="flex w-full flex-col gap-0 p-0 data-[side=bottom]:max-h-[92dvh] data-[side=right]:w-[88%] data-[side=right]:sm:max-w-xl"
       >
-        <SheetHeader className="border-b p-6">
-          <SheetTitle className="font-display text-xl font-semibold tracking-tight">
+        <SheetHeader className="border-b px-6 py-4">
+          <SheetTitle className="font-display text-lg font-semibold tracking-tight">
             {rule ? t("edit") : t("new")}
           </SheetTitle>
           <SheetDescription>{t("description")}</SheetDescription>
@@ -196,7 +196,7 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
             id="rec-amount"
             type="number"
             step="0.01"
-            placeholder="0.00"
+            placeholder="0"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             required

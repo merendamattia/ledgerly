@@ -49,10 +49,10 @@ type Section = Account["category"] | "DEBT";
 
 /** Each section keeps one categorical color: a tinted header row and a dot. */
 const SECTIONS = [
-  { value: "LIQUIDITY", labelKey: "liquidity", tint: "bg-chart-2/15 hover:bg-chart-2/15", dot: "bg-chart-2" },
-  { value: "CREDIT", labelKey: "credits", tint: "bg-chart-4/20 hover:bg-chart-4/20", dot: "bg-chart-4" },
-  { value: "OTHER_ASSET", labelKey: "otherAssets", tint: "bg-chart-3/15 hover:bg-chart-3/15", dot: "bg-chart-3" },
-  { value: "DEBT", labelKey: "debts", tint: "bg-negative/15 hover:bg-negative/15", dot: "bg-negative" },
+  { value: "LIQUIDITY", labelKey: "liquidity", tint: "bg-chart-2/15 hover:bg-chart-2/15 dark:bg-chart-2/10 dark:hover:bg-chart-2/10", dot: "bg-chart-2" },
+  { value: "CREDIT", labelKey: "credits", tint: "bg-chart-4/20 hover:bg-chart-4/20 dark:bg-chart-4/10 dark:hover:bg-chart-4/10", dot: "bg-chart-4" },
+  { value: "OTHER_ASSET", labelKey: "otherAssets", tint: "bg-chart-3/15 hover:bg-chart-3/15 dark:bg-chart-3/10 dark:hover:bg-chart-3/10", dot: "bg-chart-3" },
+  { value: "DEBT", labelKey: "debts", tint: "bg-negative/15 hover:bg-negative/15 dark:bg-negative/10 dark:hover:bg-negative/10", dot: "bg-negative" },
 ] as const;
 
 interface LedgerRow {

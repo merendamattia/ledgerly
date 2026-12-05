@@ -3,7 +3,7 @@ import { formatMoney } from "@/lib/format";
 import { PrivateNumber } from "@/components/private-number";
 
 /**
- * Renders a monetary value with tabular figures and optional sign-based styling.
+ * Renders a monetary value in mono tabular figures with optional sign-based styling.
  */
 export function MoneyAmount({
   value,
@@ -27,5 +27,6 @@ export function MoneyAmount({
     : "";
   const formatted = formatMoney(value, currency);
   const text = signed && value > 0 ? `+${formatted}` : formatted;
-  return <PrivateNumber text={text} className={cn(tone, className)} />;
+  // The Tabular Rule: every amount is mono with tabular figures, wherever it sits.
+  return <PrivateNumber text={text} className={cn("font-mono tabular-nums", tone, className)} />;
 }

@@ -49,7 +49,6 @@ import {
 import {
   formatFixed,
   formatMoney,
-  formatNumber,
   formatPercent,
   monthLabel,
   shortDate,
@@ -111,11 +110,30 @@ function FundChartCard({ fund }: { fund: PensionFund }) {
   const valued = data.filter((p) => p.value != null);
   const first = valued[0]?.value;
   const last = valued.at(-1)?.value ?? fund.summary.value;
+  const end = data.at(-1);
+  const lastValued = valued.at(-1);
+  const money = (value: number) => <MoneyAmount value={value} currency={fund.currency} />;
+  // Same colors as the stacked areas, listed top layer first like the chart reads.
+  const legend = end
+    ? [
+        {
+          label: t("return"),
+          swatch: "bg-positive",
+          value: lastValued?.value == null ? "—" : (
+            <MoneyAmount value={lastValued.value - lastValued.covered} currency={fund.currency} signed />
+          ),
+        },
+        { label: t("employer"), swatch: "bg-chart-5", value: money(end.employer) },
+        { label: t("employee"), swatch: "bg-chart-4", value: money(end.employee) },
+        { label: t("tfr"), swatch: "bg-chart-3", value: money(end.tfr) },
+      ]
+    : undefined;
   return (
     <Card className="col-span-12 gap-0 p-4 animate-fu xl:col-span-6">
       <ChartHeader
         title={t("chartTitle")}
         figure={last == null ? "—" : <MoneyAmount value={last} currency={fund.currency} />}
+        legend={legend}
         performance={
           first && last != null && valued.length >= 2 ? (
             <PeriodPerformance
@@ -242,7 +260,7 @@ function ValuationsCard({ fund }: { fund: PensionFund }) {
         v.units == null ? (
           <span className="text-muted-foreground">—</span>
         ) : (
-          <span className="font-mono text-xs tabular-nums"><PrivateNumber text={formatNumber(v.units, 3)} /></span>
+          <span className="font-mono text-xs tabular-nums"><PrivateNumber text={formatFixed(v.units, 3)} /></span>
         ),
     },
     {
@@ -645,7 +663,7 @@ function ContributionDialog({
   const amountField = (id: string, label: string, value: string, set: (v: string) => void) => (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input id={id} type="number" step="0.01" min="0" inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} placeholder="0.00" />
+      <Input id={id} type="number" step="0.01" min="0" inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} placeholder="0" />
     </Field>
   );
   return (

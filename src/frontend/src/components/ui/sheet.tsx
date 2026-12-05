@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
@@ -78,7 +79,7 @@ function SheetContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <CloseLabel />
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>
@@ -145,4 +146,10 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
+}
+
+/** ledgerly: the close button's screen-reader label, in the UI language. */
+function CloseLabel() {
+  const t = useTranslations("common")
+  return <span className="sr-only">{t("close")}</span>
 }

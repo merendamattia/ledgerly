@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeftRight, CalendarDays, CircleAlert, Hash, Repeat, Search, Shapes } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CalendarRange, CircleAlert, Hash, Repeat, Search, Shapes } from "lucide-react";
 import { toast } from "sonner";
 import { ActivityPeriodInsights } from "@/components/activity-period-insights";
 import { MoneyAmount } from "@/components/money-amount";
@@ -40,7 +40,7 @@ import {
   type InvestmentTransaction,
 } from "@/hooks/use-investments";
 import { useCategories } from "@/hooks/use-categories";
-import { formatMoney, formatMonthYear } from "@/lib/format";
+import { formatDate, formatMoney, formatMonthYear } from "@/lib/format";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
 import {
   CUSTOM_TRANSACTION_PERIOD,
@@ -125,15 +125,18 @@ export default function TransactionsPage() {
   const settings = useSettings();
   const currency = settings.data?.baseCurrency ?? "EUR";
 
+  const today = localISO(new Date());
+
+  const range = resolveTransactionRange(period, today, customFrom, customTo);
+  // A custom range reads as its dates ("1 nov 2026 – 30 nov 2026") once both ends are set.
   const periodLabel =
     period === "all"
       ? tr("allTime")
       : period === CUSTOM_TRANSACTION_PERIOD
-        ? tr("customRange")
+        ? range.from && range.to
+          ? `${formatDate(range.from)} – ${formatDate(range.to)}`
+          : tr("customRange")
         : formatMonthYear(`${period}-01T00:00:00`);
-  const today = localISO(new Date());
-
-  const range = resolveTransactionRange(period, today, customFrom, customTo);
 
   const categoryKind = filter === "INCOME" || filter === "EXPENSE" ? filter : undefined;
   const categories = useCategories(categoryKind, filter !== "INVESTMENT");
@@ -220,7 +223,9 @@ export default function TransactionsPage() {
       icon: <CalendarDays />,
       type: "select",
       operators: isOperator,
-      options: [{ value: CUSTOM_TRANSACTION_PERIOD, label: tr("customRange") }, ...monthOptions],
+      options: [{ value: CUSTOM_TRANSACTION_PERIOD, label: tr("customRange"), icon: <CalendarRange /> }, ...monthOptions],
+      // Wide enough for "Intervallo personalizzato" without truncation.
+      className: "w-60",
     },
     {
       id: "category",

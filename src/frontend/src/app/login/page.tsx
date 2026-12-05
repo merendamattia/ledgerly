@@ -44,7 +44,7 @@ export default function LoginPage() {
       <div className="pointer-events-none absolute -top-40 -right-32 size-[34rem] rounded-full bg-primary/25 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-48 -left-32 size-[30rem] rounded-full bg-positive/15 blur-3xl" />
 
-      <section className="relative mx-auto grid w-full max-w-6xl overflow-hidden rounded-2xl border border-white/80 bg-card/70 shadow-card backdrop-blur-xl md:min-h-[680px] md:grid-cols-[1.15fr_0.85fr]">
+      <section className="relative mx-auto grid w-full max-w-6xl overflow-hidden rounded-2xl border border-border bg-card/70 shadow-card backdrop-blur-xl md:min-h-[680px] md:grid-cols-[1.15fr_0.85fr]">
         <div className="hidden flex-col justify-between border-r border-border/70 p-10 md:flex lg:p-14">
           <AppLogo />
           <div className="max-w-lg">

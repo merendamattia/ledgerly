@@ -72,6 +72,8 @@ export function NetWorthChart({
         roundness="xl"
         valueFormatter={(value) => privateText(formatMoney(value, currency))}
       />
+      {/* Two stacked series need names: grey is contributed capital, green the return on top. */}
+      {/* The key lives in the card header (ChartHeader legend), beside the figures. */}
       {hasInvested ? (
         <EChartsAreaChart.Area
           dataKey="invested"

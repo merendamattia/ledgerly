@@ -1,5 +1,7 @@
 {
   "common": {
+    "add": "Add",
+    "close": "Close",
     "appName": "Ledgerly",
     "save": "Save",
     "cancel": "Cancel",
@@ -9,6 +11,7 @@
     "italian": "Italiano",
     "confirm": "Confirm",
     "noData": "No data yet.",
+    "searchEmoji": "Search emoji…",
     "pickEmoji": "Pick an emoji",
     "noEmoji": "No emoji found.",
     "edit": "Edit",
@@ -34,6 +37,7 @@
     "temporaryPassword": "Temporary password",
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
+    "wrongCurrentPassword": "Current password is incorrect",
     "passwordMismatch": "New passwords do not match",
     "passwordUpdated": "Password updated",
     "setPassword": "Set password and continue"
@@ -63,6 +67,7 @@
     "primary": "Primary",
     "workspace": "Workspace",
     "wealthViews": "Wealth views",
+    "toggleSidebar": "Toggle sidebar",
     "skipContent": "Skip to content",
     "portfolio": "Portfolio",
     "searchTransactions": "Search transactions",
@@ -90,6 +95,11 @@
     "description": "Your defaults, categories and account security.",
     "languageTitle": "Language",
     "languageDescription": "Choose the language used across Ledgerly.",
+    "appearanceTitle": "Appearance",
+    "appearanceDescription": "Light, dark or match the device. Applies to this device only.",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "Match system",
     "languageUpdated": "Language updated",
     "baseCurrencyTitle": "Base currency",
     "baseCurrencyDescription": "All values are converted to this currency.",
@@ -196,6 +206,7 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
+    "wrongCurrentPassword": "Current password is incorrect",
     "passwordMismatch": "New passwords do not match",
     "passwordChanged": "Password changed",
     "changePassword": "Change password"
@@ -223,7 +234,13 @@
     "saveErrorTitle": "Release acknowledgement could not be saved.",
     "retry": "Close again to retry.",
     "saving": "Saving…",
-    "confirm": "Got it"
+    "confirm": "Got it",
+    "sections": {
+      "features": "Features",
+      "bugFixes": "Bug fixes",
+      "performance": "Performance",
+      "reverts": "Reverts"
+    }
   },
   "enums": {
     "income": "Income",
@@ -932,6 +949,8 @@
     "create": "Create"
   },
   "positionDialog": {
+    "movements": "Movements",
+    "plOnInvested": "on invested capital",
     "movementCount": "{count, plural, one {# movement} other {# movements}}",
     "quantity": "Quantity",
     "avgCost": "Avg cost",
@@ -959,8 +978,7 @@
     "deleteTitle": "Delete movement?",
     "deleteDescription": "This removes the buy/sell and recomputes the position.",
     "movementDeleted": "Movement deleted",
-    "editOrDelete": "Edit or delete this movement.",
-    "deleteButton": "Delete movement"
+    "editOrDelete": "Edit or delete this movement."
   },
   "transactionDetail": {
     "updated": "Transaction updated",
@@ -977,6 +995,7 @@
     "date": "Date",
     "amount": "Amount",
     "note": "Note",
+    "tagHint": "Type <tag>#name</tag> in the note to create a tag.",
     "tags": "Tags",
     "recurring": "Recurring",
     "deleteTitle": "Delete transaction?",
@@ -997,6 +1016,8 @@
     "loadingRuns": "Loading runs…",
     "noRuns": "No runs yet.",
     "jobFinished": "Job finished: {status}",
+    "status": {"RUNNING": "Running", "SUCCESS": "Succeeded", "FAILED": "Failed"},
+    "trigger": {"CRON": "Scheduled", "MANUAL": "Manual"},
     "title": "Scheduled jobs",
     "description": "Background jobs and their run history. Expand a job for details."
   },
@@ -1029,7 +1050,7 @@
     "pillarN": "Pillar {number}",
     "noMembers": "No members yet.",
     "more": "+{count} more",
-    "seeDetails": "See details →",
+    "seeDetails": "Edit pillar →",
     "groupHint": "Group accounts and assets into this pillar.",
     "setUp": "Set up",
     "saved": "Pillar saved",

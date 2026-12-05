@@ -9,7 +9,7 @@ import {
 } from "@/components/evilcharts/charts/echarts-sankey-chart";
 import { usePrivateNumberFormatter } from "@/components/private-number";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, titleCase } from "@/lib/format";
 
 export interface SankeyFlow {
   label: string;
@@ -57,7 +57,7 @@ export function CashFlowSankey({
     const chartConfig: ChartConfig = {};
     const addNode = (name: string, label: string, color: string) => {
       const index = nodes.push({ name }) - 1;
-      chartConfig[name] = { label, colors: { light: [color] } };
+      chartConfig[name] = { label: titleCase(label), colors: { light: [color] } };
       return index;
     };
 

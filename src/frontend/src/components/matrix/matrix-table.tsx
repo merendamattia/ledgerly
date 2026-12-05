@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -107,7 +107,8 @@ const GROUP_KEYS: Record<string, "groupStocksEtf" | "groupBonds" | "groupCrypto"
 };
 
 /** Renders the wide net-worth matrix: assets (rows) × month boundaries (columns). */
-export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading: boolean }) {
+/** `action` sits at the right of the table header (the CSV export). */
+export function MatrixTable({ data, isLoading, action }: { data?: AssetMatrix; isLoading: boolean; action?: ReactNode }) {
   const t = useTranslations("matrix");
   if (isLoading) return <Skeleton className="h-[28rem] w-full rounded-[var(--card-radius)]" />;
   if (!data || data.months.length === 0) {
@@ -190,14 +191,17 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 md:gap-4">
       {/* Asset matrix */}
       <Card className="animate-fu overflow-hidden p-0">
-        <div className="border-b border-border px-6 py-5">
-          <div className="font-display text-base font-semibold tracking-tight">{t("assetMatrix")}</div>
-          <div className="mt-0.5 text-sm text-muted-foreground">
-            {t("assetMatrixDescription")}
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
+          <div className="min-w-0">
+            <div className="font-display text-base font-semibold tracking-tight">{t("assetMatrix")}</div>
+            <div className="mt-0.5 text-sm text-muted-foreground">
+              {t("assetMatrixDescription")}
+            </div>
           </div>
+          {action}
         </div>
 
         <div className="overflow-x-auto">
@@ -289,7 +293,8 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
                 <td className={cn(DELTA, "border-r border-border bg-card")} />
                 <td className={cn(YTD_COL, "border-r border-border bg-card")} />
                 {summary.plPct.map((v, i) => {
-                  const intensity = v == null ? null : (6 + Math.min(1, Math.abs(v) / 60) * 30).toFixed(1);
+                  // Tint strength follows the size of the change, capped at 26%.
+                  const intensity = v == null ? null : (6 + Math.min(1, Math.abs(v) / 60) * 20).toFixed(1);
                   const tint =
                     v == null
                       ? undefined
@@ -301,7 +306,8 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
                       className={cn(
                         MONTH,
                         "font-mono font-semibold not-italic",
-                        v == null ? "text-muted-foreground" : v < 0 ? "text-negative-ink" : "text-positive",
+                        // The tint carries the sign; the figure stays foreground for contrast.
+                        v == null ? "text-muted-foreground" : "text-foreground",
                       )}
                     >
                       {v == null ? "—" : formatPercent(v)}

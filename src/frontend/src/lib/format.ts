@@ -3,10 +3,13 @@
 import type { Locale } from "@/i18n/config";
 
 /**
- * Decimal places for a money/number figure: 0 from 1000 up, 2 below. Large
- * numbers with two decimals read poorly on mobile, so we trim at the thousand.
+ * Decimal places for a money/number figure: 0 from 1000 up or when whole, 2 otherwise. Large
+ * numbers with two decimals read poorly on mobile, so we trim at the thousand
+ * and on whole amounts.
  */
-const fractionDigits = (value: number): number => (Math.abs(value) >= 1000 ? 0 : 2);
+const fractionDigits = (value: number): number =>
+  // Whole amounts drop ",00" too, so "89 €" sits beside "2.130 €" in one list.
+  Math.abs(value) >= 1000 || Number.isInteger(Math.round(value * 100) / 100) ? 0 : 2;
 
 const moneyFormatters = new Map<string, Intl.NumberFormat>();
 const numberFormatters = new Map<string, Intl.NumberFormat>();
@@ -50,14 +53,25 @@ function cachedDateFormatter(key: string, options: Intl.DateTimeFormatOptions): 
   return formatter;
 }
 
+/** "affitti attivi" → "Affitti Attivi": category names are stored as typed; the UI shows them capitalized (CSS `capitalize` where it can, this where a chart needs a string). */
+export function titleCase(value: string): string {
+  return value.replace(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) => space + letter.toUpperCase());
+}
+
 /** Format a currency value using Ledgerly's compact decimal rules. */
 export function formatMoney(value: number, currency = "EUR"): string {
+  // A zero that rounds from a negative (or -0 itself) must not print "-0 €".
+  if (Math.round(value * 100) === 0) value = 0;
   const digits = fractionDigits(value);
+  // Figures are mono, where a no-break space is as wide as a digit: a narrow
+  // no-break space keeps "20.350 €" compact.
   return cachedFormatter(moneyFormatters, `${currency}:${digits}`, {
     style: "currency",
     currency,
     maximumFractionDigits: digits,
-  }).format(value);
+  })
+    .format(value)
+    .replace(/\u00a0/g, "\u202f");
 }
 
 /** Format a plain number, trimming decimals for large magnitudes by default. */
@@ -128,6 +142,11 @@ export function axisBounds(values: number[]): { min: number; max: number; ticks:
 /** Hard-truncate a string to `max` characters, appending an ellipsis if cut. */
 export function truncate(value: string, max = 25): string {
   return value.length > max ? `${value.slice(0, max).trimEnd()}…` : value;
+}
+
+/** Unsigned share in the user's locale, e.g. "20,4%" (shares, weights, targets). */
+export function formatShare(value: number, digits = 1): string {
+  return `${formatFixed(value, digits)}%`;
 }
 
 /** Signed percentage label for performance deltas, e.g. "+1.24%". */
@@ -226,6 +245,11 @@ export function shortDate(value: string | Date): string {
   const month = cachedDateFormatter("short-month", { month: "short" }).format(d);
   const yy = String(d.getFullYear()).slice(-2);
   return `${day} ${month} '${yy}`;
+}
+
+/** Localized short month name for a 0-based month index ("gen", "feb", …). */
+export function shortMonth(index: number): string {
+  return cachedDateFormatter("short-month", { month: "short" }).format(new Date(2000, index, 1));
 }
 
 /** Compact month label with year, e.g. "Jun '26" — used on month-bucketed charts. */

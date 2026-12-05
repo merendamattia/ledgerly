@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  chartTheme,
   DEFAULT_ECHARTS_RENDERER,
   buildChartCss,
   flattenColor,
@@ -792,7 +793,9 @@ function buildChartLayout({ legendSlot, xAxisSlot, showBrush, brushHeight }: Opt
   return {
     grid: {
       left: 8,
-      right: 8,
+      // ledgerly: ECharts' label estimate leaves the last x label ~10px past the
+      // canvas on phones ("21 nov '2"); this inset gives it room.
+      right: 20,
       top: legendTop ? 42 : 16,
       // ECharts only keeps x labels inside the canvas, not inside this inset, so
       // a bottom legend must also clear the label row hanging below the axis.
@@ -1882,7 +1885,7 @@ export function EChartsAreaChart<TData extends Record<string, unknown>>({
     live.brushHover = { inside: false, left: false, right: false };
     setHoveredDataKey(null);
 
-    const chart = echarts.init(mount, null, { renderer });
+    const chart = echarts.init(mount, chartTheme(mount), { renderer });
     echartsRef.current = chart;
 
     const resizeObserver = new ResizeObserver(() => {

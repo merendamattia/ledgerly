@@ -11,6 +11,7 @@ import {
   type TooltipVariant,
 } from "@/components/evilcharts/ui/echarts-tooltip";
 import {
+  chartTheme,
   DEFAULT_ECHARTS_RENDERER,
   buildChartCss,
   getColorsCount,
@@ -1011,7 +1012,7 @@ export function EChartsPieChart<TData extends Record<string, unknown>>({
     const container = containerRef.current;
     if (!mount || !container) return;
 
-    const chart = echarts.init(mount, null, { renderer });
+    const chart = echarts.init(mount, chartTheme(mount), { renderer });
     echartsRef.current = chart;
 
     const resizeObserver = new ResizeObserver(() => {

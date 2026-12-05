@@ -15,7 +15,7 @@ import {
   EChartsPieChart,
   type ChartConfig as EvilChartConfig,
 } from "@/components/evilcharts/charts/echarts-pie-chart";
-import { formatMoney, truncate } from "@/lib/format";
+import { formatFixed, formatMoney, truncate, formatShare } from "@/lib/format";
 import { matchTrades } from "@/lib/rebalance";
 import { usePrivateNumberFormatter } from "@/components/private-number";
 import { Card } from "@/components/ui/card";
@@ -188,15 +188,15 @@ export function RebalanceCard({
       ) : (
         <>
         <CurrentSplitDonut rows={rows} currency={currency} />
-        <div className="overflow-x-auto">
+        <div className="@container overflow-x-auto">
           <table className="w-full border-collapse sm:min-w-[520px]">
             <thead>
               <tr>
                 <th className={cn(cellHead, "px-0 text-left")}>{tr("asset")}</th>
                 <th className={cellHead}>{tr("target")}</th>
                 <th className={cellHead}>{tr("current")}</th>
-                <th className={cn(cellHead, "hidden sm:table-cell")}>{tr("value")}</th>
-                <th className={cn(cellHead, "hidden sm:table-cell")}>{tr("targetVal")}</th>
+                <th className={cn(cellHead, "hidden @3xl:table-cell")}>{tr("value")}</th>
+                <th className={cn(cellHead, "hidden @3xl:table-cell")}>{tr("targetVal")}</th>
                 <th className={cellHead}>{tr("delta")}</th>
                 <th className={cellHead}>{tr("action")}</th>
               </tr>
@@ -213,7 +213,7 @@ export function RebalanceCard({
                   <td className={cn(cell, "px-0 text-left font-sans")}>
                     <span className="flex min-w-0 items-center gap-2 text-left sm:gap-2.5">
                       <span
-                        className="flex size-6 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-white sm:size-7"
+                        className="flex size-6 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-neutral-950 sm:size-7"
                         style={{ background: TILE_COLORS[i % TILE_COLORS.length] }}
                       >
                         {r.name.slice(0, 2).toUpperCase()}
@@ -232,13 +232,13 @@ export function RebalanceCard({
                     </span>
                   </td>
                   <td className={cn(cell, "text-muted-foreground")}>
-                    {r.targetPct != null ? `${r.targetPct.toFixed(1)}%` : "—"}
+                    {r.targetPct != null ? `${formatShare(r.targetPct, 1)}` : "—"}
                   </td>
-                  <td className={cn(cell, "font-semibold")}>{r.currentPct.toFixed(1)}%</td>
-                  <td className={cn(cell, "hidden sm:table-cell")}>
+                  <td className={cn(cell, "font-semibold")}>{formatShare(r.currentPct, 1)}</td>
+                  <td className={cn(cell, "hidden @3xl:table-cell")}>
                     <MoneyAmount value={r.value} currency={currency} />
                   </td>
-                  <td className={cn(cell, "hidden text-muted-foreground sm:table-cell")}>
+                  <td className={cn(cell, "hidden text-muted-foreground @3xl:table-cell")}>
                     {r.targetValue != null ? (
                       <MoneyAmount value={r.targetValue} currency={currency} />
                     ) : (
@@ -257,7 +257,7 @@ export function RebalanceCard({
                     )}
                   >
                     {r.deltaPct != null
-                      ? `${r.deltaPct >= 0 ? "+" : ""}${r.deltaPct.toFixed(1)}%`
+                      ? `${r.deltaPct >= 0 ? "+" : ""}${formatShare(r.deltaPct, 1)}`
                       : "—"}
                   </td>
                   <td className={cell}>
@@ -283,15 +283,15 @@ export function RebalanceCard({
                   {tr("total")}
                 </td>
                 <td className={cn(cell, "border-t-2 border-foreground/20 font-bold")}>
-                  {totals.target.toFixed(1)}%
+                  {formatShare(totals.target, 1)}
                 </td>
                 <td className={cn(cell, "border-t-2 border-foreground/20 font-bold")}>
-                  {totals.current.toFixed(1)}%
+                  {formatShare(totals.current, 1)}
                 </td>
-                <td className={cn(cell, "hidden border-t-2 border-foreground/20 font-bold sm:table-cell")}>
+                <td className={cn(cell, "hidden border-t-2 border-foreground/20 font-bold @3xl:table-cell")}>
                   <MoneyAmount value={totals.value} currency={currency} />
                 </td>
-                <td className={cn(cell, "hidden border-t-2 border-foreground/20 font-bold sm:table-cell")}>
+                <td className={cn(cell, "hidden border-t-2 border-foreground/20 font-bold @3xl:table-cell")}>
                   <MoneyAmount value={totals.targetValue} currency={currency} />
                 </td>
                 <td className={cn(cell, "border-t-2 border-foreground/20")} colSpan={2} />
@@ -304,7 +304,7 @@ export function RebalanceCard({
 
       {totals.target > 0 && Math.round(totals.target * 10) !== 1000 ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          {tr("targetsSum", { pct: totals.target.toFixed(1) })}
+          {tr("targetsSum", { pct: formatFixed(totals.target, 1) })}
         </p>
       ) : null}
 
@@ -396,12 +396,12 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
             cornerRadius={6}
           />
         </EChartsPieChart>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xs text-muted-foreground">{tr("current")}</span>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+          <span className="text-xs leading-none text-muted-foreground">{tr("current")}</span>
           <MoneyAmount
             value={total}
             currency={currency}
-            className="block max-w-20 truncate text-center font-mono text-xs font-semibold sm:max-w-28 sm:text-sm"
+            className="block max-w-20 truncate text-center text-xs leading-tight font-semibold tracking-tighter sm:max-w-28 sm:text-sm"
           />
         </div>
       </div>
@@ -415,10 +415,10 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
                 {truncate(d.name, 20)}
               </span>
               <span className="text-right font-mono font-semibold tabular-nums">
-                {total > 0 ? ((d.value / total) * 100).toFixed(1) : "0.0"}%
+                {formatShare(total > 0 ? (d.value / total) * 100 : 0, 1)}
               </span>
               <span className="text-right font-mono text-muted-foreground tabular-nums">
-                {row?.targetPct != null ? `→ ${row.targetPct.toFixed(1)}%` : "—"}
+                {row?.targetPct != null ? `→ ${formatShare(row.targetPct, 1)}` : "—"}
               </span>
             </Fragment>
           );
@@ -459,15 +459,15 @@ function RebalanceDetailDialog({
   ];
 
   const stats: { label: string; node: ReactNode; tone?: string }[] = [
-    { label: tr("current"), node: `${row.currentPct.toFixed(1)}%` },
-    { label: tr("target"), node: row.targetPct != null ? `${row.targetPct.toFixed(1)}%` : "—" },
+    { label: tr("current"), node: `${formatShare(row.currentPct, 1)}` },
+    { label: tr("target"), node: row.targetPct != null ? `${formatShare(row.targetPct, 1)}` : "—" },
     { label: tr("currentValue"), node: <MoneyAmount value={row.value} currency={currency} /> },
     { label: tr("targetValue"), node: <MoneyAmount value={target} currency={currency} /> },
     {
       label: tr("delta"),
       node:
         row.deltaPct != null
-          ? `${row.deltaPct >= 0 ? "+" : ""}${row.deltaPct.toFixed(1)}%`
+          ? `${row.deltaPct >= 0 ? "+" : ""}${formatShare(row.deltaPct, 1)}`
           : "—",
       tone:
         row.deltaPct == null
@@ -778,7 +778,7 @@ function RebalanceGroupDialog({
                     >
                       <span
                         className={cn(
-                          "flex size-4 shrink-0 items-center justify-center rounded border text-xs text-primary-foreground",
+                          "flex size-4 shrink-0 items-center justify-center rounded border border-muted-foreground/60 text-xs text-background",
                           checked && "border-foreground bg-foreground",
                         )}
                       >

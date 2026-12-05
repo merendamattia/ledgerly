@@ -219,26 +219,33 @@ export function AddAccountDialog({
               <FieldLabel htmlFor="name">{t("name")}</FieldLabel>
               <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
             </Field>
-            <Field>
-              <FieldLabel htmlFor="section">{t("type")}</FieldLabel>
-              <Select
-                value={section}
-                items={cashCategories}
-                onValueChange={(v) => setSection((v ?? "LIQUIDITY") as Account["category"])}
-              >
-                <SelectTrigger id="section">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {(Object.keys(cashCategories) as Account["category"][]).map((k) => (
-                      <SelectItem key={k} value={k}>{cashCategories[k]}</SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <FieldDescription>{t("typeHelp")}</FieldDescription>
-            </Field>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="section">{t("type")}</FieldLabel>
+                <Select
+                  value={section}
+                  items={cashCategories}
+                  onValueChange={(v) => setSection((v ?? "LIQUIDITY") as Account["category"])}
+                >
+                  <SelectTrigger id="section">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {(Object.keys(cashCategories) as Account["category"][]).map((k) => (
+                        <SelectItem key={k} value={k}>{cashCategories[k]}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="currency">{t("currency")}</FieldLabel>
+                <CurrencySelect id="currency" value={currency} onValueChange={setCurrency} />
+              </Field>
+            </div>
+            {/* Moving an existing account to another section only matters when editing. */}
+            {editing ? <FieldDescription className="-mt-3">{t("typeHelp")}</FieldDescription> : null}
             <Field>
               <FieldLabel htmlFor="pillar">{t("pillar")}</FieldLabel>
               <Select value={pillar} items={pillarItems} onValueChange={(v) => setPillar(v ?? NO_PILLAR)}>
@@ -256,10 +263,6 @@ export function AddAccountDialog({
               <FieldDescription>
                 {t("pillarHelp")}
               </FieldDescription>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="currency">{t("currency")}</FieldLabel>
-              <CurrencySelect id="currency" value={currency} onValueChange={setCurrency} />
             </Field>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field>
@@ -297,26 +300,23 @@ export function AddAccountDialog({
                 rows={3}
               />
             </Field>
-            {editing ? (
+            {/* Past snapshot notes, only when there are some. */}
+            {editing && noteHistory.length > 0 ? (
               <Field>
                 <FieldLabel>{t("noteHistory")}</FieldLabel>
-                {noteHistory.length > 0 ? (
-                  <div className="flex max-h-44 flex-col overflow-auto rounded-lg border">
-                    {noteHistory.map((item) => (
-                      <div
-                        key={`${item.date}:${item.note}`}
-                        className="flex flex-col gap-1 border-b px-3 py-2.5 last:border-b-0"
-                      >
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {shortDate(item.date)}
-                        </span>
-                        <span className="break-words text-sm">{item.note}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <FieldDescription>{t("noNoteHistory")}</FieldDescription>
-                )}
+                <div className="flex max-h-44 flex-col overflow-auto rounded-lg border">
+                  {noteHistory.map((item) => (
+                    <div
+                      key={`${item.date}:${item.note}`}
+                      className="flex flex-col gap-1 border-b px-3 py-2.5 last:border-b-0"
+                    >
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {shortDate(item.date)}
+                      </span>
+                      <span className="break-words text-sm">{item.note}</span>
+                    </div>
+                  ))}
+                </div>
               </Field>
             ) : null}
             <DialogFooter>

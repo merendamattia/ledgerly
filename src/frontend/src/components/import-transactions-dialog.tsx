@@ -296,13 +296,13 @@ export function ImportTransactionsDialog({
           </div>
         )}
 
-        <DialogFooter showCloseButton>
-          {rows && (
+        {rows ? (
+          <DialogFooter>
             <Button onClick={confirm} disabled={isCommitting || rows.length === 0}>
               {isCommitting ? t("importing") : t("importCount", { count: rows.length })}
             </Button>
-          )}
-        </DialogFooter>
+          </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

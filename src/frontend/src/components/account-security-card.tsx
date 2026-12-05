@@ -12,6 +12,9 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
+/** The backend's message for a wrong current password (users route). */
+export const WRONG_CURRENT_PASSWORD = "Current password is incorrect";
+
 /** Renders the credential-change form shared by administrators and members. */
 export function AccountSecurityCard() {
   const t = useTranslations("security");
@@ -19,11 +22,15 @@ export function AccountSecurityCard() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  // A mismatch belongs under the confirmation field; a server error (wrong
+  // current password) goes in the alert. Never both.
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setValidationError(null);
+    setServerError(null);
     if (newPassword !== confirmation) {
       setValidationError(t("passwordMismatch"));
       return;
@@ -37,7 +44,8 @@ export function AccountSecurityCard() {
           setConfirmation("");
           toast.success(t("passwordChanged"));
         },
-        onError: (error) => setValidationError(error.message),
+        onError: (error) =>
+          setServerError(error.message === WRONG_CURRENT_PASSWORD ? t("wrongCurrentPassword") : error.message),
       },
     );
   }
@@ -90,9 +98,9 @@ export function AccountSecurityCard() {
               />
               <FieldError>{validationError}</FieldError>
             </Field>
-            {validationError ? (
+            {serverError ? (
               <Alert variant="destructive">
-                <AlertDescription>{validationError}</AlertDescription>
+                <AlertDescription>{serverError}</AlertDescription>
               </Alert>
             ) : null}
             <Button type="submit" disabled={changePassword.isPending} className="w-fit">

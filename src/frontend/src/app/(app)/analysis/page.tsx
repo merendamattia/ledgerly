@@ -186,7 +186,8 @@ function AiInterpretation({ data }: { data: AnalysisData }) {
         {!showingPrevious && (current?.status === "PENDING" || current?.status === "RUNNING") ? (
           <CardDescription>{t("aiPending")}</CardDescription>
         ) : null}
-        {current?.status === "FAILED" ? (
+        {/* With no content the body already says it failed; say it once. */}
+        {current?.status === "FAILED" && content ? (
           <CardDescription>{t("aiFailed")}</CardDescription>
         ) : null}
       </CardHeader>
@@ -426,7 +427,7 @@ export default function AnalysisPage() {
   const returnSummary = payload.summary.investmentReturn;
 
   return (
-    <div className="flex flex-col gap-4 animate-fu md:gap-5">
+    <div className="flex flex-col gap-3 animate-fu md:gap-4">
       <section className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="max-w-[72ch] text-sm text-muted-foreground">{t("description")}</p>
@@ -473,14 +474,6 @@ export default function AnalysisPage() {
       ) : null}
 
       {generationFailed ? <GenerationFailureAlert /> : null}
-
-      {years >= 10 ? (
-        <Alert>
-          <TriangleAlert />
-          <AlertTitle>{t("longHorizonWarning")}</AlertTitle>
-          <AlertDescription>{t("estimateNotice")}</AlertDescription>
-        </Alert>
-      ) : null}
 
       <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2">
         <ForecastSection

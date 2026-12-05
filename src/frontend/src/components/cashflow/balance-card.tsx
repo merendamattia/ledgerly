@@ -31,7 +31,7 @@ export function BalanceCard({
         <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-primary">
           <MoneyAmount value={net} currency={currency} />
         </span>
-        <span className="font-mono text-xl font-semibold tabular-nums text-primary/70">
+        <span className="font-mono text-xl font-semibold tabular-nums text-primary">
           {savingsRate}%
         </span>
       </div>

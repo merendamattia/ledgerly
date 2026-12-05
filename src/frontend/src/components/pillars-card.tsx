@@ -1,5 +1,7 @@
 "use client";
 
+import { formatShare } from "@/lib/format";
+
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -120,8 +122,8 @@ export function PillarsCard({
           >
             <div className="mb-3 flex items-center gap-2">
               <span
-                className="flex size-5.5 shrink-0 items-center justify-center rounded-md font-display text-xs font-bold text-white"
-                style={{ background: PILLAR_COLORS[position - 1] }}
+                className="flex size-5.5 shrink-0 items-center justify-center rounded-md border-2 font-display text-xs font-bold text-foreground"
+                style={{ borderColor: PILLAR_COLORS[position - 1] }}
               >
                 {position}
               </span>
@@ -136,7 +138,7 @@ export function PillarsCard({
                     className="font-mono text-sm font-semibold"
                   />
                   <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums">
-                    {grandTotal > 0 ? ((total / grandTotal) * 100).toFixed(1) : "0.0"}%
+                    {formatShare(grandTotal > 0 ? (total / grandTotal) * 100 : 0, 1)}
                   </span>
                 </>
               ) : null}
@@ -185,15 +187,16 @@ export function PillarsCard({
                   <button
                     type="button"
                     onClick={() => setConfiguring(position)}
-                    className="text-xs font-semibold text-positive hover:underline"
+                    className="rounded-sm text-xs font-semibold text-positive outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     {t("seeDetails")}
                   </button>
                 </div>
               </>
             ) : (
-              <div className="flex flex-1 flex-col items-start justify-center gap-2 py-3">
-                <p className="text-xs text-muted-foreground">
+              // Empty pillar: hint and button centred in the card, not hugging the left edge.
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-3 text-center">
+                <p className="text-xs text-balance text-muted-foreground">
                   {t("groupHint")}
                 </p>
                 <Button variant="outline" size="sm" onClick={() => setConfiguring(position)}>
@@ -317,7 +320,7 @@ function PillarDialog({
   const check = (checked: boolean) => (
     <span
       className={cn(
-        "flex size-4 shrink-0 items-center justify-center rounded border text-xs text-primary-foreground",
+        "flex size-4 shrink-0 items-center justify-center rounded border border-muted-foreground/60 text-xs text-background",
         checked && "border-foreground bg-foreground",
       )}
     >

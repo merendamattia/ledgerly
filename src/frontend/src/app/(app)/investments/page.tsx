@@ -19,7 +19,7 @@ import { RebalanceCard } from "@/components/rebalance-card";
 import { PillarsCard } from "@/components/pillars-card";
 import { useDashboard, type DashboardData } from "@/hooks/use-dashboard";
 import { useInvestmentHistory } from "@/hooks/use-investments";
-import { formatNumber, formatPercent, truncate } from "@/lib/format";
+import { formatNumber, formatPercent, truncate, formatShare } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
 
@@ -47,6 +47,7 @@ const CLASS_COLOR: Record<string, string> = {
 /** Renders portfolio analysis and account snapshot tracking in one wealth workspace. */
 export default function InvestmentsPage() {
   const t = useTranslations("investmentsPage");
+  const tc = useTranslations("charts");
   const { tickerTypes } = useLocaleLabels();
   const searchParams = useSearchParams();
   const { data, isLoading } = useDashboard();
@@ -150,11 +151,14 @@ export default function InvestmentsPage() {
               <PeriodPerformance pct={stats.pct} amount={stats.gain} currency={currency} period={period} />
             ) : null
           }
-          note={
-            <>
-              {t("invested")} <MoneyAmount value={stats.invested} currency={currency} />
-            </>
-          }
+          legend={[
+            { label: t("invested"), swatch: "bg-muted-foreground", value: <MoneyAmount value={stats.invested} currency={currency} /> },
+            {
+              label: tc("return"),
+              swatch: "bg-primary",
+              value: <MoneyAmount value={stats.value - stats.invested} currency={currency} signed />,
+            },
+          ]}
         >
           <PeriodFilter value={period} onChange={setPeriod} />
         </ChartHeader>
@@ -202,9 +206,10 @@ export default function InvestmentsPage() {
                 <button
                   key={cls}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setClassFilter(cls)}
                   className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                     active
                       ? "bg-foreground text-background"
                       : "border bg-card text-foreground hover:bg-muted",
@@ -303,7 +308,7 @@ function PositionRow({
   const { tickerTypes } = useLocaleLabels();
   const tile = (
     <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-white"
+      className="flex size-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-neutral-950"
       style={{ background: CLASS_COLOR[h.type] ?? "var(--chart-3)" }}
     >
       {h.symbol.slice(0, 2).toUpperCase()}
@@ -358,7 +363,7 @@ function PositionRow({
           </span>
         </span>
         <span className="pl-3">
-          <span className="block text-right font-mono text-xs tabular-nums">{weight.toFixed(1)}%</span>
+          <span className="block text-right font-mono text-xs tabular-nums">{formatShare(weight, 1)}</span>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
             <span
               className="block h-full rounded-full animate-grow bg-foreground/70"
@@ -382,7 +387,7 @@ function PositionRow({
           </div>
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="truncate">
-              {tickerTypes[h.type as keyof typeof tickerTypes] ?? h.type} · {h.symbol} · {weight.toFixed(1)}%
+              {tickerTypes[h.type as keyof typeof tickerTypes] ?? h.type} · {h.symbol} · {formatShare(weight, 1)}
             </span>
             <span
               className={cn(

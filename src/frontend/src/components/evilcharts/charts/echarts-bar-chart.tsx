@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  chartFonts,
+  chartTheme,
   DEFAULT_ECHARTS_RENDERER,
   buildChartCss,
   flattenColor,
@@ -1309,7 +1311,7 @@ function buildBarSeries(ctx: OptionBuildContext): BarSeriesOption[] {
             show: false,
             position: "top",
             color: resolved.tokens.foreground,
-            fontFamily: "var(--font-mono, monospace)",
+            fontFamily: chartFonts(document.body).mono,
             fontSize: 11,
           }
         : undefined,
@@ -1751,7 +1753,7 @@ export function EChartsBarChart<TData extends Record<string, unknown>>({
     const container = containerRef.current;
     if (!mount || !container) return;
 
-    const chart = echarts.init(mount, null, { renderer });
+    const chart = echarts.init(mount, chartTheme(mount), { renderer });
     echartsRef.current = chart;
 
     const resizeObserver = new ResizeObserver(() => {

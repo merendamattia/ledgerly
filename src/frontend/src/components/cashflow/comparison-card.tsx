@@ -3,6 +3,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { MoneyAmount } from "@/components/money-amount";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { formatShare } from "@/lib/format";
 
 export interface ComparisonRow {
   label: string;
@@ -33,7 +34,7 @@ function MetricRow({ row, currency }: { row: ComparisonRow; currency: string }) 
           </span>
           <span className={cn("inline-flex items-center gap-0.5 font-mono text-xs font-semibold tabular-nums", tone)}>
             <Arrow className="size-3" />
-            {row.prev !== 0 ? `${Math.abs(delta).toFixed(0)}%` : "—"}
+            {row.prev !== 0 ? `${formatShare(Math.abs(delta), 0)}` : "—"}
           </span>
         </span>
       </div>

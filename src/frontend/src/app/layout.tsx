@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import "./globals.css";
+import { ThemeProvider } from "next-themes";
 import { Providers } from "./providers";
 import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from "@/i18n/config";
@@ -38,7 +39,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fcfcfc",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#121212" },
+  ],
 };
 
 /** Renders the root HTML shell, fonts, global providers, and toast host. */
@@ -53,16 +57,20 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
+      suppressHydrationWarning
       className={`${sans.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <Providers initialLocale={initialLocale}>{children}</Providers>
-        <Toaster
-          richColors
-          position="bottom-center"
-          offset={{ bottom: 24 }}
-          mobileOffset={{ bottom: "calc(5.75rem + env(safe-area-inset-bottom))", left: 8, right: 8 }}
-        />
+        {/* The theme is a per-device choice (Settings → Appearance), kept in localStorage. */}
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <Providers initialLocale={initialLocale}>{children}</Providers>
+          <Toaster
+            richColors
+            position="bottom-center"
+            offset={{ bottom: 24 }}
+            mobileOffset={{ bottom: "calc(5.75rem + env(safe-area-inset-bottom))", left: 8, right: 8 }}
+          />
+        </ThemeProvider>
       </body>
     </html>
   );

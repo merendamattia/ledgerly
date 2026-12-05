@@ -63,15 +63,15 @@ export function AssetMatrixView() {
   const groupCount = data?.groups.length ?? null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 md:gap-4">
       {/* Summary ribbon */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
+        <Card className="col-span-2 gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground lg:col-span-1">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium tracking-wide text-sidebar-foreground">
               {t("netWorth")}
             </span>
-            <span className="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-primary">
+            <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-primary">
               {t("live")}
             </span>
           </div>
@@ -126,18 +126,6 @@ export function AssetMatrixView() {
           ) : null}
         </Card>
 
-        <Card className="justify-center gap-2 p-4">
-          <span className="text-xs font-medium tracking-wide text-muted-foreground">{t("actions")}</span>
-          <Button
-            variant="outline"
-            className="justify-start"
-            disabled={!data}
-            onClick={() => data && downloadCsv(data)}
-          >
-            <Download data-icon="inline-start" />
-            {t("exportCsv")}
-          </Button>
-        </Card>
       </div>
 
       {isError ? (
@@ -148,7 +136,16 @@ export function AssetMatrixView() {
           </AlertDescription>
         </Alert>
       ) : (
-        <MatrixTable data={data} isLoading={isLoading} />
+        <MatrixTable
+          data={data}
+          isLoading={isLoading}
+          action={
+            <Button variant="outline" size="sm" disabled={!data} onClick={() => data && downloadCsv(data)}>
+              <Download data-icon="inline-start" />
+              {t("exportCsv")}
+            </Button>
+          }
+        />
       )}
 
       {/* Footer hint */}
