@@ -306,9 +306,13 @@ function ContributionsCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
   const common = useTranslations("common");
   const del = useDeletePensionContribution();
-  const money = (value: number, strong = false) => (
-    <MoneyAmount value={value} currency={fund.currency} className={cn("font-mono", strong ? "font-semibold" : "text-muted-foreground")} />
-  );
+  // Zero splits read as a dash so the sources actually paid stand out in the row.
+  const money = (value: number, strong = false) =>
+    value === 0 && !strong ? (
+      <span className="text-muted-foreground">—</span>
+    ) : (
+      <MoneyAmount value={value} currency={fund.currency} className={cn("font-mono", strong ? "font-semibold" : "text-muted-foreground")} />
+    );
   const columns: Column<PensionContribution>[] = [
     { header: t("date"), cell: (c) => <span className="font-mono text-xs tabular-nums">{shortDate(c.date)}</span> },
     { header: t("tfr"), align: "right", className: "hidden sm:table-cell", cell: (c) => money(c.tfr) },
@@ -635,7 +639,7 @@ function ContributionDialog({
         <Input id="contribution-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         <FieldDescription>{t("contributionDateHelp")}</FieldDescription>
       </Field>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
         {amountField("contribution-tfr", t("tfr"), tfr, setTfr)}
         {amountField("contribution-employee", t("employee"), employee, setEmployee)}
         {amountField("contribution-employer", t("employer"), employer, setEmployer)}
