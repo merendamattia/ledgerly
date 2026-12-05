@@ -7,9 +7,10 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     // Registry components are vendored as-is; keep product code on the strict defaults.
-    files: ["src/components/evilcharts/**/*.{ts,tsx}"],
+    files: ["src/components/evilcharts/**/*.{ts,tsx}", "src/components/reui/**/*.{ts,tsx}"],
     rules: {
       "react-hooks/refs": "off",
+      "react-hooks/set-state-in-effect": "off",
       "@typescript-eslint/no-unused-vars": "off",
     },
   },

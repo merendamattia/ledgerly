@@ -44,7 +44,11 @@ export function Segmented<T extends string>({
       className={cn("max-w-full overflow-x-auto", fill && "w-full *:flex-1", className)}
     >
       {options.map((option) => (
-        <ToggleGroupItem key={option.value} value={option.value}>
+        <ToggleGroupItem
+          key={option.value}
+          value={option.value}
+          className="text-muted-foreground aria-pressed:bg-primary/10 aria-pressed:font-semibold aria-pressed:text-primary"
+        >
           {option.label}
         </ToggleGroupItem>
       ))}

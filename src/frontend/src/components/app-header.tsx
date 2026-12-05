@@ -149,7 +149,7 @@ export function AppHeader() {
   );
 
   return (
-    <header className="sticky top-0 z-30 flex flex-col gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex flex-col gap-2 border-b bg-card/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:px-4 lg:px-6">
       <div className="flex min-h-10 items-center gap-2">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-5" />

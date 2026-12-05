@@ -16,7 +16,6 @@ import {
   summarizeTransactionCategories,
   type TransactionCategoryRow,
 } from "@/lib/transaction-period";
-import { cn } from "@/lib/utils";
 
 const INCOME_COLORS = ["#155e3b", "#1c7a4d", "#3d9668", "#69ad88", "#96c8ad", "#c0dfcf"];
 const EXPENSE_COLORS = ["#8f3025", "#b94731", "#db5a3c", "#e8765b", "#ee9b87", "#f4c1b5"];

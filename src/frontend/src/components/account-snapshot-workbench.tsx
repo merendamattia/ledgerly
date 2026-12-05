@@ -44,7 +44,6 @@ import {
   type Debt,
 } from "@/hooks/use-debts";
 import { shortDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { Segmented } from "@/components/segmented";
 
 type CashCategory = "LIQUIDITY" | "CREDIT" | "OTHER_ASSET";
