@@ -71,6 +71,15 @@ export function AppSidebar() {
   const tools = secondary.filter((item) => item.href !== "/settings" && !item.adminOnly);
   const footer = secondary.filter((item) => item.href === "/settings" || item.adminOnly);
   const email = session?.user.email ?? "";
+  const initials =
+    (session?.user.name ?? "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join("") ||
+    email.match(/[a-z]/i)?.[0] ||
+    "?";
 
   useEffect(() => {
     // Only until the user picks a state: the toggle stores it in the sidebar_state cookie.
@@ -163,9 +172,10 @@ export function AppSidebar() {
               <DropdownMenuTrigger
                 render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}
               >
-                <Avatar className="size-8 rounded-md">
-                  <AvatarFallback className="rounded-md text-xs font-semibold uppercase">
-                    {email.slice(0, 2) || "?"}
+                {/* Brand-green avatar with the user's initials (name, else the email's first letter). */}
+                <Avatar className="size-8 rounded-full">
+                  <AvatarFallback className="bg-primary font-display text-sm font-semibold text-primary-foreground uppercase">
+                    {initials}
                   </AvatarFallback>
                 </Avatar>
                 <span className="min-w-0 flex-1 truncate text-sm">{email}</span>
