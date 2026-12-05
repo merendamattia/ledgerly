@@ -1044,6 +1044,7 @@
     "currency": "Currency"
   },
   "pillars": {
+    "edit": "Edit pillar",
     "defaultName1": "Liquidity",
     "defaultName2": "Income",
     "defaultName3": "Stability",
@@ -1053,7 +1054,6 @@
     "pillarN": "Pillar {number}",
     "noMembers": "No members yet.",
     "more": "+{count} more",
-    "seeDetails": "Edit pillar →",
     "groupHint": "Group accounts and assets into this pillar.",
     "setUp": "Set up",
     "saved": "Pillar saved",

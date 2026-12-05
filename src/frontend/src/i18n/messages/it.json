@@ -1043,6 +1043,7 @@
     "currency": "Valuta"
   },
   "pillars": {
+    "edit": "Modifica pilastro",
     "defaultName1": "Liquidità",
     "defaultName2": "Rendita",
     "defaultName3": "Stabilità",
@@ -1052,7 +1053,6 @@
     "pillarN": "Pilastro {number}",
     "noMembers": "Nessun elemento.",
     "more": "+{count} altri",
-    "seeDetails": "Modifica pilastro →",
     "groupHint": "Raggruppa conti e strumenti in questo pilastro.",
     "setUp": "Configura",
     "saved": "Pilastro salvato",

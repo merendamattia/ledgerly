@@ -2,7 +2,9 @@
 
 import { formatShare } from "@/lib/format";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import { Pencil, Plus } from "lucide-react";
+import { Hint } from "@/components/hint";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
@@ -105,109 +107,136 @@ export function PillarsCard({
 
   const grandTotal = useMemo(() => slots.reduce((s, p) => s + p.total, 0), [slots]);
 
+  const share = (value: number, of: number) => (of > 0 ? (value / of) * 100 : 0);
+  const filled = slots.filter((slot) => slot.pillar && slot.total > 0);
+
   return (
-    <Card className={cn("@container gap-0 p-4 animate-fu", className)}>
-      <div className="mb-4">
-        <p className="font-display text-base font-semibold">{t("title")}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {t("subtitle")}
-        </p>
+    <Card className={cn("gap-0 p-4 animate-fu", className)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-display text-base font-semibold">{t("title")}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t("subtitle")}</p>
+        </div>
+        {grandTotal > 0 ? (
+          <MoneyAmount
+            value={grandTotal}
+            currency={currency}
+            className="shrink-0 font-mono text-xl font-semibold tracking-tight tabular-nums"
+          />
+        ) : null}
       </div>
 
-      {/* Two columns once the CARD fits two readable tiles, whatever the viewport. */}
-      <div className="grid flex-1 grid-cols-1 gap-3.5 @xl:grid-cols-2">
-        {slots.map(({ position, pillar, members, total }) => (
-          <div
-            key={position}
-            className="flex flex-col rounded-xl border bg-muted/30 px-4 py-3.5"
-          >
-            <div className="mb-3 flex items-center gap-2">
-              <span
-                className="flex size-5.5 shrink-0 items-center justify-center rounded-md border-2 font-display text-xs font-bold text-foreground"
-                style={{ borderColor: PILLAR_COLORS[position - 1] }}
-              >
-                {position}
-              </span>
-              <span className="min-w-0 flex-1 truncate font-display text-sm font-semibold">
-                {pillar?.name ?? t("pillarN", { number: position })}
-              </span>
-              {pillar ? (
-                <>
-                  <MoneyAmount
-                    value={total}
-                    currency={currency}
-                    className="font-mono text-sm font-semibold"
-                  />
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums">
-                    {formatShare(grandTotal > 0 ? (total / grandTotal) * 100 : 0, 1)}
-                  </span>
-                </>
-              ) : null}
-            </div>
+      {/* How the total splits across the pillars: one bar, a segment per pillar. */}
+      {filled.length > 0 ? (
+        <div className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+          {filled.map(({ position, total }) => (
+            <span
+              key={position}
+              className="h-full min-w-1 animate-grow rounded-full"
+              style={{ flexGrow: total, flexBasis: 0, background: PILLAR_COLORS[position - 1] }}
+            />
+          ))}
+        </div>
+      ) : null}
 
-            {pillar ? (
-              <>
-                <div className="flex flex-col gap-2.5">
-                  {members.length === 0 ? (
-                    <p className="py-2 text-xs text-muted-foreground">{t("noMembers")}</p>
-                  ) : (
-                    members.slice(0, 4).map((m) => (
-                      <div key={m.key}>
-                        <div className="mb-1 flex items-center justify-between gap-2">
-                          <span className="min-w-0 truncate text-xs font-medium">{m.name}</span>
-                          <MoneyAmount
-                            value={m.value}
-                            currency={currency}
-                            className="shrink-0 font-mono text-xs text-muted-foreground"
-                          />
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                            <div
-                              className="h-full rounded-full animate-grow"
-                              style={{
-                                width: `${total > 0 ? (m.value / total) * 100 : 0}%`,
-                                background: PILLAR_COLORS[position - 1],
-                              }}
-                            />
-                          </div>
-                          <span className="min-w-7 text-right font-mono text-xs text-muted-foreground tabular-nums">
-                            {total > 0 ? Math.round((m.value / total) * 100) : 0}%
-                          </span>
-                        </div>
-                      </div>
-                    ))
+      <ul className="mt-3 flex flex-col divide-y divide-border">
+        {slots.map(({ position, pillar, members, total }) => {
+          const color = PILLAR_COLORS[position - 1];
+          const name = pillar?.name ?? t("pillarN", { number: position });
+          return (
+            <li key={position} className="flex flex-col gap-2 py-3 last:pb-0">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={cn(
+                    "flex size-6 shrink-0 items-center justify-center rounded-md font-display text-xs font-bold",
+                    pillar ? "text-neutral-950" : "border border-dashed text-muted-foreground",
                   )}
-                  {members.length > 4 ? (
-                    <p className="text-xs text-muted-foreground">
-                      {t("more", { count: members.length - 4 })}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="mt-auto pt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setConfiguring(position)}
-                    className="relative rounded-sm text-xs font-semibold text-positive outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    {t("seeDetails")}
-                  </button>
-                </div>
-              </>
-            ) : (
-              // Empty pillar: hint and button centred in the card, not hugging the left edge.
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-3 text-center">
-                <p className="text-xs text-balance text-muted-foreground">
-                  {t("groupHint")}
-                </p>
-                <Button variant="outline" size="sm" onClick={() => setConfiguring(position)}>
-                  {t("setUp")}
-                </Button>
+                  style={pillar ? { background: color } : { borderColor: color }}
+                >
+                  {position}
+                </span>
+                {pillar ? (
+                  <>
+                    {/* The name opens the pillar's settings, like every list row. */}
+                    <button
+                      type="button"
+                      onClick={() => setConfiguring(position)}
+                      className="min-w-0 flex-1 truncate rounded-sm text-left font-display text-sm font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {name}
+                    </button>
+                    <MoneyAmount
+                      value={total}
+                      currency={currency}
+                      className="shrink-0 text-right font-mono text-sm font-semibold tabular-nums"
+                    />
+                    <span className="min-w-12 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+                      {formatShare(share(total, grandTotal), 1)}
+                    </span>
+                    <Hint label={t("edit")}>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t("edit")}
+                        className="-mr-1 text-muted-foreground"
+                        onClick={() => setConfiguring(position)}
+                      >
+                        <Pencil />
+                      </Button>
+                    </Hint>
+                  </>
+                ) : (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-sm font-semibold text-muted-foreground">{name}</p>
+                      <p className="text-xs text-pretty text-muted-foreground">{t("groupHint")}</p>
+                    </div>
+                    <Button variant="outline" size="xs" onClick={() => setConfiguring(position)}>
+                      <Plus data-icon="inline-start" />
+                      {t("setUp")}
+                    </Button>
+                  </>
+                )}
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+
+              {pillar ? (
+                members.length === 0 ? (
+                  <p className="pl-8.5 text-xs text-muted-foreground">{t("noMembers")}</p>
+                ) : (
+                  // Members under their pillar, value and share of the pillar in aligned columns.
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-1 pr-8.5 pl-8.5 text-xs">
+                    {members.slice(0, 4).map((m) => (
+                      <Fragment key={m.key}>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="h-1 w-3 shrink-0 rounded-full" style={{ background: color }} />
+                          <span className="truncate text-muted-foreground">{m.name}</span>
+                        </span>
+                        <MoneyAmount
+                          value={m.value}
+                          currency={currency}
+                          className="text-right font-mono tabular-nums"
+                        />
+                        <span className="min-w-12 text-right font-mono text-muted-foreground tabular-nums">
+                          {formatShare(share(m.value, total), 1)}
+                        </span>
+                      </Fragment>
+                    ))}
+                    {members.length > 4 ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfiguring(position)}
+                        className="col-span-3 justify-self-start rounded-sm text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        {t("more", { count: members.length - 4 })}
+                      </button>
+                    ) : null}
+                  </div>
+                )
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
 
       {configuring != null ? (
         <PillarDialog
