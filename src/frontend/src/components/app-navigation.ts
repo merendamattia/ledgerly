@@ -4,7 +4,6 @@ import {
   ArrowLeftRight,
   ChartNoAxesCombined,
   Database,
-  Landmark,
   LayoutGrid,
   ListChecks,
   PieChart,
@@ -31,7 +30,6 @@ export const PRIMARY_NAV_ITEMS: AppNavItem[] = [
 
 export const SECONDARY_NAV_ITEMS: AppNavItem[] = [
   { href: "/analysis", labelKey: "analysis", icon: ChartNoAxesCombined },
-  { href: "/accounts", labelKey: "accounts", icon: Landmark },
   { href: "/matrix", labelKey: "matrices", icon: Table },
   { href: "/imports", labelKey: "imports", icon: Upload },
   { href: "/settings", labelKey: "settings", icon: Settings },

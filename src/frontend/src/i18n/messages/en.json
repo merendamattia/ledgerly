@@ -73,7 +73,6 @@
     "wealthSubtitle": "Portfolio, accounts and balance history",
     "cashFlowSubtitle": "Income, spending and monthly flows",
     "activitySubtitle": "All your recent movements",
-    "accountsSubtitle": "Tracked balances and registries",
     "analysisSubtitle": "Forecast ranges, assumptions and uncertainty",
     "matricesSubtitle": "Monthly assets, returns and cash flow",
     "importsSubtitle": "Bring balances and movements into Ledgerly",
@@ -253,25 +252,6 @@
     "empty": "This table is empty.",
     "showing": "Showing {shown} of {total, plural, one {# row} other {# rows}}",
     "loadMore": "Load more"
-  },
-  "accountsPage": {
-    "title": "Accounts",
-    "description": "A clean registry of every account used by snapshots, net worth and portfolio flows.",
-    "accounts": "Accounts",
-    "sections": "Sections",
-    "currencies": "Currencies",
-    "registry": "Account registry",
-    "registryDescription": "Balances stay in their native currencies; edit an account to reclassify it.",
-    "total": "{count} total",
-    "emptyTitle": "No accounts yet",
-    "emptyDescription": "Add the first account to start tracking balances.",
-    "currentBalance": "Current balance",
-    "edit": "Edit {name}",
-    "delete": "Delete {name}",
-    "deleteTitle": "Delete account?",
-    "deleteDescription": "This removes \"{name}\".",
-    "deleted": "Account deleted",
-    "count": "{count, plural, one {# account} other {# accounts}}"
   },
   "transactionsPage": {
     "all": "All",

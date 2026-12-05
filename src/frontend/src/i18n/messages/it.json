@@ -72,7 +72,6 @@
     "wealthSubtitle": "Portafoglio, conti e storico dei saldi",
     "cashFlowSubtitle": "Entrate, spese e flussi mensili",
     "activitySubtitle": "Tutti i movimenti recenti",
-    "accountsSubtitle": "Saldi e registri monitorati",
     "analysisSubtitle": "Intervalli previsionali, ipotesi e incertezza",
     "matricesSubtitle": "Attività, rendimenti e flussi mensili",
     "importsSubtitle": "Importa saldi e movimenti in Ledgerly",
@@ -252,25 +251,6 @@
     "empty": "Questa tabella è vuota.",
     "showing": "Visualizzate {shown} di {total, plural, one {# riga} other {# righe}}",
     "loadMore": "Carica altro"
-  },
-  "accountsPage": {
-    "title": "Conti",
-    "description": "Il registro dei conti usati per saldi, patrimonio e flussi di portafoglio.",
-    "accounts": "Conti",
-    "sections": "Sezioni",
-    "currencies": "Valute",
-    "registry": "Registro conti",
-    "registryDescription": "I saldi restano nella valuta originale; modifica un conto per riclassificarlo.",
-    "total": "{count} totali",
-    "emptyTitle": "Nessun conto",
-    "emptyDescription": "Aggiungi il primo conto per iniziare a monitorare i saldi.",
-    "currentBalance": "Saldo attuale",
-    "edit": "Modifica {name}",
-    "delete": "Elimina {name}",
-    "deleteTitle": "Eliminare il conto?",
-    "deleteDescription": "Rimuove \"{name}\".",
-    "deleted": "Conto eliminato",
-    "count": "{count, plural, one {# conto} other {# conti}}"
   },
   "transactionsPage": {
     "all": "Tutti",

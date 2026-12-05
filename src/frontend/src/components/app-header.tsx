@@ -26,7 +26,6 @@ const PAGE_META: Record<string, PageMeta> = {
   "/investments": { titleKey: "wealth", subtitleKey: "wealthSubtitle" },
   "/cashflow": { titleKey: "cashFlow", subtitleKey: "cashFlowSubtitle" },
   "/transactions": { titleKey: "activity", subtitleKey: "activitySubtitle" },
-  "/accounts": { titleKey: "accounts", subtitleKey: "accountsSubtitle" },
   "/analysis": { titleKey: "analysis", subtitleKey: "analysisSubtitle" },
   "/matrix": { titleKey: "matrices", subtitleKey: "matricesSubtitle" },
   "/imports": { titleKey: "imports", subtitleKey: "importsSubtitle" },
