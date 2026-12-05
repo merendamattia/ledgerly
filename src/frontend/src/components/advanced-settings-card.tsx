@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { BellRing, Info, KeyRound, RotateCw, Smartphone, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CopyableValue, OneTimeSecret } from "@/components/one-time-secret";
-import { McpSettings } from "@/components/mcp-settings";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -250,8 +249,6 @@ export function AdvancedSettingsCard() {
             <AlertDescription>{t("walletNote")}</AlertDescription>
           </Alert>
         </section>
-        <Separator />
-        <McpSettings />
         <Separator />
         <NotificationSettings />
       </CardContent>

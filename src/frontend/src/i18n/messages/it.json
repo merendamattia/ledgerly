@@ -75,7 +75,7 @@
     "addExpense": "Aggiungi spesa",
     "addInvestment": "Aggiungi investimento",
     "signOut": "Esci",
-    "mcpLogs": "Log MCP"
+    "mcp": "MCP"
   },
   "pageMeta": {
     "overviewSubtitle": "La tua posizione finanziaria a colpo d'occhio",
@@ -89,7 +89,7 @@
     "databaseSubtitle": "Esplorazione del database in sola lettura",
     "developerToolsSubtitle": "Processi e attività in background",
     "fallbackSubtitle": "Console di finanza personale",
-    "mcpLogsSubtitle": "Ogni richiesta fatta dagli assistenti AI con i tuoi token MCP"
+    "mcpSubtitle": "Collega gli assistenti AI e controlla ogni richiesta che fanno"
   },
   "settings": {
     "title": "Impostazioni",
@@ -1245,7 +1245,6 @@
     "rotateDescription": "Il segreto attuale smette subito di funzionare. Il nuovo mantiene gli stessi permessi e una nuova scadenza della stessa durata.",
     "revokeTitle": "Revocare il token MCP?",
     "revokeDescription": "Gli assistenti che usano questo token perdono subito l'accesso.",
-    "viewLogs": "Vedi i log MCP",
     "clientLabel": "Client {client}",
     "oauthTitle": "App collegate (OAuth)",
     "oauthDescription": "Claude e gli altri client MCP possono anche accedere con OAuth: aggiungi l'URL del server come connettore personalizzato e approva l'accesso quando Ledgerly lo chiede. I token di accesso durano un'ora e si rinnovano finché l'app resta collegata.",
@@ -1291,7 +1290,7 @@
   },
   "oauthConsent": {
     "title": "Collega {name} a Ledgerly",
-    "description": "{name} chiede di usare i tuoi dati di Ledgerly tramite MCP. Scegli cosa può fare. Puoi scollegarla quando vuoi da Impostazioni → Avanzate.",
+    "description": "{name} chiede di usare i tuoi dati di Ledgerly tramite MCP. Scegli cosa può fare. Puoi scollegarla quando vuoi dalla pagina MCP.",
     "unknownApp": "Un'app",
     "selfReported": "Il nome lo sceglie l'app stessa. Dopo la risposta torni a {host}.",
     "noAccess": "Scegli almeno un'area.",

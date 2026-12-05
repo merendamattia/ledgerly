@@ -80,10 +80,11 @@ POST /api/mcp            (Streamable HTTP, stateless, JSON responses)
 Authorization: Bearer <MCP token or OAuth access token>
 ```
 
-Each user turns it on in **Settings → Advanced → MCP server**. While the switch is off, every MCP
+Each user turns it on on the **MCP** page (sidebar), which also holds the tokens, the connected
+apps and the audit log. While the switch is off, every MCP
 token and connected app is refused (403). Two ways to authenticate, with the same permissions:
 
-- **MCP tokens** (`ledgerly_mcp_…`), created in Settings, for clients that send a bearer header
+- **MCP tokens** (`ledgerly_mcp_…`), created on the MCP page, for clients that send a bearer header
   (Claude Code, scripts, Postman).
 - **OAuth 2.1**, for clients that sign in themselves (claude.ai and Claude Desktop custom
   connectors, Claude Code without a header): the client registers itself, the user signs in to
@@ -123,12 +124,12 @@ clients, use the authorization code flow with PKCE (S256) and send `resource=<or
 - Access tokens are opaque (stored hashed), last one hour and renew with a 30-day refresh token.
   Every MCP request checks the token against the user's **current** consent, so narrowing or
   disconnecting applies at once.
-- **Settings → Advanced → Connected apps** lists each app with its access; **Disconnect** deletes
+- **MCP → Connected apps** lists each app with its access; **Disconnect** deletes
   its consent, access and refresh tokens and any authorization code not yet exchanged.
 
 ### Audit log
 
-Every MCP message is recorded (**MCP logs** in the sidebar): time, method, tool, arguments,
+Every MCP message is recorded (audit log at the bottom of the **MCP** page): time, method, tool, arguments,
 outcome (ok / error / denied), HTTP status, duration, response size, token or app, auth method,
 client name and version, IP address, `X-Forwarded-For`, user agent, origin and protocol version.
 Refused requests of a known token or app are logged too; unknown credentials go to the server log.
@@ -168,7 +169,7 @@ the collection overview lists the steps.
 4. Folder **4** → Authorization → **Get New Access Token**: Ledgerly's login and consent pages open
    in Postman; approve, **Use Token**, then run the folder.
 
-Both runs show up on the MCP logs page, with auth method `token` and `oauth`.
+Both runs show up in the MCP page's audit log, with auth method `token` and `oauth`.
 
 ## Notification troubleshooting
 

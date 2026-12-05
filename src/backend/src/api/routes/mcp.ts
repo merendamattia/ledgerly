@@ -9,7 +9,7 @@ import { serveMcp } from "../mcp/endpoint.ts";
 import { requireAuth } from "../middlewares/auth.ts";
 import type { AppEnv } from "../types.ts";
 
-// Settings → Advanced manages the tokens with the session; the MCP endpoint
+// The frontend MCP page manages tokens and apps with the session; the MCP endpoint
 // itself ("/api/mcp", Streamable HTTP) authenticates with a token or an OAuth access token; /logs is its audit trail.
 export const mcpRoutes = new Hono<AppEnv>()
   .get("/tokens", requireAuth, async (c) => {

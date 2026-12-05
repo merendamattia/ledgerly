@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { McpSettings } from "@/components/mcp-settings";
 import { useMcpLogs, useMcpTokens, type McpLogEntry, type McpLogFilters } from "@/hooks/use-mcp-tokens";
 import { formatDateTime } from "@/lib/format";
 
@@ -79,8 +80,8 @@ function LogDetail({ entry, onClose }: { entry: McpLogEntry | null; onClose: () 
   );
 }
 
-/** MCP audit trail: every message an assistant sent with a token, refused ones included. */
-export default function McpLogsPage() {
+/** MCP: switch, tokens and OAuth apps, then the audit trail of every message, refused ones included. */
+export default function McpPage() {
   const t = useTranslations("mcpLogs");
   const tf = useTranslations("filters");
   const tokens = useMcpTokens();
@@ -126,6 +127,7 @@ export default function McpLogsPage() {
 
   return (
     <div className="flex flex-col gap-3 md:gap-4">
+      <McpSettings />
       <Card>
         <CardHeader>
           <CardTitle>{t("title")}</CardTitle>

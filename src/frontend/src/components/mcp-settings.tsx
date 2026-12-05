@@ -1,15 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Bot, KeyRound, Plus, RotateCw, ScrollText, Trash2, Unplug } from "lucide-react";
+import { Bot, KeyRound, Plus, RotateCw, Trash2, Unplug } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CopyableValue, OneTimeSecret } from "@/components/one-time-secret";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -315,7 +315,7 @@ function TokenRow({ token, onRotated }: { token: McpToken; onRotated: (secret: s
   );
 }
 
-/** Settings → Advanced → MCP server: the master switch, the endpoint and the scoped, expiring tokens. */
+/** MCP page, top: the master switch, the endpoint, the scoped expiring tokens, then the OAuth apps. */
 export function McpSettings() {
   const t = useTranslations("mcp");
   const settings = useSettings();
@@ -336,88 +336,87 @@ export function McpSettings() {
   }
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="mcp-title">
-      <div className="flex items-start gap-2">
-        <Bot className="mt-0.5 size-4 shrink-0 text-primary" />
-        <div>
-          <h3 id="mcp-title" className="font-display font-semibold">{t("title")}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
-        </div>
-      </div>
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("title")}</CardTitle>
+          <CardDescription>{t("description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {settings.isPending ? <Skeleton className="h-16 w-full" /> : null}
+          {settings.data ? (
+            <div className="flex flex-col gap-3 rounded-lg border bg-muted/35 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <Badge variant={enabled ? "default" : "secondary"}>{enabled ? t("enabled") : t("disabled")}</Badge>
+                <p className="mt-2 text-sm text-muted-foreground">{t("switchHelp")}</p>
+              </div>
+              <Button
+                type="button"
+                variant={enabled ? "outline" : "default"}
+                disabled={updateSettings.isPending}
+                onClick={() => void toggle()}
+                className="shrink-0"
+              >
+                {updateSettings.isPending ? <Spinner data-icon="inline-start" /> : <Bot data-icon="inline-start" />}
+                {enabled ? t("disable") : t("enable")}
+              </Button>
+            </div>
+          ) : null}
 
-      {settings.isPending ? <Skeleton className="h-16 w-full" /> : null}
-      {settings.data ? (
-        <div className="flex flex-col gap-3 rounded-lg border bg-muted/35 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <Badge variant={enabled ? "default" : "secondary"}>{enabled ? t("enabled") : t("disabled")}</Badge>
-            <p className="mt-2 text-sm text-muted-foreground">{t("switchHelp")}</p>
+          <CopyableValue label={t("endpoint")} value={ENDPOINT} success={t("endpointCopied")} />
+
+          {secret ? (
+            <OneTimeSecret secret={secret} label={t("secretLabel")} description={t("secretDescription")} onDismiss={() => setSecret(null)}>
+              <CopyableValue
+                label={t("claudeCommand")}
+                value={`claude mcp add --transport http ledgerly ${ENDPOINT} --header "Authorization: Bearer ${secret}"`}
+                success={t("commandCopied")}
+              />
+            </OneTimeSecret>
+          ) : null}
+
+          {tokens.isError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{t("requestFailed")}</AlertDescription>
+            </Alert>
+          ) : null}
+          {tokens.isPending ? <Skeleton className="h-20 w-full" /> : null}
+          {tokens.data && tokens.data.tokens.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {tokens.data.tokens.map((token) => (
+                <TokenRow key={token.id} token={token} onRotated={setSecret} />
+              ))}
+            </ul>
+          ) : null}
+          {tokens.data && tokens.data.tokens.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("noTokens")}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => setDialogOpen(true)}>
+              <Plus data-icon="inline-start" />
+              {t("newToken")}
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant={enabled ? "outline" : "default"}
-            disabled={updateSettings.isPending}
-            onClick={() => void toggle()}
-            className="shrink-0"
-          >
-            {updateSettings.isPending ? <Spinner data-icon="inline-start" /> : <Bot data-icon="inline-start" />}
-            {enabled ? t("disable") : t("enable")}
-          </Button>
-        </div>
-      ) : null}
-
-      <CopyableValue label={t("endpoint")} value={ENDPOINT} success={t("endpointCopied")} />
-
-      {secret ? (
-        <OneTimeSecret secret={secret} label={t("secretLabel")} description={t("secretDescription")} onDismiss={() => setSecret(null)}>
-          <CopyableValue
-            label={t("claudeCommand")}
-            value={`claude mcp add --transport http ledgerly ${ENDPOINT} --header "Authorization: Bearer ${secret}"`}
-            success={t("commandCopied")}
-          />
-        </OneTimeSecret>
-      ) : null}
-
-      {tokens.isError ? (
-        <Alert variant="destructive">
-          <AlertDescription>{t("requestFailed")}</AlertDescription>
-        </Alert>
-      ) : null}
-      {tokens.isPending ? <Skeleton className="h-20 w-full" /> : null}
-      {tokens.data && tokens.data.tokens.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {tokens.data.tokens.map((token) => (
-            <TokenRow key={token.id} token={token} onRotated={setSecret} />
-          ))}
-        </ul>
-      ) : null}
-      {tokens.data && tokens.data.tokens.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("noTokens")}</p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => setDialogOpen(true)}>
-          <Plus data-icon="inline-start" />
-          {t("newToken")}
-        </Button>
-        <Button variant="ghost" render={<Link href="/mcp-logs" />} nativeButton={false}>
-          <ScrollText data-icon="inline-start" />
-          {t("viewLogs")}
-        </Button>
-      </div>
-      <div className="flex flex-col gap-1">
-        <h4 className="text-sm font-medium">{t("oauthTitle")}</h4>
-        <p className="text-sm text-muted-foreground">{t("oauthDescription")}</p>
-      </div>
-      {apps.isPending ? <Skeleton className="h-16 w-full" /> : null}
-      {apps.data && apps.data.apps.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {apps.data.apps.map((app) => (
-            <OAuthAppRow key={app.clientId} app={app} />
-          ))}
-        </ul>
-      ) : null}
-      {apps.data && apps.data.apps.length === 0 ? <p className="text-sm text-muted-foreground">{t("noApps")}</p> : null}
-
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("oauthTitle")}</CardTitle>
+          <CardDescription>{t("oauthDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {apps.isPending ? <Skeleton className="h-16 w-full" /> : null}
+          {apps.data && apps.data.apps.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {apps.data.apps.map((app) => (
+                <OAuthAppRow key={app.clientId} app={app} />
+              ))}
+            </ul>
+          ) : null}
+          {apps.data && apps.data.apps.length === 0 ? <p className="text-sm text-muted-foreground">{t("noApps")}</p> : null}
+        </CardContent>
+      </Card>
       <NewTokenDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={setSecret} />
-    </section>
+    </>
   );
 }

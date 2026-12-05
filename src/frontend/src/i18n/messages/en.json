@@ -76,7 +76,7 @@
     "addExpense": "Add expense",
     "addInvestment": "Add investment",
     "signOut": "Sign out",
-    "mcpLogs": "MCP logs"
+    "mcp": "MCP"
   },
   "pageMeta": {
     "overviewSubtitle": "Your financial position at a glance",
@@ -90,7 +90,7 @@
     "databaseSubtitle": "Read-only data browser",
     "developerToolsSubtitle": "Jobs and background activity",
     "fallbackSubtitle": "Personal finance console",
-    "mcpLogsSubtitle": "Every request AI assistants made with your MCP tokens"
+    "mcpSubtitle": "Connect AI assistants and review every request they make"
   },
   "settings": {
     "title": "Settings",
@@ -1246,7 +1246,6 @@
     "rotateDescription": "The current secret stops working now. The new one keeps the same permissions and gets a fresh expiry of the same length.",
     "revokeTitle": "Revoke MCP token?",
     "revokeDescription": "Assistants using this token lose access immediately.",
-    "viewLogs": "View MCP logs",
     "clientLabel": "Client {client}",
     "oauthTitle": "Connected apps (OAuth)",
     "oauthDescription": "Claude and other MCP clients can also sign in with OAuth: add the server URL as a custom connector and approve access when Ledgerly asks. Access tokens last one hour and renew while the app stays connected.",
@@ -1292,7 +1291,7 @@
   },
   "oauthConsent": {
     "title": "Connect {name} to Ledgerly",
-    "description": "{name} is asking to use your Ledgerly data through MCP. Choose what it can do. You can disconnect it at any time in Settings → Advanced.",
+    "description": "{name} is asking to use your Ledgerly data through MCP. Choose what it can do. You can disconnect it at any time on the MCP page.",
     "unknownApp": "An app",
     "selfReported": "The name is chosen by the app itself. After you answer you return to {host}.",
     "noAccess": "Choose at least one area.",
