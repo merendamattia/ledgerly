@@ -4,15 +4,15 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Eye, EyeOff } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AccountsLedger } from "@/components/accounts-ledger";
 import { PensionWorkbench } from "@/components/pension-workbench";
 import type { SelectedTicker } from "@/components/ticker-search";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
 import { PeriodPerformance } from "@/components/period-performance";
+import { ChartHeader } from "@/components/chart-header";
+import { PrivacyToggle } from "@/components/privacy-mode";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
 import { PeriodFilter, periodCutoff } from "@/components/period-filter";
 import { AllocationChart } from "@/components/charts/allocation-chart";
@@ -20,7 +20,6 @@ import { RebalanceCard } from "@/components/rebalance-card";
 import { PillarsCard } from "@/components/pillars-card";
 import { useDashboard, type DashboardData } from "@/hooks/use-dashboard";
 import { useInvestmentHistory } from "@/hooks/use-investments";
-import { usePrivacyMode } from "@/components/privacy-mode";
 import { formatNumber, formatPercent, truncate } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
@@ -58,8 +57,6 @@ export default function InvestmentsPage() {
   // fresh query data after a rename / price edit / new movement.
   const [openPositionId, setOpenPositionId] = useState<string | null>(null);
   const [addPosition, setAddPosition] = useState<Holding | null>(null);
-  const { shouldHidePrivateNumbers, togglePrivacyMode } = usePrivacyMode();
-  const PrivacyIcon = shouldHidePrivateNumbers ? EyeOff : Eye;
 
   const nw = data?.netWorth;
   const currency = nw?.baseCurrency ?? "EUR";
@@ -146,55 +143,24 @@ export default function InvestmentsPage() {
     <div className="grid grid-cols-12 gap-3 md:gap-4">
       {/* Portfolio hero */}
       <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-8")}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{t("portfolioValue")}</p>
-            <div className="mt-1.5 flex items-start gap-2.5">
-              {isLoading ? (
-                <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums">
-                  …
-                </span>
-              ) : (
-                <MoneyAmount
-                  value={stats.value}
-                  currency={currency}
-                  className="font-mono text-3xl font-semibold tracking-tight"
-                />
-              )}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      onClick={togglePrivacyMode}
-                      className="mt-1 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      aria-label={shouldHidePrivateNumbers ? t("showAmounts") : t("hideAmounts")}
-                    >
-                      <PrivacyIcon className="size-4.5" />
-                    </button>
-                  }
-                />
-                <TooltipContent>
-                  {shouldHidePrivateNumbers ? t("showAmounts") : t("hideAmounts")}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-            {stats.invested > 0 ? (
-              <PeriodPerformance
-                pct={stats.pct}
-                amount={stats.gain}
-                currency={currency}
-                period={period}
-                className="mt-2"
-              />
-            ) : null}
-            <p className="mt-1.5 text-xs text-muted-foreground">
+        <ChartHeader
+          title={t("portfolioValue")}
+          figure={isLoading ? "…" : <MoneyAmount value={stats.value} currency={currency} />}
+          performance={
+            stats.invested > 0 ? (
+              <PeriodPerformance pct={stats.pct} amount={stats.gain} currency={currency} period={period} />
+            ) : null
+          }
+          note={
+            <>
               {t("invested")} <MoneyAmount value={stats.invested} currency={currency} />
-            </p>
-          </div>
-          <PeriodFilter value={period} onChange={setPeriod} maxLabel={t("max")} className="self-start" />
-        </div>
-        <div className="mt-4">
+            </>
+          }
+        >
+          <PrivacyToggle />
+          <PeriodFilter value={period} onChange={setPeriod} maxLabel={t("max")} />
+        </ChartHeader>
+        <div className="mt-3">
           {series.length >= 2 || history.isLoading ? (
             <NetWorthChart
               data={series}

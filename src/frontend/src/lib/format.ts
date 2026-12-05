@@ -133,7 +133,7 @@ export function truncate(value: string, max = 25): string {
 /** Signed percentage label for performance deltas, e.g. "+1.24%". */
 export function formatPercent(value: number): string {
   const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(2)}%`;
+  return `${sign}${formatFixed(value, 2)}%`;
 }
 
 /** Human-readable calendar date, e.g. "14 Jun 2026". */

@@ -3,15 +3,16 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { Eye, EyeOff, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
 import { CategoryIcon } from "@/components/category-badge";
 import { CategoryBreakdownCard } from "@/components/category-breakdown";
 import { DayGroupedList } from "@/components/day-grouped-list";
 import { PeriodPerformance } from "@/components/period-performance";
+import { ChartHeader } from "@/components/chart-header";
+import { PrivacyToggle } from "@/components/privacy-mode";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
 import { periodCutoff, periodSection } from "@/components/period-filter";
 import { ChartMenu } from "@/components/chart-menu";
@@ -21,7 +22,6 @@ import { CashFlowChart } from "@/components/charts/cashflow-chart";
 import { useDashboard, useNetWorthHistory, type DashboardData } from "@/hooks/use-dashboard";
 import { useInvestmentTransactions } from "@/hooks/use-investments";
 import { useAccounts, useCashSnapshots } from "@/hooks/use-accounts";
-import { usePrivacyMode } from "@/components/privacy-mode";
 import {
   formatMoney,
   formatNumber,
@@ -145,8 +145,6 @@ export default function OverviewPage() {
   const cashSnapshots = useCashSnapshots();
   const [period, setPeriod] = useState<string>("YTD");
   const [chartMode, setChartMode] = useState<ChartMode>("total");
-  const { shouldHidePrivateNumbers, togglePrivacyMode } = usePrivacyMode();
-  const PrivacyIcon = shouldHidePrivateNumbers ? EyeOff : Eye;
 
   const nw = data?.netWorth;
   const currency = nw?.baseCurrency ?? "EUR";
@@ -279,64 +277,28 @@ export default function OverviewPage() {
     <div className="grid grid-cols-12 gap-3 md:gap-4">
       {/* Net worth hero */}
       <Card className={cn("col-span-12 flex flex-col gap-0 p-4 animate-fu lg:col-span-8")}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{tr("netWorth")}</p>
-            <div className="mt-1.5 flex items-start gap-2.5">
-              {isLoading ? (
-                <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums">
-                  …
-                </span>
-              ) : (
-                <MoneyAmount
-                  value={total}
-                  currency={currency}
-                  className="font-mono text-3xl font-semibold tracking-tight"
-                />
-              )}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      onClick={togglePrivacyMode}
-                      className="mt-1 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      aria-label={shouldHidePrivateNumbers ? tr("showAmounts") : tr("hideAmounts")}
-                    >
-                      <PrivacyIcon className="size-4.5" />
-                    </button>
-                  }
-                />
-                <TooltipContent>
-                  {shouldHidePrivateNumbers ? tr("showAmounts") : tr("hideAmounts")}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-            {nwDelta ? (
-              <PeriodPerformance
-                pct={nwDelta.pct}
-                amount={nwDelta.abs}
-                currency={currency}
-                period={period}
-                label={tr("change")}
-                className="mt-2"
-              />
-            ) : null}
-          </div>
-          <div className="flex shrink-0 justify-end">
-            <ChartMenu
-              sections={[
-                periodSection(period, setPeriod, tf("period"), tr("max")),
-                {
-                  label: tf("view"),
-                  value: chartMode,
-                  options: chartModes,
-                  onChange: (next) => setChartMode(next as ChartMode),
-                },
-              ]}
-            />
-          </div>
-        </div>
+        <ChartHeader
+          title={tr("netWorth")}
+          figure={isLoading ? "…" : <MoneyAmount value={total} currency={currency} />}
+          performance={
+            nwDelta ? (
+              <PeriodPerformance pct={nwDelta.pct} amount={nwDelta.abs} currency={currency} period={period} />
+            ) : null
+          }
+        >
+          <PrivacyToggle />
+        <ChartMenu
+          sections={[
+            periodSection(period, setPeriod, tf("period"), tr("max")),
+            {
+              label: tf("view"),
+              value: chartMode,
+              options: chartModes,
+              onChange: (next) => setChartMode(next as ChartMode),
+            },
+          ]}
+        />
+        </ChartHeader>
         {/* Chart is absolutely positioned so it adds no intrinsic height; the
             row height is driven by the Allocation card on the right, which
             grows as new assets are added. */}

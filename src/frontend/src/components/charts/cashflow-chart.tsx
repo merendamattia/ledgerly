@@ -53,8 +53,8 @@ export function CashFlowChart({
       xDataKey="month"
       className={className}
       stackType="stacked"
-      barRadius={4}
-      barCategoryGap={isMobile ? 10 : 18}
+      barRadius={3}
+      barCategoryGap={isMobile ? 22 : 36}
       isLoading={isLoading}
     >
       <EChartsBarChart.Grid />
@@ -70,8 +70,8 @@ export function CashFlowChart({
         valueFormatter={(value) => privateText(formatMoney(value, currency))}
       />
       <EChartsBarChart.Legend
-        align="center"
-        verticalAlign="bottom"
+        align="left"
+        verticalAlign="top"
         variant="rounded-square"
       />
       <EChartsBarChart.Bar dataKey="income" />

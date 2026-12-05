@@ -172,8 +172,8 @@ function EditCategoryDialog({
         <form onSubmit={submit}>
           <FieldGroup>
             <Field>
-              <FieldLabel>{t("emoji")}</FieldLabel>
-              <EmojiPickerField value={emoji} onChange={setEmoji} />
+              <FieldLabel htmlFor="edit-cat-emoji">{t("emoji")}</FieldLabel>
+              <EmojiPickerField id="edit-cat-emoji" value={emoji} onChange={setEmoji} />
             </Field>
             <Field>
               <FieldLabel htmlFor="edit-cat-name">{t("name")}</FieldLabel>
@@ -282,8 +282,8 @@ function CategoriesCard() {
         <form onSubmit={submit}>
           <FieldGroup className="grid items-end gap-3 sm:grid-cols-[auto_minmax(12rem,1fr)_10rem_auto]">
             <Field className="w-fit">
-              <FieldLabel>{t("emoji")}</FieldLabel>
-              <EmojiPickerField value={emoji || emojiFor(name)} onChange={setEmoji} />
+              <FieldLabel htmlFor="cat-emoji">{t("emoji")}</FieldLabel>
+              <EmojiPickerField id="cat-emoji" value={emoji || emojiFor(name)} onChange={setEmoji} />
             </Field>
             <Field className="min-w-0">
               <FieldLabel htmlFor="cat-name">{t("name")}</FieldLabel>

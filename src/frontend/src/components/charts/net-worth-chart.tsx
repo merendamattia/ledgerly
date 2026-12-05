@@ -34,9 +34,9 @@ export function NetWorthChart({
   const chartConfig = useMemo(
     () =>
       ({
-        totalValue: { label: valueLabel ?? t("netWorth"), colors: { light: ["var(--chart-1)"] } },
+        totalValue: { label: valueLabel ?? t("netWorth"), colors: { light: ["var(--primary)"] } },
         invested: { label: t("invested"), colors: { light: ["var(--muted-foreground)"] } },
-        performance: { label: t("return"), colors: { light: ["var(--chart-1)"] } },
+        performance: { label: t("return"), colors: { light: ["var(--primary)"] } },
       }) satisfies ChartConfig,
     [t, valueLabel],
   );
@@ -75,7 +75,7 @@ export function NetWorthChart({
       {hasInvested ? (
         <EChartsAreaChart.Area
           dataKey="invested"
-          variant="dotted"
+          variant="gradient"
           strokeVariant="solid"
           strokeWidth={1.5}
         >
@@ -85,18 +85,18 @@ export function NetWorthChart({
       {hasInvested ? (
         <EChartsAreaChart.Area
           dataKey="performance"
-          variant="dotted"
+          variant="gradient"
           strokeVariant="solid"
-          strokeWidth={2.5}
+          strokeWidth={2}
         >
           <EChartsAreaChart.ActiveDot variant="border" />
         </EChartsAreaChart.Area>
       ) : (
         <EChartsAreaChart.Area
           dataKey="totalValue"
-          variant="dotted"
+          variant="gradient"
           strokeVariant="solid"
-          strokeWidth={2.5}
+          strokeWidth={2}
         >
           <EChartsAreaChart.ActiveDot variant="border" />
         </EChartsAreaChart.Area>

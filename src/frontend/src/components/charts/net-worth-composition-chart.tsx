@@ -80,37 +80,37 @@ export function NetWorthCompositionChart({
         valueFormatter={(value) => privateText(formatMoney(value, currency))}
       />
       <EChartsAreaChart.Legend
-        align="center"
-        verticalAlign="bottom"
+        align="left"
+        verticalAlign="top"
         variant="rounded-square"
       />
       <EChartsAreaChart.Area
         dataKey="cash"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.5}
       />
       <EChartsAreaChart.Area
         dataKey="credits"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.5}
       />
       <EChartsAreaChart.Area
         dataKey="otherAssets"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.5}
       />
       <EChartsAreaChart.Area
         dataKey="pension"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.5}
       />
       <EChartsAreaChart.Area
         dataKey="investments"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.8}
       />

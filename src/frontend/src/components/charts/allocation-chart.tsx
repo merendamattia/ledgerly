@@ -124,7 +124,7 @@ export function AllocationChart({
           </div>
         </div>
 
-        <ul className="grid w-full gap-2.5">
+        <ul className="grid w-full gap-1.5">
           {data.map((d) => (
             <li key={d.key} className="flex items-center gap-2.5 text-sm">
               <span

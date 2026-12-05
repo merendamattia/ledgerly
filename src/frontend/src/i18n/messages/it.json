@@ -13,7 +13,8 @@
     "edit": "Modifica",
     "actionsFor": "Azioni per {name}",
     "deleteTitle": "Eliminare {name}?",
-    "currency": "Valuta"
+    "currency": "Valuta",
+    "sinceStart": "dall'inizio"
   },
   "auth": {
     "invalidCredentials": "Credenziali non valide",

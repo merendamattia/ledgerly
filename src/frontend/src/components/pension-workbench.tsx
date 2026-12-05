@@ -27,6 +27,7 @@ import { PensionChart } from "@/components/charts/pension-chart";
 import { PensionUnitChart } from "@/components/charts/pension-unit-chart";
 import { PeriodFilter, sparseWindow } from "@/components/period-filter";
 import { PeriodPerformance } from "@/components/period-performance";
+import { ChartHeader } from "@/components/chart-header";
 import { FilterChoice } from "@/components/filter-choice";
 import { CurrencySelect } from "@/components/currency-select";
 import {
@@ -106,7 +107,6 @@ export function PensionWorkbench() {
 function FundChartCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
   const inv = useTranslations("investmentsPage");
-  const ov = useTranslations("overviewPage");
   const [period, setPeriod] = useState<string>("Max");
   const data = sparseWindow(fund.series, period);
   const valued = data.filter((p) => p.value != null);
@@ -124,7 +124,6 @@ function FundChartCard({ fund }: { fund: PensionFund }) {
               amount={last - first}
               currency={fund.currency}
               period={period}
-              label={ov("change")}
             />
           ) : null
         }
@@ -144,30 +143,6 @@ function FundChartCard({ fund }: { fund: PensionFund }) {
         )}
       </div>
     </Card>
-  );
-}
-
-/** Chart card header in the Overview net-worth style: label, big figure, period change; filter on the right. */
-function ChartHeader({
-  title,
-  figure,
-  performance,
-  children,
-}: {
-  title: string;
-  figure: ReactNode;
-  performance: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">{title}</p>
-        <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{figure}</p>
-        {performance ? <div className="mt-2">{performance}</div> : null}
-      </div>
-      <div className="shrink-0">{children}</div>
-    </div>
   );
 }
 
@@ -253,7 +228,6 @@ function KpiNote({ children, className }: { children: ReactNode; className?: str
 /** Monthly official valuations (newest first). */
 function ValuationsCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
-  const common = useTranslations("common");
   const del = useDeletePensionValuation();
   const columns: Column<PensionValuation>[] = [
     { header: t("date"), cell: (v) => <span className="font-mono text-xs tabular-nums">{shortDate(v.date)}</span> },
@@ -312,7 +286,6 @@ function ValuationsCard({ fund }: { fund: PensionFund }) {
 /** Contributions with their payslip split (newest first). */
 function ContributionsCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
-  const common = useTranslations("common");
   const del = useDeletePensionContribution();
   // Zero splits read as a dash so the sources actually paid stand out in the row.
   const money = (value: number, strong = false) =>
@@ -755,7 +728,6 @@ function Pct({ value }: { value: number | null }) {
 function UnitPriceCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
   const inv = useTranslations("investmentsPage");
-  const ov = useTranslations("overviewPage");
   const [period, setPeriod] = useState<string>("Max");
   const stats = fund.unitStats;
   const history = sparseWindow([...fund.unitPrices].reverse(), period); // oldest first
@@ -780,7 +752,6 @@ function UnitPriceCard({ fund }: { fund: PensionFund }) {
               amount={change}
               amountText={`${change >= 0 ? "+" : "−"}${unitValue(Math.abs(change))}`}
               period={period}
-              label={ov("change")}
             />
           ) : null
         }
@@ -817,7 +788,6 @@ function UnitPriceCard({ fund }: { fund: PensionFund }) {
 /** Recorded unit values (newest first) with edit/delete. */
 function UnitPricesCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
-  const common = useTranslations("common");
   const del = useDeletePensionUnitPrice();
   const columns: Column<PensionUnitPrice>[] = [
     { header: t("month"), cell: (p) => <span className="font-mono text-xs tabular-nums">{shortDate(p.date)}</span> },

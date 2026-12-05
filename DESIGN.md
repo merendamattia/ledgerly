@@ -230,6 +230,9 @@ round. Borders are 1px hairlines.
 ### Charts
 - Recharts (shadcn Chart) and ECharts; series colors from `var(--chart-n)`, `var(--positive)`,
   `var(--negative)`. One compact menu (`chart-menu.tsx`) per chart card; no chip rows on charts.
+- Header (`chart-header.tsx`): muted title, figure and inline change (arrow, %, amount, period) on one
+  baseline; no pill badges. Areas use a soft gradient fill (no dot patterns), the main series is
+  primary green, grid lines are dashed hairlines, legends sit top-left, bars stay thin (3px radius).
 
 ## Do's and Don'ts
 

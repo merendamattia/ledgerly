@@ -29,7 +29,7 @@ export function EmojiPickerField({
         type="button"
         aria-label={t("pickEmoji")}
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-md border bg-card text-lg leading-none transition-colors hover:bg-secondary",
+          "flex size-10 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-lg leading-none transition-[border-color,box-shadow] outline-none hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
           className,
         )}
       >
