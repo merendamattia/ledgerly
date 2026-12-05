@@ -5,9 +5,6 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
-import { useCashflowPeriod } from "@/components/cashflow/period-context";
-import { PeriodPicker } from "@/components/cashflow/period-picker";
-import { periodOptions, resolvePeriod } from "@/components/cashflow/periods";
 import type { AddMode } from "@/components/add-transaction-dialog";
 import { NotificationCenter } from "@/components/notification-center";
 import { Button } from "@/components/ui/button";
@@ -61,28 +58,9 @@ const ADD_LABEL_KEY: Record<AddMode, keyof Messages["nav"]> = {
   investment: "addInvestment",
 };
 
-/** Renders the cash-flow period selector backed by the shared provider. */
-function CashflowPeriodControl({ className }: { className?: string }) {
-  const t = useTranslations("cashflow");
-  const { period, setPeriod } = useCashflowPeriod();
-  const named = (value: string, fallback: string) =>
-    value === "this-year" ? t("thisYear") : value === "12m" ? t("last12Months") : fallback;
-  return (
-    <PeriodPicker
-      value={period}
-      label={named(period, resolvePeriod(period).label)}
-      options={periodOptions().map((option) => ({ ...option, label: named(option.value, option.label) }))}
-      onChange={setPeriod}
-      triggerClassName={className}
-    />
-  );
-}
-
 /**
- * Sticky page header: sidebar toggle, page title and the route's own controls
- * (period on Cash flow, the contextual Add action), then the
- * notifications bell at the far right. Phones
- * get those controls on a second row so nothing scrolls sideways.
+ * Sticky page header: sidebar toggle, page title, the route's Add action and
+ * the notifications bell at the far right. Filters live on the pages.
  */
 export function AppHeader() {
   const nav = useTranslations("nav");
@@ -92,12 +70,10 @@ export function AppHeader() {
   const [addOpenFor, setAddOpenFor] = useState<string | null>(null);
   const meta = metaFor(pathname);
   const title = meta.titleKey ? nav(meta.titleKey) : common("appName");
-  const showPeriod = pathname.startsWith("/cashflow");
   const addMode = addModeFor(pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex flex-col gap-2 border-b bg-card/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:px-4 lg:px-6">
-      <div className="flex min-h-10 items-center gap-2">
+    <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b bg-card/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:px-4 lg:px-6">
         <SidebarTrigger className="-ml-1" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="truncate text-base leading-tight font-semibold tracking-tight">{title}</h1>
@@ -105,7 +81,6 @@ export function AppHeader() {
             {pageMeta(meta.subtitleKey)}
           </p>
         </div>
-        {showPeriod ? <div className="hidden sm:block"><CashflowPeriodControl /></div> : null}
         {addMode ? (
           <>
             <Button aria-label={nav(ADD_LABEL_KEY[addMode])} onClick={() => setAddOpenFor(pathname)}>
@@ -122,8 +97,6 @@ export function AppHeader() {
           </>
         ) : null}
         <NotificationCenter />
-      </div>
-      {showPeriod ? <div className="sm:hidden"><CashflowPeriodControl className="w-full" /></div> : null}
     </header>
   );
 }

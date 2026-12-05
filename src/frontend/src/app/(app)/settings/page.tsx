@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { EmojiPickerField } from "@/components/emoji-picker-field";
 import { CategoryIcon, emojiFor } from "@/components/category-badge";
-import { cn, compareText } from "@/lib/utils";
+import { compareText } from "@/lib/utils";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
 import { useSession } from "@/lib/auth-client";
 import { AccountSecurityCard } from "@/components/account-security-card";
@@ -73,30 +73,25 @@ function BaseCurrencyCard() {
         <CardDescription>{t("baseCurrencyDescription")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="inline-grid grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5">
-          {currencies.map((currency) => {
-            const active = current === currency.value;
-            return (
-              <button
-                key={currency.value}
-                type="button"
-                onClick={() => updateCurrency(currency.value)}
-                disabled={update.isPending}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-left text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                  active
-                    ? "bg-card text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <span className="block font-mono text-[11px] font-semibold tabular-nums">
-                  {currency.value}
-                </span>
-                <span className="block">{currency.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <Select
+          value={current}
+          items={Object.fromEntries(currencies.map((c) => [c.value, `${c.value} · ${c.label}`]))}
+          onValueChange={(value) => value && updateCurrency(value)}
+          disabled={update.isPending}
+        >
+          <SelectTrigger className="w-full sm:w-64" aria-label={t("baseCurrencyTitle")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {currencies.map((currency) => (
+                <SelectItem key={currency.value} value={currency.value}>
+                  {currency.value} · {currency.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       </CardContent>
     </Card>
   );

@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
@@ -9,8 +10,9 @@ import { BalanceCard } from "@/components/cashflow/balance-card";
 import { ComparisonCard } from "@/components/cashflow/comparison-card";
 import { AccumulatedCard } from "@/components/cashflow/accumulated-card";
 import { CategoryBreakdown } from "@/components/cashflow/category-breakdown";
-import { useCashflowPeriod } from "@/components/cashflow/period-context";
-import { resolvePeriod, trailingRange, ytdRange } from "@/components/cashflow/periods";
+import { periodOptions, resolvePeriod, trailingRange, ytdRange, type Period } from "@/components/cashflow/periods";
+import { FilterChoice } from "@/components/filter-choice";
+import { formatMonthYear } from "@/lib/format";
 import { useExpenses, type Transaction } from "@/hooks/use-expenses";
 import { useSettings } from "@/hooks/use-settings";
 
@@ -68,7 +70,21 @@ function monthBuckets(tx: Transaction[]) {
 /** Renders the cashflow analytics page for the selected period. */
 export default function CashFlowPage() {
   const t = useTranslations("cashflow");
-  const { period } = useCashflowPeriod();
+  const tf = useTranslations("filters");
+  const [period, setPeriod] = useState<Period>("this-month");
+  const named = (value: string, fallback: string) =>
+    value === "this-year" ? t("thisYear") : value === "12m" ? t("last12Months") : fallback;
+  // Presets first, then every month of the last three years after the two presets cover.
+  const periodChoices = [
+    ...periodOptions().map((option) => ({ value: option.value, label: named(option.value, option.label) })),
+    ...Array.from({ length: 34 }, (_, i) => {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() - i - 2);
+      const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` as Period;
+      return { value, label: formatMonthYear(d) };
+    }),
+  ];
   const settings = useSettings();
   const currency = settings.data?.baseCurrency ?? "EUR";
 
@@ -135,6 +151,14 @@ export default function CashFlowPage() {
 
   return (
     <div className="flex flex-col gap-4 animate-fu md:gap-5">
+      <FilterChoice
+        id="period"
+        label={tf("period")}
+        icon={<CalendarDays />}
+        value={period}
+        onValueChange={setPeriod}
+        options={periodChoices}
+      />
       <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <BalanceCard

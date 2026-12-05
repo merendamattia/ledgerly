@@ -406,17 +406,6 @@
     "save": "Salva modifiche",
     "create": "Crea"
   },
-  "monthPicker": {
-    "title": "Scegli un periodo",
-    "description": "Seleziona una scorciatoia o trova un mese tramite l'anno.",
-    "quickPeriods": "Periodi rapidi",
-    "year": "Anno",
-    "previousYear": "Anno precedente",
-    "nextYear": "Anno successivo",
-    "month": "Mese",
-    "enterHelp": "Premi Invio per applicare",
-    "apply": "Applica"
-  },
   "analysis": {
     "description": "Una vista Monte Carlo settimanale di dove potrebbero portare le attuali entrate, spese e abitudini di investimento.",
     "horizon": "Orizzonte previsionale",

@@ -407,17 +407,6 @@
     "save": "Save changes",
     "create": "Create"
   },
-  "monthPicker": {
-    "title": "Choose a period",
-    "description": "Select a shortcut or find any month by year.",
-    "quickPeriods": "Quick periods",
-    "year": "Year",
-    "previousYear": "Previous year",
-    "nextYear": "Next year",
-    "month": "Month",
-    "enterHelp": "Press Enter to apply",
-    "apply": "Apply"
-  },
   "analysis": {
     "description": "A weekly Monte Carlo view of where current income, spending and investment behavior could lead.",
     "horizon": "Forecast horizon",
