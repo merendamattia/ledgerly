@@ -41,6 +41,12 @@ model User {
   rebalanceGroups        RebalanceGroup[]
   pillars                Pillar[]
   personalApiToken       PersonalApiToken?
+  mcpTokens              McpToken[]
+  mcpAuditLogs           McpAuditLog[]
+  oauthClients           OauthClient[]
+  oauthRefreshTokens     OauthRefreshToken[]
+  oauthAccessTokens      OauthAccessToken[]
+  oauthConsents          OauthConsent[]
   appleWalletImports     AppleWalletImport[]
   notifications          Notification[]
   pushSubscriptions      PushSubscription[]
@@ -62,6 +68,9 @@ model Session {
   impersonatedBy String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
 
   @@map("session")
 }
@@ -188,6 +197,8 @@ model Settings {
   baseCurrency             String   @default("EUR")
   locale                   String?
   pushNotificationsEnabled Boolean  @default(false)
+  /// Master switch for the MCP server: off rejects every MCP token of the user.
+  mcpEnabled               Boolean  @default(false)
   lastSeenReleaseVersion   String?
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
@@ -249,6 +260,69 @@ model PersonalApiToken {
   createdAt DateTime @default(now())
 
   @@map("personal_api_token")
+}
+
+/// A personal MCP token. Only the SHA-256 of the secret is stored; `scopes` holds
+/// "<area>:read" / "<area>:write" entries plus "delete" (`mcpScopeSchema`). Expired tokens are refused.
+model McpToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  tokenHash  String    @unique
+  prefix     String
+  suffix     String
+  scopes     String[]
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+  /// Last client that initialized a session with this token (MCP clientInfo).
+  clientName    String?
+  clientVersion String?
+  createdAt  DateTime  @default(now())
+  auditLogs  McpAuditLog[]
+
+  @@index([userId])
+  @@map("mcp_token")
+}
+
+/// One row per MCP message (tools/list, tools/call, initialize, …) and per refused request
+/// of a known token. Append-only; kept when the token is revoked (token fields are snapshots).
+model McpAuditLog {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenId         String?
+  token           McpToken? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  tokenName       String?
+  tokenPrefix     String?
+  /// "token" (ledgerly_mcp_…) or "oauth" (access token of an OAuth client; tokenName = client name).
+  authMethod      String    @default("token")
+  oauthClientId   String?
+  createdAt       DateTime  @default(now())
+  /// JSON-RPC method, or "request" when the body could not be read.
+  method          String
+  rpcId           String?
+  toolName        String?
+  area            String?
+  level           String?
+  arguments       Json?
+  /// ok · error (tool or protocol error) · denied (refused before running)
+  outcome         String
+  error           String?
+  httpStatus      Int
+  durationMs      Int
+  responseBytes   Int?
+  ip              String?
+  forwardedFor    String?
+  userAgent       String?
+  origin          String?
+  clientName      String?
+  clientVersion   String?
+  protocolVersion String?
+
+  @@index([userId, createdAt])
+  @@index([tokenId])
+  @@map("mcp_audit_log")
 }
 
 /// Durable handoff for one raw transaction received from an Apple Wallet Shortcut.
@@ -729,4 +803,100 @@ model PensionContribution {
 
   @@index([fundId, date])
   @@map("pension_contribution")
+}
+
+// OAuth 2.1 provider tables for MCP clients (@better-auth/oauth-provider 1.6). Better Auth owns
+// them; field names follow the plugin schema. Tokens and client secrets are stored hashed.
+model OauthClient {
+  id                      String              @id
+  clientId                String              @unique
+  clientSecret            String?
+  disabled                Boolean?            @default(false)
+  skipConsent             Boolean?
+  enableEndSession        Boolean?
+  subjectType             String?
+  scopes                  String[]
+  userId                  String?
+  user                    User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt               DateTime?
+  updatedAt               DateTime?
+  name                    String?
+  uri                     String?
+  icon                    String?
+  contacts                String[]
+  tos                     String?
+  policy                  String?
+  softwareId              String?
+  softwareVersion         String?
+  softwareStatement       String?
+  redirectUris            String[]
+  postLogoutRedirectUris  String[]
+  tokenEndpointAuthMethod String?
+  grantTypes              String[]
+  responseTypes           String[]
+  public                  Boolean?
+  type                    String?
+  requirePKCE             Boolean?
+  referenceId             String?
+  metadata                Json?
+  refreshTokens           OauthRefreshToken[]
+  accessTokens            OauthAccessToken[]
+  consents                OauthConsent[]
+
+  @@map("oauth_client")
+}
+
+model OauthRefreshToken {
+  id           String             @id
+  token        String             @unique
+  clientId     String
+  client       OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  sessionId    String?
+  session      Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId  String?
+  expiresAt    DateTime?
+  createdAt    DateTime?
+  revoked      DateTime?
+  authTime     DateTime?
+  scopes       String[]
+  accessTokens OauthAccessToken[]
+
+  @@map("oauth_refresh_token")
+}
+
+model OauthAccessToken {
+  id          String             @id
+  token       String?            @unique
+  clientId    String
+  client      OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  sessionId   String?
+  session     Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  userId      String?
+  user        User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId String?
+  refreshId   String?
+  refresh     OauthRefreshToken? @relation(fields: [refreshId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  createdAt   DateTime?
+  scopes      String[]
+
+  @@map("oauth_access_token")
+}
+
+model OauthConsent {
+  id          String      @id
+  clientId    String
+  client      OauthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  userId      String?
+  user        User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId String?
+  scopes      String[]
+  createdAt   DateTime?
+  updatedAt   DateTime?
+
+  // One consent per user and app: /api/mcp reads it on every request, so a second, broader row must not exist.
+  @@unique([userId, clientId])
+  @@map("oauth_consent")
 }

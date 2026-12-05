@@ -1,10 +1,13 @@
 import { createAuthClient } from "better-auth/react";
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 
 // Better Auth client pointed at the backend. The backend serves auth under
 // /api/auth (Better Auth's default base path).
 const baseURL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-export const authClient = createAuthClient({ baseURL });
+// oauthProviderClient signs the OAuth query of /login and /oauth/consent into
+// sign-in and consent requests, so an MCP client's authorization resumes after them.
+export const authClient = createAuthClient({ baseURL, plugins: [oauthProviderClient()] });
 
 export const { signIn, signOut } = authClient;
 

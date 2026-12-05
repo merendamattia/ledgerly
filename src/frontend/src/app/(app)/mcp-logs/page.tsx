@@ -1,0 +1,189 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { KeyRound, ListFilter } from "lucide-react";
+import { DataTable, type Column } from "@/components/data-table";
+import { FilterChoice } from "@/components/filter-choice";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useMcpLogs, useMcpTokens, type McpLogEntry, type McpLogFilters } from "@/hooks/use-mcp-tokens";
+import { formatDateTime } from "@/lib/format";
+
+const PAGE = 50;
+type Outcome = "all" | "ok" | "error" | "denied";
+
+function OutcomeBadge({ outcome }: { outcome: string }) {
+  const t = useTranslations("mcpLogs");
+  const variant = outcome === "ok" ? "secondary" : outcome === "denied" ? "outline" : "destructive";
+  return <Badge variant={variant}>{t(`outcome.${outcome as "ok" | "error" | "denied"}`)}</Badge>;
+}
+
+const client = (row: McpLogEntry) => [row.clientName, row.clientVersion].filter(Boolean).join(" ") || "—";
+// ponytail: the first X-Forwarded-For hop is the caller when Ledgerly sits behind a proxy; both stay in the detail view.
+const callerIp = (row: McpLogEntry) => row.forwardedFor?.split(",")[0]?.trim() || row.ip || "—";
+
+/** Every field of one audit row, arguments included. */
+function LogDetail({ entry, onClose }: { entry: McpLogEntry | null; onClose: () => void }) {
+  const t = useTranslations("mcpLogs");
+  if (!entry) return null;
+  const rows: [string, string | number | null][] = [
+    [t("time"), `${formatDateTime(entry.createdAt)} · ${entry.createdAt}`],
+    [t("token"), entry.tokenName ? `${entry.tokenName} (${entry.tokenPrefix}…)` : "—"],
+    [t("client"), client(entry)],
+    [t("method"), entry.method],
+    [t("tool"), entry.toolName],
+    [t("scope"), entry.area ? `${entry.area} · ${entry.level}` : null],
+    [t("httpStatus"), entry.httpStatus],
+    [t("duration"), `${entry.durationMs} ms`],
+    [t("responseSize"), entry.responseBytes == null ? null : `${entry.responseBytes} B`],
+    [t("error"), entry.error],
+    [t("ip"), entry.ip],
+    [t("forwardedFor"), entry.forwardedFor],
+    [t("userAgent"), entry.userAgent],
+    [t("origin"), entry.origin],
+    [t("protocolVersion"), entry.protocolVersion],
+    [t("rpcId"), entry.rpcId],
+  ];
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex flex-wrap items-center gap-2">
+            {entry.toolName ?? entry.method}
+            <OutcomeBadge outcome={entry.outcome} />
+          </DialogTitle>
+        </DialogHeader>
+        <dl className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+          {rows
+            .filter(([, value]) => value !== null && value !== "")
+            .map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="min-w-0 font-mono text-xs leading-5 break-all">{value}</dd>
+              </div>
+            ))}
+        </dl>
+        {entry.arguments != null ? (
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm text-muted-foreground">{t("arguments")}</p>
+            <pre className="max-h-64 overflow-auto rounded-lg border bg-muted/35 p-3 font-mono text-xs leading-5">
+              {JSON.stringify(entry.arguments, null, 2)}
+            </pre>
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** MCP audit trail: every message an assistant sent with a token, refused ones included. */
+export default function McpLogsPage() {
+  const t = useTranslations("mcpLogs");
+  const tf = useTranslations("filters");
+  const tokens = useMcpTokens();
+  const [tokenId, setTokenId] = useState("all");
+  const [outcome, setOutcome] = useState<Outcome>("all");
+  const [limit, setLimit] = useState(PAGE);
+  const [selected, setSelected] = useState<McpLogEntry | null>(null);
+  const filters: McpLogFilters = {
+    limit,
+    ...(tokenId !== "all" ? { tokenId } : {}),
+    ...(outcome !== "all" ? { outcome } : {}),
+  };
+  const logs = useMcpLogs(filters);
+  const items = logs.data?.items;
+
+  const columns: Column<McpLogEntry>[] = [
+    { header: t("time"), cell: (row) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(row.createdAt)}</span> },
+    {
+      header: t("request"),
+      cell: (row) => (
+        <span className="flex flex-col">
+          <span className="font-medium">{row.toolName ?? row.method}</span>
+          {row.toolName ? <span className="text-xs text-muted-foreground">{row.method}</span> : null}
+        </span>
+      ),
+    },
+    { header: t("outcomeLabel"), cell: (row) => <OutcomeBadge outcome={row.outcome} /> },
+    { header: t("token"), cell: (row) => row.tokenName ?? "—", className: "hidden md:table-cell" },
+    { header: t("client"), cell: client, className: "hidden lg:table-cell" },
+    { header: t("ip"), cell: (row) => <span className="font-mono text-xs">{callerIp(row)}</span>, className: "hidden md:table-cell" },
+    {
+      header: t("duration"),
+      align: "right",
+      cell: (row) => <span className="font-mono text-xs tabular-nums">{row.durationMs} ms</span>,
+      className: "hidden sm:table-cell",
+    },
+  ];
+
+  const tokenOptions = [
+    { value: "all", label: t("allTokens") },
+    ...(tokens.data?.tokens ?? []).map((token) => ({ value: token.id, label: token.name })),
+  ];
+
+  return (
+    <div className="flex flex-col gap-3 md:gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("title")}</CardTitle>
+          <CardDescription>{t("description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
+            <FilterChoice
+              id="token"
+              label={t("token")}
+              icon={<KeyRound />}
+              value={tokenId}
+              onValueChange={(next) => {
+                setTokenId(next);
+                setLimit(PAGE);
+              }}
+              options={tokenOptions}
+            />
+            <FilterChoice
+              id="outcome"
+              label={tf("status")}
+              icon={<ListFilter />}
+              value={outcome}
+              onValueChange={(next) => {
+                setOutcome(next);
+                setLimit(PAGE);
+              }}
+              options={[
+                { value: "all", label: t("allOutcomes") },
+                { value: "ok", label: t("outcome.ok") },
+                { value: "error", label: t("outcome.error") },
+                { value: "denied", label: t("outcome.denied") },
+              ]}
+            />
+          </div>
+          {logs.isError ? <p className="text-sm text-destructive-ink">{t("loadFailed")}</p> : null}
+          <DataTable
+            columns={columns}
+            data={items}
+            getRowKey={(row) => row.id}
+            isLoading={logs.isPending}
+            onRowClick={setSelected}
+            emptyState={t("empty")}
+          />
+          {items && logs.data && items.length < logs.data.total ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="self-center"
+              disabled={logs.isFetching}
+              onClick={() => setLimit((current) => current + PAGE)}
+            >
+              {t("loadMore", { shown: items.length, total: logs.data.total })}
+            </Button>
+          ) : null}
+        </CardContent>
+      </Card>
+      <LogDetail entry={selected} onClose={() => setSelected(null)} />
+    </div>
+  );
+}

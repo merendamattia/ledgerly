@@ -4,8 +4,10 @@ import Image from "next/image";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { BellRing, Copy, Info, KeyRound, RotateCw, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
+import { BellRing, Info, KeyRound, RotateCw, Smartphone, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { CopyableValue, OneTimeSecret } from "@/components/one-time-secret";
+import { McpSettings } from "@/components/mcp-settings";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,51 +31,6 @@ import { formatDate } from "@/lib/format";
 
 const SHORTCUT_LINK =
   process.env.NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL ?? "https://www.icloud.com/shortcuts/482dbff891ee48098294df6ac773702f";
-
-function CopyableValue({ label, value, success }: { label: string; value: string; success: string }) {
-  const t = useTranslations("advanced");
-  const [copied, setCopied] = useState(false);
-
-  async function copyValue() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      toast.success(success);
-    } catch {
-      toast.error(t("copyFailed"));
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-2 rounded-lg border bg-muted/35 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <code className="mt-1 block break-all font-mono text-xs leading-5">{value}</code>
-      </div>
-      <Button type="button" variant="outline" size="sm" onClick={() => void copyValue()} className="shrink-0 self-start sm:self-auto">
-        <Copy data-icon="inline-start" />
-        {copied ? t("copied") : t("copy")}
-      </Button>
-    </div>
-  );
-}
-
-function OneTimeSecret({ secret, onDismiss }: { secret: string; onDismiss: () => void }) {
-  const t = useTranslations("advanced");
-  return (
-    <Alert className="border-positive/40 bg-accent">
-      <ShieldCheck />
-      <AlertTitle>{t("saveTokenTitle")}</AlertTitle>
-      <AlertDescription className="flex flex-col gap-3">
-        <p>{t("saveTokenDescription")}</p>
-        <CopyableValue label={t("personalToken")} value={secret} success={t("tokenCopied")} />
-        <Button type="button" size="sm" variant="outline" onClick={onDismiss} className="self-start">
-          {t("savedToken")}
-        </Button>
-      </AlertDescription>
-    </Alert>
-  );
-}
 
 function NotificationSettings() {
   const t = useTranslations("notifications");
@@ -226,7 +183,14 @@ export function AdvancedSettingsCard() {
           </div>
           <CopyableValue label={t("shortcutLink")} value={SHORTCUT_LINK} success={t("shortcutCopied")} />
 
-          {secret ? <OneTimeSecret secret={secret} onDismiss={() => setSecret(null)} /> : null}
+          {secret ? (
+            <OneTimeSecret
+              secret={secret}
+              label={t("personalToken")}
+              description={t("saveTokenDescription")}
+              onDismiss={() => setSecret(null)}
+            />
+          ) : null}
           {requestFailed || status.isError ? (
             <Alert variant="destructive"><AlertDescription>{t("requestFailed")}</AlertDescription></Alert>
           ) : null}
@@ -286,6 +250,8 @@ export function AdvancedSettingsCard() {
             <AlertDescription>{t("walletNote")}</AlertDescription>
           </Alert>
         </section>
+        <Separator />
+        <McpSettings />
         <Separator />
         <NotificationSettings />
       </CardContent>

@@ -26,7 +26,9 @@
     "seed": "bun prisma/seed.ts"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "1.6.18",
     "@hono/zod-validator": "^0.8.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "better-auth": "^1.6.18",
