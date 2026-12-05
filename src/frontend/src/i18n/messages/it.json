@@ -871,6 +871,7 @@
     "actions": "Azioni",
     "addAccount": "Conto",
     "addDebt": "Debito",
+    "createDebt": "Crea debito",
     "empty": "Ancora nessun conto o debito",
     "emptyHint": "Aggiungi un conto per iniziare a seguire liquidità e patrimonio.",
     "noMatch": "Nessuna voce corrisponde ai filtri",

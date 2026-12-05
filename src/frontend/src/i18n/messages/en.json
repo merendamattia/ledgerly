@@ -872,6 +872,7 @@
     "actions": "Actions",
     "addAccount": "Account",
     "addDebt": "Debt",
+    "createDebt": "Create debt",
     "empty": "No accounts or debts yet",
     "emptyHint": "Add an account to start tracking liquidity and wealth.",
     "noMatch": "Nothing matches the filters",

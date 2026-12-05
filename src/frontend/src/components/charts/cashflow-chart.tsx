@@ -38,8 +38,8 @@ export function CashFlowChart({
   );
   const { privateText } = usePrivateNumberFormatter();
   const isMobile = useIsMobile();
-  const visible = isMobile ? data.slice(-6) : data;
-  const points = visible.map((d) => ({
+  // The caller picks the months (Overview trims to 6 on phones, Cash flow follows its trend menu).
+  const points = data.map((d) => ({
     month: monthLabel(`${d.month}-01`),
     income: d.income,
     expense: d.expense,

@@ -571,7 +571,7 @@ function DebtDialog({
             ) : null}
             <DialogFooter>
               <Button type="submit" disabled={create.isPending || update.isPending}>
-                {editing ? t("saveChanges") : t("addDebt")}
+                {editing ? t("saveChanges") : t("createDebt")}
               </Button>
             </DialogFooter>
           </FieldGroup>

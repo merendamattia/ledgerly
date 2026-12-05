@@ -148,7 +148,9 @@ export function NotificationCenter() {
                             </span>
                             <span className="line-clamp-2 text-sm text-muted-foreground">
                               {notification.amount !== null
-                                ? t("expenseAdded", { amount: formatMoney(notification.amount, notification.currency) })
+                                ? t(notification.direction === "INCOME" ? "incomeAdded" : "expenseAdded", {
+                                    amount: formatMoney(notification.amount, notification.currency),
+                                  })
                                 : notification.note || t("transactionReady")}
                             </span>
                           </span>

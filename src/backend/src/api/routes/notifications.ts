@@ -22,6 +22,7 @@ export const notificationsRoutes = new Hono<AppEnv>()
         transactionId: notification.transactionId,
         note: notification.transaction?.note ?? null,
         amount: notification.transaction ? Number(notification.transaction.amount) : null,
+        direction: notification.transaction?.direction ?? null,
         currency: result.currency,
         url: notification.transactionId
           ? `/transactions?transaction=${encodeURIComponent(notification.transactionId)}&edit=1`

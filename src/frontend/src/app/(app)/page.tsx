@@ -18,6 +18,7 @@ import { ChartMenu } from "@/components/chart-menu";
 import { NetWorthCompositionChart } from "@/components/charts/net-worth-composition-chart";
 import { AllocationChart } from "@/components/charts/allocation-chart";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useDashboard, useNetWorthHistory, type DashboardData } from "@/hooks/use-dashboard";
 import { useInvestmentTransactions } from "@/hooks/use-investments";
 import { useAccounts, useCashSnapshots } from "@/hooks/use-accounts";
@@ -135,6 +136,8 @@ export default function OverviewPage() {
     { value: "composition", label: tr("composition") },
   ];
   const { data, isLoading } = useDashboard(12);
+  // Phones show the last 6 of the 12 months; the bars stay readable.
+  const isMobile = useIsMobile();
   const investmentTx = useInvestmentTransactions({ limit: 15 });
   const accounts = useAccounts();
   const cashSnapshots = useCashSnapshots();
@@ -383,7 +386,7 @@ export default function OverviewPage() {
         <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[220px]">
           <div className="absolute inset-0">
             <CashFlowChart
-              data={series}
+              data={isMobile ? series.slice(-6) : series}
               currency={currency}
               className="aspect-auto h-full w-full"
               isLoading={isLoading}
