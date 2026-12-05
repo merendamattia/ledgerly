@@ -1,6 +1,9 @@
 name: 'Auto Assign Pull Request'
+# `pull_request` (not `pull_request_target`): since 2026-12-02 GitHub blocks
+# pull_request_target on public repos by default and those runs end in
+# startup_failure. Same-repo PRs still get a write-scoped GITHUB_TOKEN here.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, ready_for_review]
 
 # The action reads its config through the Contents API, requests reviewers through
@@ -12,8 +15,10 @@ permissions:
 
 jobs:
   add-reviews:
+    # Fork PRs only get a read-only token, so assigning would fail: skip them.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: kentaro-m/auto-assign-action@v2.0.0
+      - uses: kentaro-m/auto-assign-action@v2.0.2
         with:
           configuration-path: '.github/configs/auto-assign-pull-request-configs.yaml'
