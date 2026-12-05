@@ -11,6 +11,7 @@ import { ComparisonCard } from "@/components/cashflow/comparison-card";
 import { AccumulatedCard } from "@/components/cashflow/accumulated-card";
 import { CategoryBreakdown } from "@/components/cashflow/category-breakdown";
 import { resolvePeriod, trailingRange, ytdRange, type Period } from "@/components/cashflow/periods";
+import { ChartMenu } from "@/components/chart-menu";
 import { FilterChoice } from "@/components/filter-choice";
 import { formatMonthYear } from "@/lib/format";
 import { useExpenses, type Transaction } from "@/hooks/use-expenses";
@@ -97,7 +98,9 @@ export default function CashFlowPage() {
     if (period === "12m") return { ...resolved, label: t("last12Months"), prevLabel: t("previous12Months") };
     return resolved;
   }, [period, t]);
-  const trailing = useMemo(() => trailingRange(rp.to, 12), [rp.to]);
+  // Monthly trend window, chosen from the chart's own menu; 6 months by default.
+  const [trendMonths, setTrendMonths] = useState(6);
+  const trailing = useMemo(() => trailingRange(rp.to, trendMonths), [rp.to, trendMonths]);
   const ytd = useMemo(() => ytdRange(), []);
 
   const current = useExpenses({ from: rp.from, to: rp.to, limit: 5000 });
@@ -204,8 +207,21 @@ export default function CashFlowPage() {
             right; the chart is absolutely positioned so it fills that height
             instead of leaving whitespace below. */}
         <Card className="flex flex-col gap-0 p-4 lg:col-span-7">
-          <CardHeader className="px-0">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 px-0">
             <CardTitle className="font-display font-semibold">{t("monthlyTrend")}</CardTitle>
+            <ChartMenu
+              sections={[
+                {
+                  label: tf("period"),
+                  value: String(trendMonths),
+                  options: [6, 12, 18, 24].map((count) => ({
+                    value: String(count),
+                    label: t("lastMonths", { count }),
+                  })),
+                  onChange: (next) => setTrendMonths(Number(next)),
+                },
+              ]}
+            />
           </CardHeader>
           {trendSeries.length === 0 && !trend.isLoading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{t("noData")}</p>

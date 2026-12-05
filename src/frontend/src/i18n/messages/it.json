@@ -352,6 +352,8 @@
     "empty": "Nessuna posizione — registra un acquisto con il pulsante + Aggiungi."
   },
   "cashflow": {
+    "lastMonths": "Ultimi {count} mesi",
+    "incomeSplit": "Entrate: {expense}% spese, {investment}% investite, {kept}% risparmiate",
     "loading": "Caricamento flussi di cassa…",
     "otherIncome": "Altre entrate",
     "uncategorized": "Senza categoria",

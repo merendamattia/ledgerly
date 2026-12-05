@@ -37,7 +37,13 @@ export function BalanceCard({
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-3">
+      {/* Where the income went, on one bar: spent, invested, kept. It takes the card's spare
+          height, so the split below sits on the bottom edge level with the cards beside it. */}
+      <div className="flex flex-1 flex-col justify-center py-4">
+        <IncomeSplitBar income={income} expense={expense} investment={investment} />
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 border-t border-border pt-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="size-2 rounded-[3px]" style={{ background: "var(--positive)" }} />
@@ -67,5 +73,38 @@ export function BalanceCard({
         </div>
       </div>
     </Card>
+  );
+}
+
+/** One bar for the period's income: expenses, investments and what stayed as savings. */
+function IncomeSplitBar({ income, expense, investment }: { income: number; expense: number; investment: number }) {
+  const t = useTranslations("cashflow");
+  const kept = Math.max(0, income - expense - investment);
+  // Spending above income fills the bar with expenses rather than overflowing it.
+  const total = Math.max(income, expense + investment + kept);
+  if (total <= 0) return null;
+  const parts = [
+    { key: "expense", value: expense, color: "var(--negative)" },
+    { key: "investment", value: investment, color: "var(--accent-gold)" },
+    { key: "kept", value: kept, color: "var(--primary)" },
+  ].filter((part) => part.value > 0);
+  return (
+    <div
+      role="img"
+      aria-label={t("incomeSplit", {
+        expense: Math.round((expense / total) * 100),
+        investment: Math.round((investment / total) * 100),
+        kept: Math.round((kept / total) * 100),
+      })}
+      className="flex h-2 gap-0.5 overflow-hidden rounded-full"
+    >
+      {parts.map((part) => (
+        <span
+          key={part.key}
+          className="h-full min-w-1 animate-grow rounded-full"
+          style={{ flexGrow: part.value, flexBasis: 0, background: part.color }}
+        />
+      ))}
+    </div>
   );
 }

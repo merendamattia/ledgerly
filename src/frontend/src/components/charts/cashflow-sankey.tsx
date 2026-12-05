@@ -51,7 +51,7 @@ export function CashFlowSankey({
   const isMobile = useIsMobile();
   const money = (value: number) => privateText(formatMoney(value, currency));
 
-  const { data, config } = useMemo(() => {
+  const { data, config, rows } = useMemo(() => {
     const nodes: SankeyData["nodes"] = [];
     const links: SankeyData["links"] = [];
     const chartConfig: ChartConfig = {};
@@ -88,8 +88,13 @@ export function CashFlowSankey({
       links.push({ source: hub, target, value: item.value });
     });
 
-    return { data: { nodes, links }, config: chartConfig };
+    // Tallest column: the targets of the hub (savings, investments, expenses) or the sources.
+    const targets = (net > 0 ? 1 : 0) + investmentOutflow.length + outflow.length;
+    return { data: { nodes, links }, config: chartConfig, rows: Math.max(targets, inflow.length) };
   }, [expense, expenses, income, investments, isMobile, sources, t]);
+
+  // A gap at least one label tall: desktop labels are two lines (name + value), mobile one.
+  const nodeGap = isMobile ? 20 : 34;
 
   if (income <= 0 && !isLoading) {
     return <p className="py-12 text-center text-sm text-muted-foreground">{t("noCashFlow")}</p>;
@@ -101,13 +106,17 @@ export function CashFlowSankey({
         {t("swipe")}
       </p>
       <div className="-mx-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/25">
-        <div className="h-[380px] min-w-[560px] p-2 sm:h-[460px] sm:min-w-0 sm:p-3">
+        {/* The plot grows with the tallest column so every label keeps its own row. */}
+        <div
+          className="min-w-[560px] p-2 sm:min-w-0 sm:p-3"
+          style={{ height: Math.max(isMobile ? 380 : 460, rows * nodeGap + 120) }}
+        >
           <EChartsSankeyChart
             data={data}
             config={config}
             className="h-full w-full"
             nodeWidth={isMobile ? 10 : 14}
-            nodePadding={isMobile ? 12 : 18}
+            nodePadding={nodeGap}
             linkCurvature={0.55}
             isLoading={isLoading}
           >

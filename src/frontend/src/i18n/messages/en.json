@@ -353,6 +353,8 @@
     "empty": "No positions — record a buy with the + Add button."
   },
   "cashflow": {
+    "lastMonths": "Last {count} months",
+    "incomeSplit": "Income: {expense}% spent, {investment}% invested, {kept}% saved",
     "loading": "Loading cash flow…",
     "otherIncome": "Other income",
     "uncategorized": "Uncategorized",
