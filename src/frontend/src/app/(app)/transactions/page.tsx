@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeftRight, CalendarDays, CircleAlert, Hash, Repeat, Shapes } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CircleAlert, Hash, Repeat, Search, Shapes } from "lucide-react";
 import { toast } from "sonner";
 import { ActivityPeriodInsights } from "@/components/activity-period-insights";
 import { MoneyAmount } from "@/components/money-amount";
@@ -25,7 +25,6 @@ import { UpcomingMovement } from "@/components/cashflow/upcoming-movement";
 import { RecurringList } from "@/components/recurring-list";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { useSearch } from "@/components/search-context";
 import { useSettings } from "@/hooks/use-settings";
 import {
   useExpenses,
@@ -94,6 +93,7 @@ export default function TransactionsPage() {
   const period = pick("period") ?? "all";
   const categoryId = pick("category");
   const tagFilter = pick("tag");
+  const query = pick("search") ?? "";
   /** Drops the rules on these attributes, keeping the rest of the bar. */
   const withoutFields = (q: FilterQuery, fields: string[]): FilterQuery => ({
     ...q,
@@ -122,7 +122,6 @@ export default function TransactionsPage() {
   const [detailTx, setDetailTx] = useState<Transaction | null>(null);
   const [invTx, setInvTx] = useState<InvestmentTransaction | null>(null);
 
-  const { query, setQuery } = useSearch();
   const settings = useSettings();
   const currency = settings.data?.baseCurrency ?? "EUR";
 
@@ -134,10 +133,7 @@ export default function TransactionsPage() {
         : formatMonthYear(`${period}-01T00:00:00`);
   const today = localISO(new Date());
 
-  const range = useMemo(
-    () => resolveTransactionRange(period, today, customFrom, customTo),
-    [customFrom, customTo, period, today],
-  );
+  const range = resolveTransactionRange(period, today, customFrom, customTo);
 
   const categoryKind = filter === "INCOME" || filter === "EXPENSE" ? filter : undefined;
   const categories = useCategories(categoryKind, filter !== "INVESTMENT");
@@ -172,9 +168,8 @@ export default function TransactionsPage() {
 
   /** Shows every movement with this tag in the selected period, income and expenses alike. */
   function applyTag(tag: string) {
-    setQuery("");
     setFilterQuery((q) => {
-      const kept = withoutFields(q, ["type", "category", "tag"]);
+      const kept = withoutFields(q, ["type", "category", "tag", "search"]);
       return {
         ...kept,
         rules: [
@@ -208,9 +203,17 @@ export default function TransactionsPage() {
       { value: "INVESTMENT", label: tr("investments") },
     ],
   };
+  const searchField: FilterField = {
+    id: "search",
+    label: tf("search"),
+    icon: <Search />,
+    type: "text",
+    operators: [{ value: "contains", label: operatorLabels.contains }],
+  };
   // Investment movements only support the type switch and the text search.
-  const filterFields: FilterField[] = filter === "INVESTMENT" ? [typeField] : [
+  const filterFields: FilterField[] = filter === "INVESTMENT" ? [typeField, searchField] : [
     typeField,
+    searchField,
     {
       id: "period",
       label: tf("period"),

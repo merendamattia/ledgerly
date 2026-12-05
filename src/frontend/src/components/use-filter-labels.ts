@@ -28,6 +28,7 @@ export function useFilterLabels(): { labels: Partial<FilterLabels>; operatorLabe
         selectPlaceholder: t("selectPlaceholder"),
         selectCondition: t("selectCondition"),
         noValue: t("noValue"),
+        valuePlaceholder: t("valuePlaceholder"),
         fieldsLabel: t("fieldsLabel"),
         actionsLabel: t("actionsLabel"),
         chipMenu: (field) => t("chipMenu", { field }),
@@ -35,7 +36,7 @@ export function useFilterLabels(): { labels: Partial<FilterLabels>; operatorLabe
         resultsAnnouncement: (count) => t("results", { count }),
         countAnnouncement: (count) => t("applied", { count }),
       },
-      operatorLabels: { is: t("is"), is_any_of: t("isAnyOf") },
+      operatorLabels: { is: t("is"), is_any_of: t("isAnyOf"), contains: t("contains") },
     }),
     [t],
   );

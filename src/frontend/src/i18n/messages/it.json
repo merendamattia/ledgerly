@@ -656,6 +656,9 @@
     "to": "Al",
     "clearRange": "Rimuovi intervallo",
     "type": "Tipo",
-    "period": "Periodo"
+    "period": "Periodo",
+    "search": "Testo",
+    "contains": "contiene",
+    "valuePlaceholder": "scrivi…"
   }
 }

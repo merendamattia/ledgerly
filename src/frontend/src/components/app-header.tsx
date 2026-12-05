@@ -4,16 +4,13 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Search } from "lucide-react";
-import { useSearch } from "@/components/search-context";
+import { Plus } from "lucide-react";
 import { useCashflowPeriod } from "@/components/cashflow/period-context";
 import { PeriodPicker } from "@/components/cashflow/period-picker";
 import { periodOptions, resolvePeriod } from "@/components/cashflow/periods";
 import type { AddMode } from "@/components/add-transaction-dialog";
 import { NotificationCenter } from "@/components/notification-center";
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { Messages } from "@/i18n/config";
 
@@ -83,7 +80,7 @@ function CashflowPeriodControl({ className }: { className?: string }) {
 
 /**
  * Sticky page header: sidebar toggle, page title and the route's own controls
- * (search on Activity, period on Cash flow, the contextual Add action), then the
+ * (period on Cash flow, the contextual Add action), then the
  * notifications bell at the far right. Phones
  * get those controls on a second row so nothing scrolls sideways.
  */
@@ -92,41 +89,22 @@ export function AppHeader() {
   const pageMeta = useTranslations("pageMeta");
   const common = useTranslations("common");
   const pathname = usePathname();
-  const { query, setQuery } = useSearch();
   const [addOpenFor, setAddOpenFor] = useState<string | null>(null);
   const meta = metaFor(pathname);
   const title = meta.titleKey ? nav(meta.titleKey) : common("appName");
-  const showSearch = pathname.startsWith("/transactions");
   const showPeriod = pathname.startsWith("/cashflow");
   const addMode = addModeFor(pathname);
-
-  const search = (
-    <InputGroup>
-      <InputGroupAddon>
-        <Search />
-      </InputGroupAddon>
-      <InputGroupInput
-        type="search"
-        aria-label={nav("searchTransactions")}
-        placeholder={nav("searchTransactionsPlaceholder")}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-    </InputGroup>
-  );
 
   return (
     <header className="sticky top-0 z-30 flex flex-col gap-2 border-b bg-card/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:px-4 lg:px-6">
       <div className="flex min-h-10 items-center gap-2">
         <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-5" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="truncate text-base leading-tight font-semibold tracking-tight">{title}</h1>
           <p className="hidden truncate text-xs text-muted-foreground sm:block">
             {pageMeta(meta.subtitleKey)}
           </p>
         </div>
-        {showSearch ? <div className="hidden w-64 md:block">{search}</div> : null}
         {showPeriod ? <div className="hidden sm:block"><CashflowPeriodControl /></div> : null}
         {addMode ? (
           <>
@@ -145,7 +123,6 @@ export function AppHeader() {
         ) : null}
         <NotificationCenter />
       </div>
-      {showSearch ? <div className="md:hidden">{search}</div> : null}
       {showPeriod ? <div className="sm:hidden"><CashflowPeriodControl className="w-full" /></div> : null}
     </header>
   );

@@ -18,8 +18,12 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - `app-navigation.ts` — shared route map (primary + workspace items, admin-only flags).
 - `app-sidebar.tsx` / `app-header.tsx` — the app shell: shadcn `Sidebar collapsible="icon"` with every
   page (sheet below md, icon rail on first tablet visit; state kept in the `sidebar_state` cookie) and a
-  sticky header that owns the page `h1` + subtitle and the route's controls (Activity search, Cash flow
-  period, Wealth views, contextual **+ Add**). Pages don't render their own title.
+  sticky header that owns the page `h1` + subtitle, the route's controls (Cash flow period, contextual
+  **+ Add**) and the notifications bell at the far right. Wealth views are a sidebar submenu. Pages
+  don't render their own title.
+- Filtering = one ReUI `Filters` bar per list (`reui/filters`), every filter a chip with an icon X to
+  clear; labels from `use-filter-labels.ts`. Fields with one operator open straight on their value
+  (local patch in `reui/filters/filters.tsx`). No header search, no loose selects or tag buttons.
 - `segmented.tsx` — single-choice switch on shadcn `ToggleGroup` (periods, chart modes, sections).
 - `charts/` — `net-worth-chart`, `allocation-chart`, `cashflow-chart` (shadcn Chart + Recharts).
 
