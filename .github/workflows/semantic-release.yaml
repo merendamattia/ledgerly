@@ -9,9 +9,16 @@ permissions:
   issues: write
   pull-requests: write
 
+# Two quick pushes to main must not release at once (both would tag the same
+# version): queue them, never cancel a release halfway.
+concurrency:
+  group: semantic-release
+  cancel-in-progress: false
+
 jobs:
   main:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: Semantic Release
     steps:

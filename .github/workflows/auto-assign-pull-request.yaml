@@ -16,6 +16,7 @@ jobs:
     # Fork PRs only get a read-only token, so the API calls would fail: skip them.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}

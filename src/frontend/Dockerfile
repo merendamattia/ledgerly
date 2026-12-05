@@ -18,7 +18,8 @@ ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL=https://www.icloud.com/shortcuts/482dbff891ee48098294df6ac773702f
 ENV NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL=$NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL
-RUN bun run build
+# Type-checked by the CI frontend job; see next.config.ts.
+RUN NEXT_SKIP_TYPECHECK=1 bun run build
 
 # Runtime ships only the traced standalone server (no node_modules, no sources).
 FROM oven/bun:1.3-slim AS runtime
