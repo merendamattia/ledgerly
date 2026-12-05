@@ -18,10 +18,20 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Plain git + grep instead of a Node-based action: every PR commit subject
+      # must be `type(scope)!: subject` with one of the allowed types.
       - name: Check conventional commits
-        uses: webiny/action-conventional-commits@v1.3.0
-        with:
-          allowed-commit-types: "feat,fix,docs,style,refactor,test,chore,ci,build,perf,ops,merge,revert"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          types='feat|fix|docs|style|refactor|test|chore|ci|build|perf|ops|merge|revert'
+          bad=$(git log --no-merges --format=%s "$BASE_SHA..$HEAD_SHA" | grep -vE "^($types)(\([^)]+\))?!?: .+" || true)
+          if [ -n "$bad" ]; then
+            echo "::error::These commits are not Conventional Commits:"
+            echo "$bad"
+            exit 1
+          fi
 
   pre-commit:
     name: Pre-commit checks
