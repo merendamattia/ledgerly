@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Download, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -89,6 +90,7 @@ const PreviewRowEditor = memo(function PreviewRowEditor({
   onRemove: (index: number) => void;
 }) {
   const { investmentSides } = useLocaleLabels();
+  const ti = useTranslations("importInvestments");
   return (
     <div
       className={cn(
@@ -96,13 +98,13 @@ const PreviewRowEditor = memo(function PreviewRowEditor({
         PREVIEW_COLS,
       )}
     >
-      <Cell label="Ticker">
+      <Cell label={ti("ticker")}>
         <span className="block truncate font-mono text-sm">{tickerLabel}</span>
       </Cell>
-      <Cell label="Broker">
+      <Cell label={ti("broker")}>
         <span className="block truncate text-sm">{brokerLabel}</span>
       </Cell>
-      <Cell label="Side">
+      <Cell label={ti("side")}>
         <Select
           value={row.side}
           items={investmentSides}
@@ -117,7 +119,7 @@ const PreviewRowEditor = memo(function PreviewRowEditor({
           </SelectContent>
         </Select>
       </Cell>
-      <Cell label="Date">
+      <Cell label={ti("date")}>
         <Input
           type="date"
           className="w-full"
@@ -125,7 +127,7 @@ const PreviewRowEditor = memo(function PreviewRowEditor({
           onChange={(e) => onChange(index, { date: e.target.value })}
         />
       </Cell>
-      <Cell label="Qty">
+      <Cell label={ti("qty")}>
         <Input
           type="number"
           step="0.0000001"
@@ -134,7 +136,7 @@ const PreviewRowEditor = memo(function PreviewRowEditor({
           onChange={(e) => onChange(index, { quantity: Number(e.target.value) })}
         />
       </Cell>
-      <Cell label="Price">
+      <Cell label={ti("price")}>
         <Input
           type="number"
           step="0.01"
@@ -143,13 +145,13 @@ const PreviewRowEditor = memo(function PreviewRowEditor({
           onChange={(e) => onChange(index, { price: Number(e.target.value) })}
         />
       </Cell>
-      <Cell label="Total" className="sm:text-right">
+      <Cell label={ti("total")} className="sm:text-right">
         <span className="font-mono text-sm tabular-nums text-muted-foreground">
           {formatMoney(row.quantity * row.price, "EUR")}
         </span>
       </Cell>
       <div className="col-span-2 flex justify-end sm:col-span-1">
-        <Button variant="ghost" size="icon" onClick={() => onRemove(index)} aria-label="Remove row">
+        <Button variant="ghost" size="icon" onClick={() => onRemove(index)} aria-label={ti("removeRow")}>
           <Trash2 />
         </Button>
       </div>
@@ -162,17 +164,16 @@ type DefaultableField = "ticker" | "date" | "broker";
 
 const IMPORT_FIELDS: Array<{
   key: ImportField;
-  label: string;
   required: boolean;
   defaultable: boolean;
   optional: boolean;
 }> = [
-  { key: "ticker", label: "Ticker", required: true, defaultable: true, optional: false },
-  { key: "price", label: "Price", required: true, defaultable: false, optional: false },
-  { key: "quantity", label: "Quantity", required: true, defaultable: false, optional: false },
-  { key: "total", label: "Total", required: false, defaultable: false, optional: true },
-  { key: "date", label: "Date", required: true, defaultable: true, optional: false },
-  { key: "broker", label: "Broker", required: true, defaultable: true, optional: false },
+  { key: "ticker", required: true, defaultable: true, optional: false },
+  { key: "price", required: true, defaultable: false, optional: false },
+  { key: "quantity", required: true, defaultable: false, optional: false },
+  { key: "total", required: false, defaultable: false, optional: true },
+  { key: "date", required: true, defaultable: true, optional: false },
+  { key: "broker", required: true, defaultable: true, optional: false },
 ];
 
 const COLUMN_DEFAULT_TOKEN = "__default__";
@@ -272,6 +273,8 @@ function BrokerMapper({
   value?: string;
   onMap: (cashAccountId: string) => void;
 }) {
+  const ti = useTranslations("importInvestments");
+  const tc = useTranslations("common");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState(raw);
   const [currency, setCurrency] = useState("EUR");
@@ -292,19 +295,19 @@ function BrokerMapper({
     });
     onMap(acc.id);
     setCreating(false);
-    toast.success(`Account "${acc.name}" created`);
+    toast.success(ti("accountCreated", { name: acc.name }));
   }
 
   return (
     <div className="rounded-lg border bg-card p-3">
       <p className="mb-2 text-xs text-muted-foreground">
-        Broker <span className="font-mono font-semibold text-foreground">{raw}</span>
+        {ti("broker")} <span className="font-mono font-semibold text-foreground">{raw}</span>
       </p>
       {creating ? (
         <div className="flex items-end gap-2">
           <Input
             className="h-9"
-            placeholder="Account name"
+            placeholder={ti("accountName")}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -315,17 +318,17 @@ function BrokerMapper({
             onChange={(e) => setCurrency(e.target.value)}
           />
           <Button size="sm" onClick={create} disabled={createAccount.isPending}>
-            {createAccount.isPending ? "…" : "Create"}
+            {createAccount.isPending ? "…" : ti("create")}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setCreating(false)}>
-            Cancel
+            {tc("cancel")}
           </Button>
         </div>
       ) : (
         <div className="flex items-center gap-2">
           <Select value={value ?? ""} items={items} onValueChange={(v) => v && onMap(v)}>
             <SelectTrigger className="h-9 w-full">
-              <SelectValue placeholder="Select account…" />
+              <SelectValue placeholder={ti("selectAccount")} />
             </SelectTrigger>
             <SelectContent>
               {accounts.map((a) => (
@@ -337,7 +340,7 @@ function BrokerMapper({
           </Select>
           <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
             <Plus data-icon="inline-start" />
-            New
+            {ti("new")}
           </Button>
         </div>
       )}
@@ -358,6 +361,7 @@ export function ImportInvestmentTransactionsDialog({
   onOpenChange?: (open: boolean) => void;
   initialFile?: File | null;
 }) {
+  const ti = useTranslations("importInvestments");
   const [openState, setOpenState] = useState(false);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : openState;
@@ -422,12 +426,12 @@ export function ImportInvestmentTransactionsDialog({
       setRows(null);
       setErrors([]);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Unable to inspect file");
+      toast.error(err instanceof Error ? err.message : ti("inspectFailed"));
       reset();
     } finally {
       setInspecting(false);
     }
-  }, [reset]);
+  }, [reset, ti]);
 
   // Controlled open with a preloaded file (handed off from the Add drawer).
   useEffect(() => {
@@ -527,7 +531,7 @@ export function ImportInvestmentTransactionsDialog({
     }));
     commit.mutate(payload, {
       onSuccess: (res) => {
-        toast.success(`Imported ${res.imported} · skipped ${res.skipped}`);
+        toast.success(ti("imported", { imported: res.imported, skipped: res.skipped }));
         setOpen(false);
         reset();
       },
@@ -543,7 +547,7 @@ export function ImportInvestmentTransactionsDialog({
             trigger ?? (
               <Button variant="outline">
                 <Download data-icon="inline-start" />
-                Import
+                {ti("import")}
               </Button>
             )
           }
@@ -551,11 +555,8 @@ export function ImportInvestmentTransactionsDialog({
       ) : null}
       <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
-          <DialogTitle>Import investment transactions</DialogTitle>
-          <DialogDescription>
-            Upload a broker CSV/TSV export. First map the file columns to the app fields, then
-            parse the rows, review the result, and confirm. Duplicates are skipped automatically.
-          </DialogDescription>
+          <DialogTitle>{ti("title")}</DialogTitle>
+          <DialogDescription>{ti("description")}</DialogDescription>
         </DialogHeader>
 
         {stage !== "preview" ? (
@@ -569,7 +570,7 @@ export function ImportInvestmentTransactionsDialog({
                   onChange={onFile}
                   disabled={inspecting}
                 />
-                {inspecting && <p className="text-sm text-muted-foreground">Inspecting file…</p>}
+                {inspecting && <p className="text-sm text-muted-foreground">{ti("inspecting")}</p>}
               </div>
             ) : (
               <div className="flex flex-col gap-4">
@@ -577,12 +578,11 @@ export function ImportInvestmentTransactionsDialog({
                   <div>
                     <p className="text-sm font-medium">{sourceFile?.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      Map the file columns below. Fields without a source column can use a default
-                      value for this import.
+                      {ti("mapHint")}
                     </p>
                   </div>
                   <Button variant="ghost" size="sm" onClick={reset}>
-                    Choose another file
+                    {ti("chooseAnother")}
                   </Button>
                 </div>
 
@@ -598,20 +598,19 @@ export function ImportInvestmentTransactionsDialog({
                   <div className="rounded-lg border bg-card p-4">
                     <div className="mb-4">
                       <p className="text-xs font-semibold text-muted-foreground">
-                        Backend schema mapping
+                        {ti("schemaMapping")}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Pick which uploaded file column feeds each backend field. Each file column
-                        can be assigned once.
+                        {ti("schemaMappingHint")}
                       </p>
                     </div>
                     <div className="overflow-hidden rounded-md border">
                       <Table>
                         <TableHeader className="bg-popover">
                           <TableRow>
-                            <TableHead className="w-[180px]">Backend field</TableHead>
-                            <TableHead>File column</TableHead>
-                            <TableHead className="w-[240px]">Notes / default</TableHead>
+                            <TableHead className="w-[180px]">{ti("backendField")}</TableHead>
+                            <TableHead>{ti("fileColumn")}</TableHead>
+                            <TableHead className="w-[240px]">{ti("notesDefault")}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -620,12 +619,12 @@ export function ImportInvestmentTransactionsDialog({
                             const current = mappedFieldColumns[field.key];
                             const selectedLabel =
                               current !== null
-                                ? sourceColumns[current] ?? "Select file column"
+                                ? sourceColumns[current] ?? ti("selectColumn")
                                 : field.defaultable
-                                  ? "Use default value"
+                                  ? ti("useDefault")
                                   : field.optional
-                                    ? "Ignore"
-                                    : "Select file column";
+                                    ? ti("ignore")
+                                    : ti("selectColumn");
                             const selectValue =
                               current !== null
                                 ? String(current)
@@ -638,13 +637,13 @@ export function ImportInvestmentTransactionsDialog({
                               <TableRow key={field.key}>
                                 <TableCell className="align-top">
                                   <div className="flex flex-col gap-1">
-                                    <span className="text-sm font-medium">{field.label}</span>
+                                    <span className="text-sm font-medium">{ti(field.key)}</span>
                                     <span className="text-xs text-muted-foreground">
                                       {field.defaultable
-                                        ? "Text field"
+                                        ? ti("textField")
                                         : field.optional
-                                          ? "Optional numeric field"
-                                          : "Numeric field"}
+                                          ? ti("optionalNumeric")
+                                          : ti("numericField")}
                                     </span>
                                   </div>
                                 </TableCell>
@@ -654,9 +653,9 @@ export function ImportInvestmentTransactionsDialog({
                                     items={Object.fromEntries([
                                       ...sourceColumns.map((column, index) => [String(index), column]),
                                       ...(field.defaultable
-                                        ? [[COLUMN_DEFAULT_TOKEN, "Use default value"]]
+                                        ? [[COLUMN_DEFAULT_TOKEN, ti("useDefault")]]
                                         : []),
-                                      ...(field.optional ? [[COLUMN_IGNORE_TOKEN, "Ignore"]] : []),
+                                      ...(field.optional ? [[COLUMN_IGNORE_TOKEN, ti("ignore")]] : []),
                                     ])}
                                     onValueChange={(value) => {
                                       setColumnAssignments((prev) => {
@@ -698,10 +697,10 @@ export function ImportInvestmentTransactionsDialog({
                                         </SelectItem>
                                       ))}
                                       {field.defaultable ? (
-                                        <SelectItem value={COLUMN_DEFAULT_TOKEN}>Use default value</SelectItem>
+                                        <SelectItem value={COLUMN_DEFAULT_TOKEN}>{ti("useDefault")}</SelectItem>
                                       ) : null}
                                       {field.optional ? (
-                                        <SelectItem value={COLUMN_IGNORE_TOKEN}>Ignore</SelectItem>
+                                        <SelectItem value={COLUMN_IGNORE_TOKEN}>{ti("ignore")}</SelectItem>
                                       ) : null}
                                     </SelectContent>
                                   </Select>
@@ -712,7 +711,7 @@ export function ImportInvestmentTransactionsDialog({
                                       placeholder={
                                         field.key === "date"
                                           ? "15/01/2024"
-                                          : `Default ${field.label.toLowerCase()}`
+                                          : ti("defaultFor", { field: ti(field.key).toLowerCase() })
                                       }
                                       value={fieldDefaults[defaultField]}
                                       onChange={(event) =>
@@ -725,10 +724,10 @@ export function ImportInvestmentTransactionsDialog({
                                   ) : (
                                     <p className="text-xs text-muted-foreground">
                                       {field.defaultable
-                                        ? "Optional if the file does not provide a column"
+                                        ? ti("optionalIfMissing")
                                         : field.optional
-                                          ? "Leave blank if not needed"
-                                          : "Required from file"}
+                                          ? ti("leaveBlank")
+                                          : ti("requiredFromFile")}
                                     </p>
                                   )}
                                 </TableCell>
@@ -739,16 +738,15 @@ export function ImportInvestmentTransactionsDialog({
                       </Table>
                     </div>
                     <p className="mt-3 text-xs text-muted-foreground">
-                      Missing text values can still use defaults later if the file does not contain a
-                      column for them.
+                      {ti("missingDefaults")}
                     </p>
                   </div>
 
                   <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
                     <div>
-                      <p className="text-xs font-semibold text-muted-foreground">Sample rows</p>
+                      <p className="text-xs font-semibold text-muted-foreground">{ti("sampleRows")}</p>
                       <p className="text-xs text-muted-foreground">
-                        A quick preview of the file structure before parsing.
+                        {ti("sampleHint")}
                       </p>
                     </div>
                     <div className="overflow-hidden rounded-md border">
@@ -774,7 +772,7 @@ export function ImportInvestmentTransactionsDialog({
                           ) : (
                             <TableRow>
                               <TableCell colSpan={Math.max(sourceColumns.length, 1)} className="py-6 text-center text-xs text-muted-foreground">
-                                No sample rows detected.
+                                {ti("noSamples")}
                               </TableCell>
                             </TableRow>
                           )}
@@ -790,11 +788,11 @@ export function ImportInvestmentTransactionsDialog({
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                {previewRows.length} transaction{previewRows.length === 1 ? "" : "s"}
-                {errors.length > 0 ? ` · ${errors.length} row(s) skipped while parsing` : ""}
+                {ti("rowCount", { count: previewRows.length })}
+                {errors.length > 0 ? ` · ${ti("skipped", { count: errors.length })}` : ""}
               </p>
               <Button variant="ghost" size="sm" onClick={reset}>
-                Choose another file
+                {ti("chooseAnother")}
               </Button>
             </div>
 
@@ -802,7 +800,7 @@ export function ImportInvestmentTransactionsDialog({
               <div className="max-h-24 overflow-y-auto rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
                 {errors.map((e, i) => (
                   <div key={i}>
-                    Line {e.line}: {e.message}
+                    {ti("line", { line: e.line })}: {e.message}
                   </div>
                 ))}
               </div>
@@ -811,11 +809,11 @@ export function ImportInvestmentTransactionsDialog({
             {/* Mapping panel: raw CSV values -> real app records. */}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="flex flex-col gap-2">
-                <p className="text-xs font-semibold text-muted-foreground">Tickers</p>
+                <p className="text-xs font-semibold text-muted-foreground">{ti("tickers")}</p>
                 {distinctTickers.map((t) => (
                   <div key={t} className="rounded-lg border bg-card p-3">
                     <p className="mb-2 text-xs text-muted-foreground">
-                      File symbol <span className="font-mono font-semibold text-foreground">{t}</span>
+                      {ti("fileSymbol")} <span className="font-mono font-semibold text-foreground">{t}</span>
                     </p>
                     <TickerSearch
                       initialTerm={t}
@@ -833,7 +831,7 @@ export function ImportInvestmentTransactionsDialog({
                 ))}
               </div>
               <div className="flex flex-col gap-2">
-                <p className="text-xs font-semibold text-muted-foreground">Brokers</p>
+                <p className="text-xs font-semibold text-muted-foreground">{ti("brokers")}</p>
                 {distinctBrokers.map((b) => (
                   <BrokerMapper
                     key={b}
@@ -853,13 +851,13 @@ export function ImportInvestmentTransactionsDialog({
                   PREVIEW_COLS,
                 )}
               >
-                <span>Ticker</span>
-                <span>Broker</span>
-                <span>Side</span>
-                <span>Date</span>
-                <span className="text-right">Qty</span>
-                <span className="text-right">Price</span>
-                <span className="text-right">Total</span>
+                <span>{ti("ticker")}</span>
+                <span>{ti("broker")}</span>
+                <span>{ti("side")}</span>
+                <span>{ti("date")}</span>
+                <span className="text-right">{ti("qty")}</span>
+                <span className="text-right">{ti("price")}</span>
+                <span className="text-right">{ti("total")}</span>
                 <span />
               </div>
               {previewRows.map((row, i) => (
@@ -882,15 +880,15 @@ export function ImportInvestmentTransactionsDialog({
         <DialogFooter showCloseButton>
           {stage === "mapping" ? (
             <Button onClick={confirmMapping} disabled={!canProceed || parse.isPending || inspecting}>
-              {parse.isPending ? "Parsing…" : "Proceed"}
+              {parse.isPending ? ti("parsing") : ti("proceed")}
             </Button>
           ) : rows ? (
             <Button onClick={confirm} disabled={commit.isPending || previewRows.length === 0 || !allMapped}>
               {commit.isPending
-                ? "Importing…"
+                ? ti("importing")
                 : !allMapped
-                  ? "Map all tickers & brokers"
-                  : `Import ${previewRows.length}`}
+                  ? ti("mapAll")
+                  : ti("importCount", { count: previewRows.length })}
             </Button>
           ) : null}
         </DialogFooter>

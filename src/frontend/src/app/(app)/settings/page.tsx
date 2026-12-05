@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Plus, Trash2, Pencil } from "lucide-react";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Plus } from "lucide-react";
+import { RowActions } from "@/components/row-actions";
+import { CurrencySelect } from "@/components/currency-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +16,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
@@ -49,10 +49,6 @@ function BaseCurrencyCard() {
   const settings = useSettings();
   const update = useUpdateSettings();
   const current = settings.data?.baseCurrency ?? "EUR";
-  const currencies = [
-    { value: "EUR", label: t("euro") },
-    { value: "USD", label: t("usDollar") },
-  ];
 
   /** Persists a base-currency change unless the selected value is already active. */
   function updateCurrency(currency: string) {
@@ -73,25 +69,13 @@ function BaseCurrencyCard() {
         <CardDescription>{t("baseCurrencyDescription")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <Select
+        <CurrencySelect
           value={current}
-          items={Object.fromEntries(currencies.map((c) => [c.value, `${c.value} · ${c.label}`]))}
-          onValueChange={(value) => value && updateCurrency(value)}
+          onValueChange={updateCurrency}
           disabled={update.isPending}
-        >
-          <SelectTrigger className="w-full sm:w-64" aria-label={t("baseCurrencyTitle")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {currencies.map((currency) => (
-                <SelectItem key={currency.value} value={currency.value}>
-                  {currency.value} · {currency.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+          className="w-full sm:w-64"
+          aria-label={t("baseCurrencyTitle")}
+        />
       </CardContent>
     </Card>
   );
@@ -148,10 +132,17 @@ function LanguageCard() {
 }
 
 /** Renders the edit dialog for renaming a category and changing its emoji. */
-function EditCategoryDialog({ category }: { category: Category }) {
+function EditCategoryDialog({
+  category,
+  open,
+  onOpenChange: setOpen,
+}: {
+  category: Category;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const t = useTranslations("settings");
   const common = useTranslations("common");
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState(category.name);
   const [emoji, setEmoji] = useState(category.emoji ?? emojiFor(category.name));
   const update = useUpdateCategory();
@@ -173,12 +164,6 @@ function EditCategoryDialog({ category }: { category: Category }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<Button variant="ghost" size="icon-sm" />}
-        aria-label={t("editCategory")}
-      >
-        <Pencil />
-      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("editCategory")}</DialogTitle>
@@ -211,36 +196,34 @@ function EditCategoryDialog({ category }: { category: Category }) {
   );
 }
 
-/** Renders one category row with edit and delete actions. */
+/** Renders one category row: click the name to edit, ⋯ for edit and delete. */
 function CategoryRow({ category }: { category: Category }) {
   const t = useTranslations("settings");
-  const common = useTranslations("common");
   const del = useDeleteCategory();
+  const [editing, setEditing] = useState(false);
   return (
-    <div className="flex items-center justify-between gap-1 rounded-lg border bg-card px-3 py-2">
-      <div className="flex min-w-0 items-center gap-2">
+    <div className="flex items-center justify-between gap-1 rounded-lg border bg-card py-1.5 ps-3 pe-1.5">
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="flex min-w-0 items-center gap-2 text-left outline-none hover:underline focus-visible:underline underline-offset-4"
+      >
         <CategoryIcon name={category.name} emoji={category.emoji} className="size-7" />
         <span className="min-w-0 truncate text-sm font-medium">{category.name}</span>
-      </div>
-      <div className="flex shrink-0 items-center">
-        <EditCategoryDialog category={category} />
-        <ConfirmDialog
-          title={t("deleteCategoryTitle")}
-          description={t("deleteCategoryDescription", { name: category.name })}
-          confirmLabel={common("delete")}
-          onConfirm={() =>
-            del.mutate(category.id, {
-              onSuccess: () => toast.success(t("categoryDeleted")),
-              onError: (e) => toast.error(e.message),
-            })
-          }
-          trigger={
-            <Button variant="ghost" size="icon-sm" aria-label={t("deleteCategoryAria")}>
-              <Trash2 />
-            </Button>
-          }
-        />
-      </div>
+      </button>
+      <RowActions
+        name={category.name}
+        onEdit={() => setEditing(true)}
+        onDelete={() =>
+          del.mutate(category.id, {
+            onSuccess: () => toast.success(t("categoryDeleted")),
+            onError: (e) => toast.error(e.message),
+          })
+        }
+        deleteTitle={t("deleteCategoryTitle")}
+        deleteDescription={t("deleteCategoryDescription", { name: category.name })}
+      />
+      <EditCategoryDialog category={category} open={editing} onOpenChange={setEditing} />
     </div>
   );
 }

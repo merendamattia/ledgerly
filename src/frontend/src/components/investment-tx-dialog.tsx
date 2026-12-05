@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,8 @@ export function InvestmentTxDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useTranslations("positionDialog");
+  const tc = useTranslations("common");
   const update = useUpdateInvestmentTx();
   const del = useDeleteInvestmentTx();
   const { investmentSides } = useLocaleLabels();
@@ -46,11 +49,11 @@ export function InvestmentTxDialog({
               <DialogTitle>
                 {investmentSides[tx.side]} {tx.ticker?.symbol ?? ""}
               </DialogTitle>
-              <DialogDescription>Edit or delete this movement.</DialogDescription>
+              <DialogDescription>{t("editOrDelete")}</DialogDescription>
             </DialogHeader>
             <InvestmentMovementForm
               lockedTicker={tickerOf(tx)}
-              submitLabel="Save changes"
+              submitLabel={t("saveChanges")}
               submitting={update.isPending}
               initial={{
                 side: tx.side,
@@ -66,7 +69,7 @@ export function InvestmentTxDialog({
                   { id: tx.id, ...values },
                   {
                     onSuccess: () => {
-                      toast.success("Movement updated");
+                      toast.success(t("movementUpdated"));
                       onOpenChange(false);
                     },
                     onError: (err) => toast.error(err.message),
@@ -75,13 +78,13 @@ export function InvestmentTxDialog({
               }
             />
             <ConfirmDialog
-              title="Delete movement?"
-              description="This removes the buy/sell and recomputes the position."
-              confirmLabel="Delete"
+              title={t("deleteTitle")}
+              description={t("deleteDescription")}
+              confirmLabel={tc("delete")}
               onConfirm={() =>
                 del.mutate(tx.id, {
                   onSuccess: () => {
-                    toast.success("Movement deleted");
+                    toast.success(t("movementDeleted"));
                     onOpenChange(false);
                   },
                   onError: (e) => toast.error(e.message),
@@ -90,7 +93,7 @@ export function InvestmentTxDialog({
               trigger={
                 <Button variant="ghost" className="text-negative-ink">
                   <Trash2 data-icon="inline-start" />
-                  Delete movement
+                  {t("deleteButton")}
                 </Button>
               }
             />

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import {
   EChartsAreaChart,
   type ChartConfig,
@@ -10,12 +12,6 @@ import {
   usePrivateNumberFormatter,
 } from "@/components/private-number";
 
-const chartConfig = {
-  totalValue: { label: "Net worth", colors: { light: ["var(--chart-1)"] } },
-  invested: { label: "Invested", colors: { light: ["var(--muted-foreground)"] } },
-  performance: { label: "Return", colors: { light: ["var(--chart-1)"] } },
-} satisfies ChartConfig;
-
 /**
  * Renders historical net worth as an area chart. When points carry an
  * `invested` amount, a flat grey line tracks contributed capital so the gap
@@ -25,7 +21,7 @@ export function NetWorthChart({
   data,
   currency,
   className = "h-[240px] w-full sm:h-[280px]",
-  valueLabel = "Net worth",
+  valueLabel,
   isLoading = false,
 }: {
   data: { date: string; totalValue: number; invested?: number }[];
@@ -34,6 +30,16 @@ export function NetWorthChart({
   valueLabel?: string;
   isLoading?: boolean;
 }) {
+  const t = useTranslations("charts");
+  const chartConfig = useMemo(
+    () =>
+      ({
+        totalValue: { label: valueLabel ?? t("netWorth"), colors: { light: ["var(--chart-1)"] } },
+        invested: { label: t("invested"), colors: { light: ["var(--muted-foreground)"] } },
+        performance: { label: t("return"), colors: { light: ["var(--chart-1)"] } },
+      }) satisfies ChartConfig,
+    [t, valueLabel],
+  );
   const { privateText } = usePrivateNumberFormatter();
   const hasInvested = data.some((d) => d.invested != null);
   const points = data.map((d) => ({
@@ -45,10 +51,7 @@ export function NetWorthChart({
 
   return (
     <EChartsAreaChart
-      config={{
-        ...chartConfig,
-        totalValue: { ...chartConfig.totalValue, label: valueLabel },
-      }}
+      config={chartConfig}
       data={points}
       className={className}
       xDataKey="date"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import {
   EChartsSankeyChart,
   type ChartConfig,
@@ -18,11 +19,11 @@ export interface SankeyFlow {
 const TOP_N = 5;
 
 /** Collapses a flow list to the top entries plus an aggregated "Other" row. */
-function collapse(items: SankeyFlow[], limit = TOP_N): SankeyFlow[] {
+function collapse(items: SankeyFlow[], otherLabel: string, limit = TOP_N): SankeyFlow[] {
   const sorted = [...items].sort((a, b) => b.value - a.value);
   if (sorted.length <= limit + 1) return sorted;
   const rest = sorted.slice(limit).reduce((total, item) => total + item.value, 0);
-  return [...sorted.slice(0, limit), { label: "Other", value: rest }];
+  return [...sorted.slice(0, limit), { label: otherLabel, value: rest }];
 }
 
 /** Renders income, savings, investments and spending as an EvilCharts Sankey. */
@@ -45,6 +46,7 @@ export function CashFlowSankey({
   className?: string;
   isLoading?: boolean;
 }) {
+  const t = useTranslations("charts");
   const { privateText } = usePrivateNumberFormatter();
   const isMobile = useIsMobile();
   const money = (value: number) => privateText(formatMoney(value, currency));
@@ -59,12 +61,12 @@ export function CashFlowSankey({
       return index;
     };
 
-    const inflow = collapse(sources, isMobile ? 4 : TOP_N);
-    const investmentOutflow = collapse(investments, isMobile ? 4 : TOP_N);
-    const outflow = collapse(expenses, isMobile ? 4 : TOP_N);
+    const inflow = collapse(sources, t("other"), isMobile ? 4 : TOP_N);
+    const investmentOutflow = collapse(investments, t("other"), isMobile ? 4 : TOP_N);
+    const outflow = collapse(expenses, t("other"), isMobile ? 4 : TOP_N);
     const invested = investments.reduce((total, item) => total + item.value, 0);
     const net = Math.max(0, income - expense - invested);
-    const hub = addNode("cash", "Cash available", "var(--positive)");
+    const hub = addNode("cash", t("cashAvailable"), "var(--positive)");
 
     inflow.forEach((item, index) => {
       const source = addNode(`income-${index}`, item.label, `var(--chart-${(index % 2) + 1})`);
@@ -72,7 +74,7 @@ export function CashFlowSankey({
     });
 
     if (net > 0) {
-      const savings = addNode("savings", "Net savings", "var(--primary)");
+      const savings = addNode("savings", t("netSavings"), "var(--primary)");
       links.push({ source: hub, target: savings, value: net });
     }
 
@@ -87,16 +89,16 @@ export function CashFlowSankey({
     });
 
     return { data: { nodes, links }, config: chartConfig };
-  }, [expense, expenses, income, investments, isMobile, sources]);
+  }, [expense, expenses, income, investments, isMobile, sources, t]);
 
   if (income <= 0 && !isLoading) {
-    return <p className="py-12 text-center text-sm text-muted-foreground">No cash flow in range.</p>;
+    return <p className="py-12 text-center text-sm text-muted-foreground">{t("noCashFlow")}</p>;
   }
 
   return (
     <div className={className}>
       <p className="mb-2 text-right text-[11px] text-muted-foreground sm:hidden">
-        Swipe to explore →
+        {t("swipe")}
       </p>
       <div className="-mx-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/25">
         <div className="h-[380px] min-w-[560px] p-2 sm:h-[460px] sm:min-w-0 sm:p-3">

@@ -27,7 +27,8 @@ import {
 } from "@/components/ui/select";
 import { useCreateAccount, useUpdateAccount, type Account } from "@/hooks/use-accounts";
 import { usePillars, useUpsertPillar } from "@/hooks/use-rebalance";
-import { shortDate } from "@/lib/format";
+import { shortDate, todayISO } from "@/lib/format";
+import { CurrencySelect } from "@/components/currency-select";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
 
 const NO_PILLAR = "none";
@@ -46,7 +47,12 @@ export function AddAccountDialog({
   category = "LIQUIDITY",
   labels,
   noteHistory = [],
+  open: openProp,
+  onOpenChange,
 }: {
+  /** Omit with `open` to drive the dialog from elsewhere (a row menu). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   trigger?: ReactElement;
   account?: Account;
   category?: Account["category"];
@@ -56,12 +62,14 @@ export function AddAccountDialog({
   const t = useTranslations("accountDialog");
   const { cashCategories } = useLocaleLabels();
   const editing = account != null;
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
   const [name, setName] = useState(account?.name ?? "");
   const [section, setSection] = useState<Account["category"]>(account?.category ?? category);
   const [currency, setCurrency] = useState(account?.currency ?? "EUR");
   const [balance, setBalance] = useState(account ? String(account.balance) : "0");
   const [note, setNote] = useState(account?.note ?? "");
+  const [balanceDate, setBalanceDate] = useState(todayISO);
   const create = useCreateAccount();
   const update = useUpdateAccount();
   const pending = create.isPending || update.isPending;
@@ -133,13 +141,21 @@ export function AddAccountDialog({
     setCurrency(account?.currency ?? "EUR");
     setBalance(account ? String(account.balance) : "0");
     setNote(account?.note ?? "");
+    setBalanceDate(todayISO());
     setPillar(currentPillar ? String(currentPillar) : NO_PILLAR);
   }
 
-  /** Opens/closes the dialog and refreshes stale draft values before editing. */
-  function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) resetFields();
-    setOpen(nextOpen);
+  // Refresh the fields from the account each time the dialog opens, however it
+  // was opened (own trigger or a row menu), so stale drafts never show.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) resetFields();
+  }
+
+  function setOpen(nextOpen: boolean) {
+    setOpenState(nextOpen);
+    onOpenChange?.(nextOpen);
   }
 
   /** Creates or updates the account from the current dialog fields. */
@@ -153,6 +169,8 @@ export function AddAccountDialog({
       currency,
       balance: Number(balance),
       note: note || null,
+      // The balance is recorded as that day's snapshot.
+      snapshotDate: balanceDate,
     };
     const opts = {
       onSuccess: (saved: Account) => {
@@ -173,24 +191,26 @@ export function AddAccountDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        render={
-          trigger ?? (
-            <Button>
-              <Plus data-icon="inline-start" />
-              {t("add")}
-            </Button>
-          )
-        }
-      />
+    <Dialog open={open} onOpenChange={setOpen}>
+      {openProp === undefined ? (
+        <DialogTrigger
+          render={
+            trigger ?? (
+              <Button>
+                <Plus data-icon="inline-start" />
+                {t("add")}
+              </Button>
+            )
+          }
+        />
+      ) : null}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
             {editing ? t("editTitle") : (labels?.title ?? t("newTitle"))}
           </DialogTitle>
           <DialogDescription>
-            {labels?.description ?? t("description")}
+            {editing ? t("editDescription") : (labels?.description ?? t("description"))}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit}>
@@ -239,24 +259,34 @@ export function AddAccountDialog({
             </Field>
             <Field>
               <FieldLabel htmlFor="currency">{t("currency")}</FieldLabel>
-              <Input
-                id="currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-                maxLength={3}
-                required
-              />
+              <CurrencySelect id="currency" value={currency} onValueChange={setCurrency} />
             </Field>
-            <Field>
-              <FieldLabel htmlFor="balance">{t("balance")}</FieldLabel>
-              <Input
-                id="balance"
-                type="number"
-                step="0.01"
-                value={balance}
-                onChange={(e) => setBalance(e.target.value)}
-              />
-            </Field>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="balance">{t("balance")}</FieldLabel>
+                <Input
+                  id="balance"
+                  type="number"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={balance}
+                  onChange={(e) => setBalance(e.target.value)}
+                  className="font-mono tabular-nums"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="balance-date">{t("balanceDate")}</FieldLabel>
+                <Input
+                  id="balance-date"
+                  type="date"
+                  value={balanceDate}
+                  max={todayISO()}
+                  onChange={(e) => setBalanceDate(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
+            <FieldDescription className="-mt-3">{t("balanceDateHelp")}</FieldDescription>
             <Field>
               <FieldLabel htmlFor="account-note">{t("note")}</FieldLabel>
               <Textarea

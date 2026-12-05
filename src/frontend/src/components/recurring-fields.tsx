@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -12,13 +13,6 @@ import {
 } from "@/components/ui/select";
 import { occurrenceDates, type RecurEndMode, type RecurInterval } from "@/lib/recurring";
 import { formatDate } from "@/lib/format";
-
-const UNIT_LABELS: Record<RecurInterval, string> = { DAY: "Days", WEEK: "Weeks", MONTH: "Months" };
-const END_LABELS: Record<RecurEndMode, string> = {
-  NEVER: "Never",
-  AFTER_OCCURRENCES: "After N occurrences",
-  ON_DATE: "On a date",
-};
 
 export interface RecurringFieldsState {
   startDate: string;
@@ -38,6 +32,17 @@ export interface RecurringFieldsState {
  * Renders recurrence cadence and end-condition fields with a live date preview.
  */
 export function RecurringFields(s: RecurringFieldsState) {
+  const t = useTranslations("recurringFields");
+  const UNIT_LABELS: Record<RecurInterval, string> = {
+    DAY: t("days"),
+    WEEK: t("weeks"),
+    MONTH: t("months"),
+  };
+  const END_LABELS: Record<RecurEndMode, string> = {
+    NEVER: t("never"),
+    AFTER_OCCURRENCES: t("afterOccurrences"),
+    ON_DATE: t("onDate"),
+  };
   const preview = useMemo(
     () =>
       occurrenceDates(
@@ -57,7 +62,7 @@ export function RecurringFields(s: RecurringFieldsState) {
   return (
     <>
       <Field>
-        <FieldLabel>Repeat every</FieldLabel>
+        <FieldLabel>{t("repeatEvery")}</FieldLabel>
         <div className="flex gap-2">
           <Input
             type="number"
@@ -87,7 +92,7 @@ export function RecurringFields(s: RecurringFieldsState) {
       </Field>
 
       <Field>
-        <FieldLabel>Ends</FieldLabel>
+        <FieldLabel>{t("ends")}</FieldLabel>
         <Select
           value={s.endMode}
           items={END_LABELS}
@@ -108,7 +113,7 @@ export function RecurringFields(s: RecurringFieldsState) {
 
       {s.endMode === "AFTER_OCCURRENCES" ? (
         <Field>
-          <FieldLabel htmlFor="rec-max">Number of occurrences</FieldLabel>
+          <FieldLabel htmlFor="rec-max">{t("numberOfOccurrences")}</FieldLabel>
           <Input
             id="rec-max"
             type="number"
@@ -122,7 +127,7 @@ export function RecurringFields(s: RecurringFieldsState) {
 
       {s.endMode === "ON_DATE" ? (
         <Field>
-          <FieldLabel htmlFor="rec-end">End date</FieldLabel>
+          <FieldLabel htmlFor="rec-end">{t("endDate")}</FieldLabel>
           <Input
             id="rec-end"
             type="date"
@@ -135,10 +140,10 @@ export function RecurringFields(s: RecurringFieldsState) {
 
       <div className="rounded-xl border bg-secondary/40 p-4">
         <p className="text-xs font-semibold text-muted-foreground">
-          Upcoming bookings{s.endMode === "NEVER" ? " (next 12)" : ""}
+          {s.endMode === "NEVER" ? t("upcomingNext12") : t("upcoming")}
         </p>
         {preview.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Set a cadence to preview dates.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("setCadence")}</p>
         ) : (
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {preview.map((d) => (
@@ -153,15 +158,15 @@ export function RecurringFields(s: RecurringFieldsState) {
   );
 }
 
-/** Validates recurrence end-condition inputs and returns an error message if invalid. */
+/** Validates recurrence end-condition inputs and returns a `recurringFields` message key if invalid. */
 export function validateRecurring(
   endMode: RecurEndMode,
   maxOccurrences: string,
   endDate: string,
-): string | null {
+): "needOccurrences" | "needEndDate" | null {
   if (endMode === "AFTER_OCCURRENCES" && !(Number(maxOccurrences) > 0)) {
-    return "Set how many occurrences";
+    return "needOccurrences";
   }
-  if (endMode === "ON_DATE" && !endDate) return "Pick an end date";
+  if (endMode === "ON_DATE" && !endDate) return "needEndDate";
   return null;
 }

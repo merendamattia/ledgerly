@@ -7,7 +7,6 @@
 ## Reuse before you create
 Check this folder (and `ui/`) before writing new markup. Compose existing pieces:
 - `ui/` — shadcn/ui primitives (**Base UI** based: use the `render` prop, not `asChild`).
-- `stat-card.tsx` — KPI card (dashboard).
 - `money-amount.tsx` — currency formatting with tabular figures.
 - `data-table.tsx` — **generic table** used by accounts, holdings, transactions and cron runs.
   Define `Column<T>[]` and pass `data`, `getRowKey`, `isLoading`.
@@ -27,6 +26,11 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - `chart-menu.tsx` — the one control on a chart card: a small ghost button ("YTD · Total") opening radio
   groups (period, view, flow). Charts carry no chip rows or segmented switches.
 - `filter-choice.tsx` — a single-value ReUI filter chip (notifications status, pension fund).
+- `row-actions.tsx` — the one action control on a list row: a ⋯ menu with Edit / Delete (confirmed).
+  The caller owns the edit dialog (dialogs accept `open`/`onOpenChange`); clicking a row's name opens it too.
+- `currency-select.tsx` — every currency field (EUR / USD); never a free-text currency input.
+- `accounts-ledger.tsx` — Wealth → Accounts: one table of accounts and debts. Values change only via the
+  edit dialog, whose date the backend records as that day's snapshot.
 - `charts/` — `net-worth-chart`, `allocation-chart`, `cashflow-chart` (shadcn Chart + Recharts).
 
 ## Design system ("modern ledger" — see root `DESIGN.md`)

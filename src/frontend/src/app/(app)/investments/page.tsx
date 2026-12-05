@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Eye, EyeOff } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { AccountSnapshotWorkbench } from "@/components/account-snapshot-workbench";
+import { AccountsLedger } from "@/components/accounts-ledger";
 import { PensionWorkbench } from "@/components/pension-workbench";
 import type { SelectedTicker } from "@/components/ticker-search";
 import { MoneyAmount } from "@/components/money-amount";
@@ -137,7 +137,7 @@ export default function InvestmentsPage() {
   if (searchParams.get("view") === "accounts") {
     return (
       <div className="grid grid-cols-12 gap-4 md:gap-5">
-        <AccountSnapshotWorkbench currency={currency} />
+        <AccountsLedger currency={currency} />
       </div>
     );
   }

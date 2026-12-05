@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
@@ -44,10 +44,11 @@ function metaFor(pathname: string): PageMeta {
 }
 
 /** Resolves the contextual creation mode for the current route. */
-function addModeFor(pathname: string): AddMode | null {
+function addModeFor(pathname: string, view: string | null): AddMode | null {
   if (pathname.startsWith("/transactions")) return "full";
   if (pathname.startsWith("/cashflow")) return "cashflow";
-  if (pathname.startsWith("/investments")) return "investment";
+  // Accounts and pension views carry their own add actions.
+  if (pathname.startsWith("/investments") && !view) return "investment";
   return null;
 }
 
@@ -69,7 +70,7 @@ export function AppHeader() {
   const [addOpenFor, setAddOpenFor] = useState<string | null>(null);
   const meta = metaFor(pathname);
   const title = meta.titleKey ? nav(meta.titleKey) : common("appName");
-  const addMode = addModeFor(pathname);
+  const addMode = addModeFor(pathname, useSearchParams().get("view"));
 
   return (
     <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b bg-card/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:px-4 lg:px-6">

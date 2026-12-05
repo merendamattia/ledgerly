@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import {
   EChartsAreaChart,
   type ChartConfig,
@@ -9,14 +11,6 @@ import {
   PRIVATE_COMPACT_PLACEHOLDER,
   usePrivateNumberFormatter,
 } from "@/components/private-number";
-
-const chartConfig = {
-  investments: { label: "Investments", colors: { light: ["var(--positive)"] } },
-  cash: { label: "Liquidity", colors: { light: ["var(--chart-3)"] } },
-  credits: { label: "Credits", colors: { light: ["var(--chart-4)"] } },
-  otherAssets: { label: "Other assets", colors: { light: ["var(--chart-5)"] } },
-  pension: { label: "Pension", colors: { light: ["var(--chart-6)"] } },
-} satisfies ChartConfig;
 
 type Point = {
   date: string;
@@ -39,6 +33,19 @@ export function NetWorthCompositionChart({
   className?: string;
   isLoading?: boolean;
 }) {
+  const t = useTranslations("charts");
+  const te = useTranslations("enums");
+  const chartConfig = useMemo(
+    () =>
+      ({
+        investments: { label: t("investments"), colors: { light: ["var(--positive)"] } },
+        cash: { label: te("liquidity"), colors: { light: ["var(--chart-3)"] } },
+        credits: { label: te("credits"), colors: { light: ["var(--chart-4)"] } },
+        otherAssets: { label: te("otherAssets"), colors: { light: ["var(--chart-5)"] } },
+        pension: { label: t("pension"), colors: { light: ["var(--chart-6)"] } },
+      }) satisfies ChartConfig,
+    [t, te],
+  );
   const { privateText } = usePrivateNumberFormatter();
   const points = data.map((p) => ({
     date: shortDate(p.date),

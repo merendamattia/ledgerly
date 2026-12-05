@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { ClipboardPaste, Landmark, PiggyBank, Pencil, Plus, Trash2 } from "lucide-react";
+import { ClipboardPaste, Landmark, PiggyBank, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { RowActions } from "@/components/row-actions";
 import { DataTable, type Column } from "@/components/data-table";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
@@ -28,6 +28,7 @@ import { PensionUnitChart } from "@/components/charts/pension-unit-chart";
 import { PeriodFilter, sparseWindow } from "@/components/period-filter";
 import { PeriodPerformance } from "@/components/period-performance";
 import { FilterChoice } from "@/components/filter-choice";
+import { CurrencySelect } from "@/components/currency-select";
 import {
   useDeletePensionContribution,
   useDeletePensionFund,
@@ -275,18 +276,17 @@ function ValuationsCard({ fund }: { fund: PensionFund }) {
       header: "",
       align: "right",
       cell: (v) => (
-        <RowActions
-          edit={<ValuationDialog fund={fund} valuation={v} trigger={<Button variant="ghost" size="icon-sm" aria-label={t("editValuation")}><Pencil /></Button>} />}
+        <PensionRowActions
+          name={shortDate(v.date)}
+          renderEdit={(open, onOpenChange) => <ValuationDialog fund={fund} valuation={v} open={open} onOpenChange={onOpenChange} />}
           onDelete={() =>
             del.mutate(v.id, {
               onSuccess: () => toast.success(t("valuationDeleted")),
               onError: (e) => toast.error(e.message),
             })
           }
-          deleteLabel={t("deleteValuation")}
           deleteTitle={t("deleteValuationTitle")}
           deleteDescription={t("deleteValuationDescription", { date: shortDate(v.date) })}
-          confirmLabel={common("delete")}
         />
       ),
     },
@@ -331,18 +331,17 @@ function ContributionsCard({ fund }: { fund: PensionFund }) {
       header: "",
       align: "right",
       cell: (c) => (
-        <RowActions
-          edit={<ContributionDialog fund={fund} contribution={c} trigger={<Button variant="ghost" size="icon-sm" aria-label={t("editContribution")}><Pencil /></Button>} />}
+        <PensionRowActions
+          name={shortDate(c.date)}
+          renderEdit={(open, onOpenChange) => <ContributionDialog fund={fund} contribution={c} open={open} onOpenChange={onOpenChange} />}
           onDelete={() =>
             del.mutate(c.id, {
               onSuccess: () => toast.success(t("contributionDeleted")),
               onError: (e) => toast.error(e.message),
             })
           }
-          deleteLabel={t("deleteContribution")}
           deleteTitle={t("deleteContributionTitle")}
           deleteDescription={t("deleteContributionDescription", { date: shortDate(c.date) })}
-          confirmLabel={common("delete")}
         />
       ),
     },
@@ -425,32 +424,31 @@ function SectionHeader({ title, subtitle, action }: { title: string; subtitle: s
   );
 }
 
-function RowActions({
-  edit,
+/** Shared ⋯ menu for a pension row; the row's edit dialog opens from it. */
+function PensionRowActions({
+  name,
+  renderEdit,
   onDelete,
-  deleteLabel,
   deleteTitle,
   deleteDescription,
-  confirmLabel,
 }: {
-  edit: ReactElement;
+  name: string;
+  renderEdit: (open: boolean, onOpenChange: (open: boolean) => void) => ReactElement;
   onDelete: () => void;
-  deleteLabel: string;
   deleteTitle: string;
   deleteDescription: string;
-  confirmLabel: string;
 }) {
+  const [editing, setEditing] = useState(false);
   return (
     <div className="flex justify-end">
-      {edit}
-      <ConfirmDialog
-        title={deleteTitle}
-        description={deleteDescription}
-        confirmLabel={confirmLabel}
-        confirmVariant="destructive"
-        onConfirm={onDelete}
-        trigger={<Button variant="ghost" size="icon-sm" aria-label={deleteLabel}><Trash2 /></Button>}
+      <RowActions
+        name={name}
+        onEdit={() => setEditing(true)}
+        onDelete={onDelete}
+        deleteTitle={deleteTitle}
+        deleteDescription={deleteDescription}
       />
+      {renderEdit(editing, setEditing)}
     </div>
   );
 }
@@ -467,7 +465,7 @@ function FormDialog({
   open,
   children,
 }: {
-  trigger: ReactElement;
+  trigger?: ReactElement;
   title: string;
   description: string;
   submitLabel: string;
@@ -483,7 +481,7 @@ function FormDialog({
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={trigger} />
+      {trigger ? <DialogTrigger render={trigger} /> : null}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -505,15 +503,24 @@ function FormDialog({
 function FundDialog({
   fund,
   trigger,
+  open: openProp,
+  onOpenChange,
   onSaved,
 }: {
   fund?: PensionFund;
-  trigger: ReactElement;
+  trigger?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onSaved?: (id: string) => void;
 }) {
   const t = useTranslations("pensionPage");
   const save = useSavePensionFund();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const [name, setName] = useState(fund?.name ?? "");
   const [currency, setCurrency] = useState(fund?.currency ?? "EUR");
   const [note, setNote] = useState(fund?.note ?? "");
@@ -546,7 +553,7 @@ function FundDialog({
       </Field>
       <Field>
         <FieldLabel htmlFor="pension-currency">{t("currency")}</FieldLabel>
-        <Input id="pension-currency" value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} required />
+        <CurrencySelect id="pension-currency" value={currency} onValueChange={setCurrency} />
       </Field>
       <Field>
         <FieldLabel htmlFor="pension-note">{t("note")}</FieldLabel>
@@ -560,14 +567,23 @@ function ValuationDialog({
   fund,
   valuation,
   trigger,
+  open: openProp,
+  onOpenChange,
 }: {
   fund: PensionFund;
   valuation?: PensionValuation;
-  trigger: ReactElement;
+  trigger?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useTranslations("pensionPage");
   const save = useSavePensionValuation();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const [date, setDate] = useState(valuation?.date ?? lastMonthEndIso());
   const [value, setValue] = useState(valuation ? String(valuation.value) : "");
   const [units, setUnits] = useState(valuation?.units == null ? "" : String(valuation.units));
@@ -631,14 +647,23 @@ function ContributionDialog({
   fund,
   contribution,
   trigger,
+  open: openProp,
+  onOpenChange,
 }: {
   fund: PensionFund;
   contribution?: PensionContribution;
-  trigger: ReactElement;
+  trigger?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useTranslations("pensionPage");
   const save = useSavePensionContribution();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const [date, setDate] = useState(contribution?.date ?? todayIso());
   const [tfr, setTfr] = useState(contribution ? String(contribution.tfr) : "");
   const [employee, setEmployee] = useState(contribution ? String(contribution.employee) : "");
@@ -805,18 +830,17 @@ function UnitPricesCard({ fund }: { fund: PensionFund }) {
       header: "",
       align: "right",
       cell: (p) => (
-        <RowActions
-          edit={<UnitPriceDialog fund={fund} price={p} trigger={<Button variant="ghost" size="icon-sm" aria-label={t("editUnitPrice")}><Pencil /></Button>} />}
+        <PensionRowActions
+          name={shortDate(p.date)}
+          renderEdit={(open, onOpenChange) => <UnitPriceDialog fund={fund} price={p} open={open} onOpenChange={onOpenChange} />}
           onDelete={() =>
             del.mutate(p.id, {
               onSuccess: () => toast.success(t("unitPriceDeleted")),
               onError: (e) => toast.error(e.message),
             })
           }
-          deleteLabel={t("deleteUnitPrice")}
           deleteTitle={t("deleteUnitPriceTitle")}
           deleteDescription={t("deleteUnitPriceDescription", { date: shortDate(p.date) })}
-          confirmLabel={common("delete")}
         />
       ),
     },
@@ -864,15 +888,24 @@ function UnitPriceDialog({
   fund,
   price,
   trigger,
+  open: openProp,
+  onOpenChange,
 }: {
   fund: PensionFund;
   price?: PensionUnitPrice;
-  trigger: ReactElement;
+  trigger?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useTranslations("pensionPage");
   const add = useSavePensionUnitPrices();
   const update = useUpdatePensionUnitPrice();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const [date, setDate] = useState(price?.date ?? lastMonthEndIso());
   const [value, setValue] = useState(price ? String(price.price) : "");
   const handlers = {
@@ -967,9 +1000,7 @@ function PasteUnitPricesDialog({ fund, trigger }: { fund: PensionFund; trigger: 
 /** Settings → pension funds: create, rename and delete the funds tracked under Wealth → Pension. */
 export function PensionFundsSettingsCard() {
   const t = useTranslations("pensionPage");
-  const common = useTranslations("common");
   const { data } = usePension();
-  const del = useDeletePensionFund();
   const funds = data ?? [];
   return (
     <Card>
@@ -993,43 +1024,43 @@ export function PensionFundsSettingsCard() {
         ) : (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {funds.map((fund) => (
-              <div key={fund.id} className="flex items-center justify-between gap-1 rounded-lg border bg-card px-3 py-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{fund.name}</p>
-                  {fund.note ? <p className="truncate text-xs text-muted-foreground">{fund.note}</p> : null}
-                </div>
-                <div className="flex shrink-0 items-center">
-                  <FundDialog
-                    fund={fund}
-                    trigger={
-                      <Button variant="ghost" size="icon-sm" aria-label={t("editFund", { name: fund.name })}>
-                        <Pencil />
-                      </Button>
-                    }
-                  />
-                  <ConfirmDialog
-                    title={t("deleteFundTitle")}
-                    description={t("deleteFundDescription", { name: fund.name })}
-                    confirmLabel={common("delete")}
-                    confirmVariant="destructive"
-                    onConfirm={() =>
-                      del.mutate(fund.id, {
-                        onSuccess: () => toast.success(t("fundDeleted")),
-                        onError: (e) => toast.error(e.message),
-                      })
-                    }
-                    trigger={
-                      <Button variant="ghost" size="icon-sm" aria-label={t("deleteFund", { name: fund.name })}>
-                        <Trash2 />
-                      </Button>
-                    }
-                  />
-                </div>
-              </div>
+              <FundRow key={fund.id} fund={fund} />
             ))}
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** One fund in the settings list: click the name to edit, ⋯ for edit and delete. */
+function FundRow({ fund }: { fund: PensionFund }) {
+  const t = useTranslations("pensionPage");
+  const del = useDeletePensionFund();
+  const [editing, setEditing] = useState(false);
+  return (
+    <div className="flex items-center justify-between gap-1 rounded-lg border bg-card py-1.5 ps-3 pe-1.5">
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="flex min-w-0 flex-col text-left underline-offset-4 outline-none hover:underline focus-visible:underline"
+      >
+        <span className="truncate text-sm font-medium">{fund.name}</span>
+        {fund.note ? <span className="truncate text-xs text-muted-foreground">{fund.note}</span> : null}
+      </button>
+      <RowActions
+        name={fund.name}
+        onEdit={() => setEditing(true)}
+        onDelete={() =>
+          del.mutate(fund.id, {
+            onSuccess: () => toast.success(t("fundDeleted")),
+            onError: (e) => toast.error(e.message),
+          })
+        }
+        deleteTitle={t("deleteFundTitle")}
+        deleteDescription={t("deleteFundDescription", { name: fund.name })}
+      />
+      <FundDialog fund={fund} open={editing} onOpenChange={setEditing} />
+    </div>
   );
 }

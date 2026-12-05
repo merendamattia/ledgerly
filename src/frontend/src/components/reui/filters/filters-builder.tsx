@@ -121,6 +121,10 @@ export function FilterFieldPicker<V, O>({
       branchAffordance: actions.labels.branchAffordance,
       rootLevel: actions.labels.fieldsLabel,
       panelLabel: actions.labels.fieldsLabel,
+      // Local patch: name the root after the fields label and drop the branch
+      // hint, so the menu reads no English of its own when fields are flat.
+      rootAnnouncement: (count) => `${actions.labels.fieldsLabel}, ${actions.labels.itemCount(count)}`,
+      keyboardHint: () => "",
       resultsAnnouncement: actions.labels.resultsAnnouncement,
       actionsLabel: actions.labels.actionsLabel,
       ...labelsProp,

@@ -140,7 +140,7 @@ export default function ImportsPage() {
             })
           }
           trigger={
-            <Button variant="ghost" size="icon" aria-label={t("deleteSnapshotAria")}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("deleteSnapshotAria")}>
               <Trash2 />
             </Button>
           }
@@ -176,7 +176,7 @@ export default function ImportsPage() {
             })
           }
           trigger={
-            <Button variant="ghost" size="icon" aria-label={t("deleteSnapshotAria")}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("deleteSnapshotAria")}>
               <Trash2 />
             </Button>
           }

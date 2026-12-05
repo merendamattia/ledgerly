@@ -2,6 +2,7 @@
 
 import { useState, type ReactElement } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { ArrowDownLeft, ArrowUpRight, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,8 +35,8 @@ import { cn } from "@/lib/utils";
 type Direction = "INCOME" | "EXPENSE";
 
 const DIRECTION_OPTIONS = [
-  { value: "EXPENSE" as const, label: "Expense", icon: ArrowUpRight },
-  { value: "INCOME" as const, label: "Income", icon: ArrowDownLeft },
+  { value: "EXPENSE" as const, label: "expense" as const, icon: ArrowUpRight },
+  { value: "INCOME" as const, label: "income" as const, icon: ArrowDownLeft },
 ];
 
 /** Renders the income/expense segmented control used by recurring forms. */
@@ -46,6 +47,7 @@ function Segment({
   value: Direction;
   onChange: (v: Direction) => void;
 }) {
+  const t = useTranslations("enums");
   return (
     <div className="flex gap-1 rounded-xl bg-muted p-1">
       {DIRECTION_OPTIONS.map((o) => {
@@ -61,7 +63,7 @@ function Segment({
             )}
           >
             <o.icon className="size-4" />
-            {o.label}
+            {t(o.label)}
           </button>
         );
       })}
@@ -77,6 +79,7 @@ export function RecurringExpenseDialog({
   rule?: RecurringExpense;
   trigger?: ReactElement;
 }) {
+  const t = useTranslations("recurringDialog");
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   return (
@@ -86,7 +89,7 @@ export function RecurringExpenseDialog({
           trigger ?? (
             <Button>
               <Plus data-icon="inline-start" />
-              New recurring
+              {t("new")}
             </Button>
           )
         }
@@ -97,11 +100,9 @@ export function RecurringExpenseDialog({
       >
         <SheetHeader className="border-b p-6">
           <SheetTitle className="font-display text-xl font-semibold tracking-tight">
-            {rule ? "Edit recurring" : "New recurring"}
+            {rule ? t("edit") : t("new")}
           </SheetTitle>
-          <SheetDescription>
-            A movement booked automatically on a fixed cadence.
-          </SheetDescription>
+          <SheetDescription>{t("description")}</SheetDescription>
         </SheetHeader>
         {/* Remount per rule so the form re-seeds from props. */}
         <RecurringForm key={rule?.id ?? "new"} rule={rule} onDone={() => setOpen(false)} />
@@ -112,6 +113,9 @@ export function RecurringExpenseDialog({
 
 /** Renders the recurring movement form, seeded from an optional existing rule. */
 function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () => void }) {
+  const t = useTranslations("recurringDialog");
+  const tc = useTranslations("common");
+  const tr = useTranslations("recurringFields");
   const [direction, setDirection] = useState<Direction>(rule?.direction ?? "EXPENSE");
   const [categoryId, setCategoryId] = useState(rule?.categoryId ?? "");
   const [amount, setAmount] = useState(rule ? String(rule.amount) : "");
@@ -136,7 +140,7 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
     e.preventDefault();
     const err = validateRecurring(endMode, maxOccurrences, endDate);
     if (err) {
-      toast.error(err);
+      toast.error(tr(err));
       return;
     }
     const payload = {
@@ -153,7 +157,7 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
     };
     const onSettled = {
       onSuccess: () => {
-        toast.success(rule ? "Recurring updated" : "Recurring created");
+        toast.success(rule ? t("updated") : t("created"));
         onDone();
       },
       onError: (err: Error) => toast.error(err.message),
@@ -166,7 +170,7 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <FieldGroup className="flex-1 overflow-y-auto px-6 py-5">
         <Field>
-          <FieldLabel>Type</FieldLabel>
+          <FieldLabel>{t("type")}</FieldLabel>
           <Segment
             value={direction}
             onChange={(v) => {
@@ -177,7 +181,7 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
         </Field>
 
         <Field>
-          <FieldLabel>Category</FieldLabel>
+          <FieldLabel>{t("category")}</FieldLabel>
           <CategoryPicker
             categories={categories.data ?? []}
             isLoading={categories.isLoading}
@@ -187,7 +191,7 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="rec-amount">Amount</FieldLabel>
+          <FieldLabel htmlFor="rec-amount">{t("amount")}</FieldLabel>
           <Input
             id="rec-amount"
             type="number"
@@ -200,7 +204,7 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="rec-start">Start date</FieldLabel>
+          <FieldLabel htmlFor="rec-start">{t("startDate")}</FieldLabel>
           <Input
             id="rec-start"
             type="date"
@@ -226,11 +230,11 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
 
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="rec-note">Note</FieldLabel>
+            <FieldLabel htmlFor="rec-note">{t("note")}</FieldLabel>
             <Textarea id="rec-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
           <Field>
-            <FieldLabel>Tags</FieldLabel>
+            <FieldLabel>{t("tags")}</FieldLabel>
             <TagInput note={note} onNoteChange={setNote} />
           </Field>
         </FieldGroup>
@@ -239,28 +243,28 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
       <div className="sticky bottom-0 flex items-center gap-2 border-t bg-card/95 px-6 py-4 backdrop-blur-sm">
         {rule ? (
           <ConfirmDialog
-            title="Delete recurring?"
-            description="This stops future bookings. Movements already created stay."
-            confirmLabel="Delete"
+            title={t("deleteTitle")}
+            description={t("deleteDescription")}
+            confirmLabel={tc("delete")}
             onConfirm={() =>
               del.mutate(rule.id, {
                 onSuccess: () => {
-                  toast.success("Deleted");
+                  toast.success(t("deleted"));
                   onDone();
                 },
                 onError: (e) => toast.error(e.message),
               })
             }
             trigger={
-              <Button type="button" variant="outline" size="lg" aria-label="Delete recurring">
+              <Button type="button" variant="outline" size="lg" aria-label={t("deleteTitle")}>
                 <Trash2 data-icon="inline-start" />
-                Delete
+                {tc("delete")}
               </Button>
             }
           />
         ) : null}
         <Button type="submit" size="lg" className="flex-1" disabled={submitting || !amount}>
-          {rule ? "Save changes" : "Create recurring"}
+          {rule ? t("saveChanges") : t("create")}
         </Button>
       </div>
     </form>

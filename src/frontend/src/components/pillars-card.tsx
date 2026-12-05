@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +25,7 @@ import { cn, compareText } from "@/lib/utils";
 type Holding = DashboardData["netWorth"]["holdings"][number];
 
 const PILLAR_COLORS = ["var(--chart-3)", "var(--chart-4)", "var(--chart-6)", "var(--chart-1)"];
-const DEFAULT_NAMES = ["Liquidity", "Income", "Stability", "Growth"];
+const DEFAULT_NAME_KEYS = ["defaultName1", "defaultName2", "defaultName3", "defaultName4"] as const;
 
 interface MemberValue {
   key: string;
@@ -72,6 +73,7 @@ export function PillarsCard({
   currency: string;
   className?: string;
 }) {
+  const t = useTranslations("pillars");
   const pillars = usePillars();
   const accounts = useAccounts();
   const [configuring, setConfiguring] = useState<number | null>(null);
@@ -104,9 +106,9 @@ export function PillarsCard({
   return (
     <Card className={cn("gap-0 p-5 animate-fu", className)}>
       <div className="mb-4">
-        <p className="font-display text-base font-semibold">Your 4 pillars</p>
+        <p className="font-display text-base font-semibold">{t("title")}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          A balanced approach across four investment pillars
+          {t("subtitle")}
         </p>
       </div>
 
@@ -124,7 +126,7 @@ export function PillarsCard({
                 {position}
               </span>
               <span className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold">
-                {pillar?.name ?? `Pillar ${position}`}
+                {pillar?.name ?? t("pillarN", { number: position })}
               </span>
               {pillar ? (
                 <>
@@ -144,7 +146,7 @@ export function PillarsCard({
               <>
                 <div className="flex flex-col gap-2.5">
                   {members.length === 0 ? (
-                    <p className="py-2 text-xs text-muted-foreground">No members yet.</p>
+                    <p className="py-2 text-xs text-muted-foreground">{t("noMembers")}</p>
                   ) : (
                     members.slice(0, 4).map((m) => (
                       <div key={m.key}>
@@ -175,7 +177,7 @@ export function PillarsCard({
                   )}
                   {members.length > 4 ? (
                     <p className="text-[11px] text-muted-foreground">
-                      +{members.length - 4} more
+                      {t("more", { count: members.length - 4 })}
                     </p>
                   ) : null}
                 </div>
@@ -185,17 +187,17 @@ export function PillarsCard({
                     onClick={() => setConfiguring(position)}
                     className="text-xs font-semibold text-positive hover:underline"
                   >
-                    See details →
+                    {t("seeDetails")}
                   </button>
                 </div>
               </>
             ) : (
               <div className="flex flex-1 flex-col items-start justify-center gap-2 py-3">
                 <p className="text-xs text-muted-foreground">
-                  Group accounts and assets into this pillar.
+                  {t("groupHint")}
                 </p>
                 <Button variant="outline" size="sm" onClick={() => setConfiguring(position)}>
-                  Set up
+                  {t("setUp")}
                 </Button>
               </div>
             )}
@@ -250,7 +252,9 @@ function PillarDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { cashCategories } = useLocaleLabels();
-  const [name, setName] = useState(pillar?.name ?? DEFAULT_NAMES[position - 1]);
+  const t = useTranslations("pillars");
+  const defaultName = t(DEFAULT_NAME_KEYS[position - 1]);
+  const [name, setName] = useState(pillar?.name ?? defaultName);
   const [selected, setSelected] = useState<Selection[]>(
     (pillar?.members ?? []).map((m) =>
       m.cashAccountId ? { cashAccountId: m.cashAccountId } : { tickerId: m.tickerId ?? "" },
@@ -296,7 +300,7 @@ function PillarDialog({
       { position, name, members: selected },
       {
         onSuccess: () => {
-          toast.success("Pillar saved");
+          toast.success(t("saved"));
           onOpenChange(false);
         },
         onError: (err: Error) => toast.error(err.message),
@@ -327,28 +331,26 @@ function PillarDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Pillar {position}</DialogTitle>
-          <DialogDescription>
-            Name this pillar and pick the accounts and assets it groups.
-          </DialogDescription>
+          <DialogTitle>{t("pillarN", { number: position })}</DialogTitle>
+          <DialogDescription>{t("dialogDescription")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="pillar-name">Name</FieldLabel>
+              <FieldLabel htmlFor="pillar-name">{t("name")}</FieldLabel>
               <Input
                 id="pillar-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={DEFAULT_NAMES[position - 1]}
+                placeholder={defaultName}
                 required
               />
             </Field>
             <Field>
-              <FieldLabel>Investments</FieldLabel>
+              <FieldLabel>{t("investments")}</FieldLabel>
               <div className="flex max-h-40 flex-col overflow-auto rounded-lg border">
                 {uniqueHoldings.length === 0 ? (
-                  <p className="px-3 py-2.5 text-xs text-muted-foreground">No positions yet.</p>
+                  <p className="px-3 py-2.5 text-xs text-muted-foreground">{t("noPositions")}</p>
                 ) : (
                   uniqueHoldings.map((h) => {
                     const checked = isTickerSelected(h.tickerId);
@@ -379,10 +381,10 @@ function PillarDialog({
               </div>
             </Field>
             <Field>
-              <FieldLabel>Accounts</FieldLabel>
+              <FieldLabel>{t("accounts")}</FieldLabel>
               <div className="flex max-h-40 flex-col overflow-auto rounded-lg border">
                 {nonBrokerAccounts.length === 0 ? (
-                  <p className="px-3 py-2.5 text-xs text-muted-foreground">No accounts yet.</p>
+                  <p className="px-3 py-2.5 text-xs text-muted-foreground">{t("noAccounts")}</p>
                 ) : (
                   nonBrokerAccounts.map((a) => {
                     const checked = isAccountSelected(a.id);
@@ -411,12 +413,12 @@ function PillarDialog({
                 )}
               </div>
               <FieldDescription>
-                Items already in another pillar are disabled — each item counts once.
+                {t("takenHint")}
               </FieldDescription>
             </Field>
             <DialogFooter>
               <Button type="submit" disabled={upsert.isPending}>
-                Save pillar
+                {t("save")}
               </Button>
             </DialogFooter>
           </FieldGroup>

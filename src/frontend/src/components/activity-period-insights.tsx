@@ -18,7 +18,7 @@ import {
 } from "@/lib/transaction-period";
 
 const INCOME_COLORS = ["#155e3b", "#1c7a4d", "#3d9668", "#69ad88", "#96c8ad", "#c0dfcf"];
-const EXPENSE_COLORS = ["#8f3025", "#b94731", "#db5a3c", "#e8765b", "#ee9b87", "#f4c1b5"];
+const EXPENSE_COLORS = ["#8f3025", "#b94731", "#db5a3c", "var(--negative)", "#ee9b87", "#f4c1b5"];
 type CategoryMode = "expenses" | "income";
 
 /** Shows filtered totals and category composition for Activity. */
@@ -39,17 +39,17 @@ export function ActivityPeriodInsights({
   const [mode, setMode] = useState<CategoryMode>("expenses");
   const categories = summarizeTransactionCategories(rows, tr("uncategorized"));
   const metrics = [
-    { label: tr("income"), value: summary?.income, color: "#9fd356", signed: true },
+    { label: tr("income"), value: summary?.income, color: "var(--positive)", signed: true },
     {
       label: tr("expenses"),
       value: summary ? -summary.expenses : undefined,
-      color: "#e8765b",
+      color: "var(--negative)",
       signed: false,
     },
     {
       label: tr("net"),
       value: summary?.net,
-      color: summary && summary.net < 0 ? "#e8765b" : "var(--primary)",
+      color: summary && summary.net < 0 ? "var(--negative)" : "var(--primary)",
       signed: true,
     },
   ];

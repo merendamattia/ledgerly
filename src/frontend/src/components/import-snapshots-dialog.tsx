@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactElement } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,13 +35,6 @@ interface ColumnChoice {
   currency: string;
 }
 
-const KIND_LABELS: Record<ColumnChoice["kind"], string> = {
-  LIQUIDITY: "Liquidity",
-  CREDIT: "Credit",
-  OTHER_ASSET: "Other asset",
-  DEBT: "Debt",
-};
-
 const DATE_HINT = /\b(date|data|giorno)\b/i;
 
 /**
@@ -59,6 +53,13 @@ export function ImportSnapshotsDialog({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const t = useTranslations("importSnapshots");
+  const KIND_LABELS: Record<ColumnChoice["kind"], string> = {
+    LIQUIDITY: t("kind.LIQUIDITY"),
+    CREDIT: t("kind.CREDIT"),
+    OTHER_ASSET: t("kind.OTHER_ASSET"),
+    DEBT: t("kind.DEBT"),
+  };
   const [openState, setOpenState] = useState(false);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : openState;
@@ -81,11 +82,12 @@ export function ImportSnapshotsDialog({
     }
     if (!lockedKind || lockedKind === "DEBT") {
       for (const d of debts.data ?? []) {
-        opts.push({ value: `debt:${d.id}`, label: `${d.name} · Debt` });
+        opts.push({ value: `debt:${d.id}`, label: `${d.name} · ${t("kind.DEBT")}` });
       }
     }
     return opts;
-  }, [accounts.data, debts.data, lockedKind]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- KIND_LABELS derives from t
+  }, [accounts.data, debts.data, lockedKind, t]);
 
   /** Clears parsed file state and column mapping choices. */
   function reset() {
@@ -178,10 +180,10 @@ export function ImportSnapshotsDialog({
         rows: parsed.rows,
       });
       toast.success(
-        `Imported ${result.snapshotsImported} snapshot(s), created ${result.accountsCreated} account(s)`,
+        t("imported", { snapshots: result.snapshotsImported, accounts: result.accountsCreated }),
       );
       if (result.errors.length > 0) {
-        toast.warning(`${result.errors.length} row(s) had issues and were skipped`);
+        toast.warning(t("issues", { count: result.errors.length }));
       }
       setOpen(false);
       reset();
@@ -201,7 +203,7 @@ export function ImportSnapshotsDialog({
             trigger ?? (
               <Button variant="outline">
                 <Upload data-icon="inline-start" />
-                {lockedKind ? `Import ${KIND_LABELS[lockedKind].toLowerCase()}` : "Import snapshots"}
+                {lockedKind ? t("importKind", { kind: KIND_LABELS[lockedKind].toLowerCase() }) : t("importSnapshots")}
               </Button>
             )
           }
@@ -210,11 +212,13 @@ export function ImportSnapshotsDialog({
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {lockedKind ? `Import ${KIND_LABELS[lockedKind].toLowerCase()} snapshots` : "Import snapshots"}
+            {lockedKind ? t("titleKind", { kind: KIND_LABELS[lockedKind].toLowerCase() }) : t("importSnapshots")}
           </DialogTitle>
           <DialogDescription>
-            Upload a CSV/TSV with a header row: <code>date,account1,account2,…</code>. Map the date
-            column and each {lockedKind === "DEBT" ? "debt" : "account"}, then import.
+            {t.rich("description", {
+              code: (chunks) => <code>{chunks}</code>,
+              target: lockedKind === "DEBT" ? t("targetDebt") : t("targetAccount"),
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -222,10 +226,10 @@ export function ImportSnapshotsDialog({
           <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-secondary/40 px-4 py-10 text-center transition-colors hover:bg-secondary">
             <Upload className="size-6 text-muted-foreground" />
             <span className="text-sm font-semibold">
-              {parse.isPending ? "Parsing…" : "Choose a CSV/TSV file"}
+              {parse.isPending ? t("parsing") : t("chooseFile")}
             </span>
             <span className="text-xs text-muted-foreground">
-              First row: date column + one column per account
+              {t("firstRow")}
             </span>
             <input
               type="file"
@@ -240,7 +244,7 @@ export function ImportSnapshotsDialog({
         ) : (
           <div className="flex max-h-[60vh] flex-col gap-4 overflow-auto">
             <Field>
-              <FieldLabel>Date column</FieldLabel>
+              <FieldLabel>{t("dateColumn")}</FieldLabel>
               <select
                 value={dateColumn}
                 onChange={(e) => setDateColumn(Number(e.target.value))}
@@ -248,14 +252,14 @@ export function ImportSnapshotsDialog({
               >
                 {parsed.headers.map((h, i) => (
                   <option key={i} value={i}>
-                    {h || `Column ${i + 1}`}
+                    {h || t("column", { n: i + 1 })}
                   </option>
                 ))}
               </select>
             </Field>
 
             <div className="flex flex-col gap-2">
-              <p className="text-sm font-semibold">Account columns</p>
+              <p className="text-sm font-semibold">{t("accountColumns")}</p>
               {parsed.headers.map((h, i) => {
                 if (i === dateColumn) return null;
                 const ch = choices[i];
@@ -264,15 +268,15 @@ export function ImportSnapshotsDialog({
                   <div key={i} className="rounded-lg border p-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="min-w-28 flex-1 truncate text-sm font-medium">
-                        {h || `Column ${i + 1}`}
+                        {h || t("column", { n: i + 1 })}
                       </span>
                       <select
                         value={ch.target}
                         onChange={(e) => setChoice(i, { target: e.target.value })}
                         className="h-9 rounded-md border bg-background px-2 text-sm"
                       >
-                        <option value="create">+ Create new</option>
-                        <option value="skip">Skip</option>
+                        <option value="create">{t("createNew")}</option>
+                        <option value="skip">{t("skip")}</option>
                         {existingOptions.map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}
@@ -288,7 +292,7 @@ export function ImportSnapshotsDialog({
                         )}
                       >
                         <Input
-                          placeholder="Name"
+                          placeholder={t("name")}
                           value={ch.name}
                           onChange={(e) => setChoice(i, { name: e.target.value })}
                         />
@@ -322,7 +326,7 @@ export function ImportSnapshotsDialog({
             </div>
 
             <p className="text-xs text-muted-foreground">
-              {parsed.rows.length} data row(s) detected.
+              {t("rowsDetected", { count: parsed.rows.length })}
             </p>
           </div>
         )}
@@ -331,10 +335,10 @@ export function ImportSnapshotsDialog({
           {parsed ? (
             <>
               <Button variant="ghost" onClick={reset}>
-                Choose another file
+                {t("chooseAnother")}
               </Button>
               <Button onClick={() => void submit()} disabled={commit.isPending}>
-                {commit.isPending ? "Importing…" : "Import snapshots"}
+                {commit.isPending ? t("importing") : t("importSnapshots")}
               </Button>
             </>
           ) : null}

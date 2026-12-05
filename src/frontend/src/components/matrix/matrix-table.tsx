@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PrivateNumber } from "@/components/private-number";
@@ -93,13 +94,26 @@ function Money({ value, currency }: { value: number | null; currency: string }) 
   );
 }
 
+// Backend group categories -> `matrix` message keys (unknown names render as-is).
+const GROUP_KEYS: Record<string, "groupStocksEtf" | "groupBonds" | "groupCrypto" | "groupCash" | "groupOthers" | "groupPension" | "groupReceivables" | "groupDebts"> = {
+  "Stocks - ETF": "groupStocksEtf",
+  Bonds: "groupBonds",
+  Crypto: "groupCrypto",
+  "Cash - Liquidity": "groupCash",
+  Others: "groupOthers",
+  Pension: "groupPension",
+  Receivables: "groupReceivables",
+  Debts: "groupDebts",
+};
+
 /** Renders the wide net-worth matrix: assets (rows) × month boundaries (columns). */
 export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading: boolean }) {
+  const t = useTranslations("matrix");
   if (isLoading) return <Skeleton className="h-[28rem] w-full rounded-[var(--card-radius)]" />;
   if (!data || data.months.length === 0) {
     return (
       <Card className="p-8 text-center text-sm text-muted-foreground">
-        No snapshots yet. Record balances and prices to build your history.
+        {t("tableEmpty")}
       </Card>
     );
   }
@@ -130,12 +144,12 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
   const head = (valueLabel: string) => (
     <thead>
       <tr className="bg-card text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-        <th className={cn(ASSET, "z-30 border-b border-r border-border bg-card")}>Asset</th>
+        <th className={cn(ASSET, "z-30 border-b border-r border-border bg-card")}>{t("asset")}</th>
         <th className={cn(VALUE, "z-30 border-b border-r", CURRENT_BORDER, CURRENT, "text-accent-foreground")}>
           {valueLabel}
         </th>
-        <th className={cn(DELTA, "z-30 border-b border-r border-border bg-card")}>MoM %</th>
-        <th className={cn(YTD_COL, "z-30 border-b border-r border-border bg-card text-right")}>YTD %</th>
+        <th className={cn(DELTA, "z-30 border-b border-r border-border bg-card")}>{t("mom")}</th>
+        <th className={cn(YTD_COL, "z-30 border-b border-r border-border bg-card text-right")}>{t("ytd")}</th>
         {months.map((m, i) => (
           <th
             key={m}
@@ -180,15 +194,15 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
       {/* Asset matrix */}
       <Card className="animate-fu overflow-hidden p-0">
         <div className="border-b border-border px-6 py-5">
-          <div className="font-display text-[17px] font-semibold tracking-tight">Asset matrix</div>
+          <div className="font-display text-[17px] font-semibold tracking-tight">{t("assetMatrix")}</div>
           <div className="mt-0.5 text-sm text-muted-foreground">
-            Each asset&apos;s value at monthly boundary dates
+            {t("assetMatrixDescription")}
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
-            {head("Today")}
+            {head(t("today"))}
             <tbody>
               {groups.map((group) => {
                 const total = group.rows.reduce((acc, r) => acc + r.current, 0);
@@ -196,8 +210,8 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
                 return (
                   <Fragment key={group.category}>
                     {bandRow(
-                      group.category,
-                      `${group.rows.length} pos · ${formatMoney(signed, baseCurrency)}`,
+                      GROUP_KEYS[group.category] ? t(GROUP_KEYS[group.category]) : group.category,
+                      `${t("positions", { count: group.rows.length })} · ${formatMoney(signed, baseCurrency)}`,
                     )}
                     {group.rows.map((row) => (
                       <tr key={row.id} className="border-t border-border hover:bg-muted/30">
@@ -227,7 +241,7 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
               {/* Net worth total row (ink). */}
               <tr className="font-semibold text-sidebar-accent-foreground">
                 <td className={cn(ASSET, "border-t-2 border-sidebar bg-sidebar")}>
-                  Net Worth ({baseCurrency})
+                  {t("netWorthIn", { currency: baseCurrency })}
                 </td>
                 <td className={cn(VALUE, "border-t-2 border-sidebar bg-sidebar-accent font-mono text-primary")}>
                   <PrivateNumber text={formatMoney(summary.netWorthCurrent, baseCurrency)} />
@@ -269,7 +283,7 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
               {/* P/L % m/m row (heatmap). */}
               <tr className="border-t border-border text-xs italic">
                 <td className={cn(ASSET, "border-r border-border bg-card not-italic font-medium")}>
-                  P/L % m/m
+                  {t("plMom")}
                 </td>
                 <td className={cn(VALUE, "border-r border-border bg-card")} />
                 <td className={cn(DELTA, "border-r border-border bg-card")} />
@@ -305,25 +319,25 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
         <Card className="animate-fu overflow-hidden p-0">
           <div className="border-b border-border px-6 py-4">
             <div className="font-display text-base font-semibold tracking-tight">
-              Exchange rates & net worth in other currencies
+              {t("fxTitle")}
             </div>
             <div className="mt-0.5 text-sm text-muted-foreground">
-              Monthly closing rates and converted net worth
+              {t("fxDescription")}
             </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
-              {head("Today")}
+              {head(t("today"))}
               <tbody>
                 {fx.length > 0 && (
                   <>
-                    {bandRow("Exchange rates")}
+                    {bandRow(t("exchangeRates"))}
                     {fx.map((row) => seriesRow(row))}
                   </>
                 )}
                 {netWorthOther.length > 0 && (
                   <>
-                    {bandRow("Net worth in other currencies")}
+                    {bandRow(t("netWorthOther"))}
                     {netWorthOther.map((row) => seriesRow(row, true))}
                   </>
                 )}

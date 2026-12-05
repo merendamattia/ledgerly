@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import {
   EChartsBarChart,
   type ChartConfig,
@@ -10,12 +12,6 @@ import {
   usePrivateNumberFormatter,
 } from "@/components/private-number";
 import { useIsMobile } from "@/hooks/use-mobile";
-
-const chartConfig = {
-  income: { label: "Income", colors: { light: ["var(--positive)"] } },
-  expense: { label: "Expense", colors: { light: ["var(--negative)"] } },
-  investment: { label: "Investments", colors: { light: ["var(--accent-gold)"] } },
-} satisfies ChartConfig;
 
 /** Renders monthly income vs. a stacked expense+investment bar (red under orange). */
 export function CashFlowChart({
@@ -29,6 +25,17 @@ export function CashFlowChart({
   className?: string;
   isLoading?: boolean;
 }) {
+  const t = useTranslations("charts");
+  const te = useTranslations("enums");
+  const chartConfig = useMemo(
+    () =>
+      ({
+        income: { label: te("income"), colors: { light: ["var(--positive)"] } },
+        expense: { label: te("expense"), colors: { light: ["var(--negative)"] } },
+        investment: { label: t("investments"), colors: { light: ["var(--accent-gold)"] } },
+      }) satisfies ChartConfig,
+    [t, te],
+  );
   const { privateText } = usePrivateNumberFormatter();
   const isMobile = useIsMobile();
   const visible = isMobile ? data.slice(-6) : data;

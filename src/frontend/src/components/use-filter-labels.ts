@@ -33,6 +33,7 @@ export function useFilterLabels(): { labels: Partial<FilterLabels>; operatorLabe
         actionsLabel: t("actionsLabel"),
         chipMenu: (field) => t("chipMenu", { field }),
         valueCount: (count) => t("valueCount", { count }),
+        itemCount: (count) => t("itemCount", { count }),
         resultsAnnouncement: (count) => t("results", { count }),
         countAnnouncement: (count) => t("applied", { count }),
       },

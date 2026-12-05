@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   EChartsPieChart,
   type ChartConfig,
@@ -19,19 +20,19 @@ const PALETTE = [
   "var(--chart-6)",
 ];
 
-// Default labels for the asset-class view (Overview). Per-position callers pass
-// their own `labels` map (holdingId → name).
-const LABELS: Record<string, string> = {
-  CASH: "Cash",
-  CREDIT: "Credits",
-  OTHER_ASSET: "Other assets",
-  PENSION: "Pension",
-  EQUITY: "Equity",
-  ETF: "ETF",
-  CRYPTO: "Crypto",
-  BOND: "Bonds",
-  COMMODITY: "Commodities",
-};
+// Default label keys for the asset-class view (Overview). Per-position callers
+// pass their own `labels` map (holdingId → name).
+const LABEL_KEYS = {
+  CASH: "cash",
+  CREDIT: "credits",
+  OTHER_ASSET: "otherAssets",
+  PENSION: "pension",
+  EQUITY: "equity",
+  ETF: "etf",
+  CRYPTO: "crypto",
+  BOND: "bonds",
+  COMMODITY: "commodities",
+} as const;
 
 /** Renders a donut chart and legend for asset allocation totals. */
 export function AllocationChart({
@@ -39,7 +40,7 @@ export function AllocationChart({
   currency,
   labels,
   isLoading = false,
-  emptyText = "No assets yet.",
+  emptyText,
   colors = PALETTE,
   layout = "vertical",
 }: {
@@ -51,6 +52,7 @@ export function AllocationChart({
   colors?: readonly string[];
   layout?: "vertical" | "responsive";
 }) {
+  const t = useTranslations("charts.allocation");
   const { privateText } = usePrivateNumberFormatter();
   const isMobile = useIsMobile();
   const data = Object.entries(allocation)
@@ -58,7 +60,7 @@ export function AllocationChart({
     .sort(([, a], [, b]) => b - a)
     .map(([key, value], i) => ({
       key,
-      name: labels?.[key] ?? LABELS[key] ?? key,
+      name: labels?.[key] ?? (key in LABEL_KEYS ? t(LABEL_KEYS[key as keyof typeof LABEL_KEYS]) : key),
       value,
       fill: colors[i % colors.length],
     }));
@@ -72,7 +74,7 @@ export function AllocationChart({
   if (data.length === 0 && !isLoading) {
     return (
       <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">
-        {emptyText}
+        {emptyText ?? t("noAssets")}
       </div>
     );
   }
@@ -106,7 +108,7 @@ export function AllocationChart({
           />
         </EChartsPieChart>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xs text-muted-foreground">Total</span>
+          <span className="text-xs text-muted-foreground">{t("total")}</span>
           <MoneyAmount
             value={total}
             currency={currency}
