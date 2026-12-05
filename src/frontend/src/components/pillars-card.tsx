@@ -187,7 +187,7 @@ export function PillarsCard({
                   <button
                     type="button"
                     onClick={() => setConfiguring(position)}
-                    className="rounded-sm text-xs font-semibold text-positive outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="relative rounded-sm text-xs font-semibold text-positive outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     {t("seeDetails")}
                   </button>

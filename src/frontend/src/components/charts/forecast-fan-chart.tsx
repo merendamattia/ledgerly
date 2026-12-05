@@ -3,19 +3,12 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import { useTheme } from "next-themes";
 import { LineChart } from "echarts/charts";
-import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
+import { GridComponent, TooltipComponent } from "echarts/components";
 import type { ComposeOption } from "echarts/core";
 import type { LineSeriesOption } from "echarts/charts";
-import type {
-  GridComponentOption,
-  LegendComponentOption,
-  TooltipComponentOption,
-} from "echarts/components";
+import type { GridComponentOption, TooltipComponentOption } from "echarts/components";
 import * as echarts from "echarts/core";
-import {
-  buildForecastLineSeries,
-  forecastLegendLabels,
-} from "./forecast-fan-chart-config";
+import { buildForecastLineSeries } from "./forecast-fan-chart-config";
 import {
   buildChartCss,
   chartTheme,
@@ -36,10 +29,10 @@ import {
 import type { ForecastChartRow } from "@/lib/analysis-view";
 import { compactMoney, formatMoney, monthLabel } from "@/lib/format";
 
-echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent]);
+echarts.use([LineChart, GridComponent, TooltipComponent]);
 
 type ForecastOption = ComposeOption<
-  LineSeriesOption | GridComponentOption | LegendComponentOption | TooltipComponentOption
+  LineSeriesOption | GridComponentOption | TooltipComponentOption
 >;
 
 const numberOrGap = (value: number) => (Number.isFinite(value) ? value : "-");
@@ -122,22 +115,8 @@ export function ForecastFanChart({
     const gap = "-" as const;
     const option: ForecastOption = {
       animationDuration: 240,
-      grid: { left: 8, right: 12, top: 42, bottom: 30, containLabel: true },
-      legend: {
-        top: 0,
-        left: 8,
-        data: forecastLegendLabels(
-          actualLabel,
-          medianLabel,
-          meanLabel,
-          historicalOverlayLabel,
-        ),
-        selectedMode: false,
-        itemWidth: 18,
-        itemHeight: 3,
-        itemGap: 14,
-        textStyle: { color: resolved.tokens.mutedForeground, fontSize: 11 },
-      },
+      // The key lives in the card header (ChartHeader legend), not on the canvas.
+      grid: { left: 8, right: 12, top: 24, bottom: 30, containLabel: true },
       xAxis: {
         type: "category",
         boundaryGap: false,
@@ -148,6 +127,9 @@ export function ForecastFanChart({
           color: resolved.tokens.mutedForeground,
           formatter: (value: string) => monthLabel(value),
           hideOverlap: true,
+          // Keep the first and last month inside the plot instead of clipping them.
+          alignMinLabel: "left",
+          alignMaxLabel: "right",
           margin: 12,
         },
       },

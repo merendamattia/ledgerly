@@ -41,6 +41,7 @@ import {
 } from "@/hooks/use-investment-import";
 import { formatMoney } from "@/lib/format";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
+import { DatePicker } from "@/components/date-picker";
 
 type Side = "BUY" | "SELL";
 // A preview row: the parsed CSV row plus the (defaulted, editable) side.
@@ -120,11 +121,10 @@ const PreviewRowEditor = memo(function PreviewRowEditor({
         </Select>
       </Cell>
       <Cell label={ti("date")}>
-        <Input
-          type="date"
+        <DatePicker
           className="w-full"
           value={row.date}
-          onChange={(e) => onChange(index, { date: e.target.value })}
+          onChange={(date) => onChange(index, { date })}
         />
       </Cell>
       <Cell label={ti("qty")}>

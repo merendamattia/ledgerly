@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import {
   axisBounds,
   compactMoney,
@@ -8,7 +8,11 @@ import {
   formatNumber,
   titleCase,
   setFormatLocale,
+  toDate,
 } from "./format";
+
+// A failed assertion must not leave the next test in Italian.
+afterEach(() => setFormatLocale("en"));
 
 test("formatMoney trims cents for large amounts and keeps small cents", () => {
   expect(formatMoney(1234.56, "EUR")).toBe("€1,235");
@@ -64,4 +68,18 @@ test("titleCase capitalizes each word of a stored category name", () => {
   expect(titleCase("affitti attivi")).toBe("Affitti Attivi");
   expect(titleCase("ETF")).toBe("ETF");
   expect(titleCase("èlite")).toBe("Èlite");
+});
+
+test("a YYYY-MM-DD string is that calendar day in any time zone", () => {
+  const originalTz = process.env.TZ;
+  try {
+    for (const zone of ["America/Los_Angeles", "UTC", "Pacific/Auckland"]) {
+      process.env.TZ = zone;
+      const day = toDate("2026-06-14");
+      expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([2026, 5, 14]);
+    }
+  } finally {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  }
 });

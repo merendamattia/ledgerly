@@ -30,6 +30,7 @@ import { useAccounts, useCreateAccount, type Account } from "@/hooks/use-account
 import { useIsMobile } from "@/hooks/use-mobile";
 import { todayISO, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DatePicker } from "@/components/date-picker";
 
 type Kind = "INCOME" | "EXPENSE" | "INVESTMENT";
 
@@ -443,11 +444,10 @@ export function AddTransactionDialog({
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
-                    <Input
+                    <DatePicker
                       id="date"
-                      type="date"
                       value={date}
-                      onChange={(e) => setDate(e.target.value)}
+                      onChange={setDate}
                       required
                     />
                   </Field>
@@ -739,11 +739,10 @@ export function InvestmentMovementForm({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
-          <Input
+          <DatePicker
             id="date"
-            type="date"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={setDate}
             required
           />
         </Field>

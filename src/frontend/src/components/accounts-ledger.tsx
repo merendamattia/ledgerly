@@ -44,6 +44,7 @@ import {
 } from "@/hooks/use-debts";
 import { shortDate, todayISO } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
+import { DatePicker } from "@/components/date-picker";
 
 type Section = Account["category"] | "DEBT";
 
@@ -424,7 +425,7 @@ function DebtDialog({
               </Field>
               <Field>
                 <FieldLabel htmlFor="debt-date">{t("amountDate")}</FieldLabel>
-                <Input id="debt-date" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} required />
+                <DatePicker id="debt-date" value={date} max={todayISO()} onChange={setDate} required />
               </Field>
             </div>
             <FieldDescription className="-mt-3">{t("amountDateHelp")}</FieldDescription>

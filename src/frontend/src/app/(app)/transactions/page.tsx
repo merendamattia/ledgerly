@@ -24,7 +24,8 @@ import { DayGroupedList } from "@/components/day-grouped-list";
 import { UpcomingMovement } from "@/components/cashflow/upcoming-movement";
 import { RecurringList } from "@/components/recurring-list";
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
+import { DatePicker } from "@/components/date-picker";
 import { useSettings } from "@/hooks/use-settings";
 import {
   useExpenses,
@@ -270,7 +271,12 @@ export default function TransactionsPage() {
     );
   }, [investments.data, query, filter]);
 
-  const hasMore = !completeResults && filter !== "INVESTMENT" && !!data && data.length === limit;
+  // While the longer page loads the rows are the previous page's: keep the button (disabled).
+  const hasMore =
+    !completeResults &&
+    filter !== "INVESTMENT" &&
+    !!data &&
+    (paginatedTransactions.isPlaceholderData || data.length === limit);
   // Keep the open detail dialogs bound to LIVE query data (looked up by id) rather
   // than the snapshot captured on click, so an inline edit (date, amount, …)
   // reflects immediately without closing and reopening the popup. Falls back to
@@ -309,41 +315,33 @@ export default function TransactionsPage() {
         />
         {period === CUSTOM_TRANSACTION_PERIOD ? (
           <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-            <InputGroup className="min-w-0 flex-1 sm:w-44 sm:flex-none">
-              <InputGroupAddon>
-                <InputGroupText>{tf("from")}</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                type="date"
-                value={customFrom}
-                max={today}
-                aria-label={tr("fromDate")}
-                onChange={(event) => {
-                  const nextFrom = event.target.value > today ? today : event.target.value;
-                  setCustomFrom(nextFrom);
-                  if (customTo && nextFrom && nextFrom > customTo) setCustomTo(nextFrom);
-                  setLimit(pageSize);
-                }}
-              />
-            </InputGroup>
-            <InputGroup className="min-w-0 flex-1 sm:w-44 sm:flex-none">
-              <InputGroupAddon>
-                <InputGroupText>{tf("to")}</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                type="date"
-                value={customTo}
-                min={customFrom || undefined}
-                max={today}
-                aria-label={tr("toDate")}
-                onChange={(event) => {
-                  const nextTo = event.target.value > today ? today : event.target.value;
-                  setCustomTo(nextTo);
-                  if (customFrom && nextTo && nextTo < customFrom) setCustomFrom(nextTo);
-                  setLimit(pageSize);
-                }}
-              />
-            </InputGroup>
+            <DatePicker
+              className="flex-1 sm:w-44 sm:flex-none"
+              prefix={tf("from")}
+              value={customFrom}
+              max={today}
+              aria-label={tr("fromDate")}
+              onChange={(value) => {
+                const nextFrom = value > today ? today : value;
+                setCustomFrom(nextFrom);
+                if (customTo && nextFrom > customTo) setCustomTo(nextFrom);
+                setLimit(pageSize);
+              }}
+            />
+            <DatePicker
+              className="flex-1 sm:w-44 sm:flex-none"
+              prefix={tf("to")}
+              value={customTo}
+              min={customFrom || undefined}
+              max={today}
+              aria-label={tr("toDate")}
+              onChange={(value) => {
+                const nextTo = value > today ? today : value;
+                setCustomTo(nextTo);
+                if (customFrom && nextTo < customFrom) setCustomFrom(nextTo);
+                setLimit(pageSize);
+              }}
+            />
           </div>
         ) : null}
       </div>
@@ -488,7 +486,15 @@ export default function TransactionsPage() {
 
             {hasMore ? (
               <div className="flex justify-center">
-                <Button onClick={() => setLimit((l) => l + pageSize)}>{tr("loadMore")}</Button>
+                <Button
+                  disabled={paginatedTransactions.isPlaceholderData}
+                  onClick={() => setLimit((l) => l + pageSize)}
+                >
+                  {paginatedTransactions.isPlaceholderData ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : null}
+                  {tr("loadMore")}
+                </Button>
               </div>
             ) : null}
           </div>

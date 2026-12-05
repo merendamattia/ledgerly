@@ -32,7 +32,8 @@ import { cn } from "@/lib/utils";
 type RecentTx = DashboardData["recentTransactions"][number];
 type KpiDelta = {
   label?: string;
-  prefix?: string;
+  /** Formatted change percent, masked in privacy mode like the amount. */
+  pct?: string;
   amountText?: string;
   suffix?: string;
   tone: "positive" | "negative" | "muted";
@@ -120,7 +121,7 @@ function KpiDeltaLine({ delta }: { delta: KpiDelta }) {
     >
       {delta.label ?? (
         <>
-          {delta.prefix}
+          {delta.pct ? <><PrivateNumber text={delta.pct} /> · </> : null}
           {delta.amountText ? <PrivateNumber text={delta.amountText} /> : null}
           {delta.suffix}
         </>
@@ -201,7 +202,7 @@ export default function OverviewPage() {
 
     return {
       investments: {
-        prefix: investmentsPct == null ? "" : `${formatPercent(investmentsPct)} · `,
+        pct: investmentsPct == null ? undefined : formatPercent(investmentsPct),
         amountText: signedMoney(investmentsDelta, currency),
         suffix: tr("thisMonth"),
         tone: investmentsDelta >= 0 ? "positive" : "negative",
@@ -373,15 +374,15 @@ export default function OverviewPage() {
       {/* Monthly cash flow + savings rate: dark ink card (they're related) */}
       <Card
         className={cn(
-          "col-span-6 gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground shadow-card ring-0 animate-fu lg:col-span-3",
+          "col-span-6 gap-0 p-4 shadow-card ring-0 animate-fu lg:col-span-3",
         )}
       >
-        <span className="text-xs font-medium text-sidebar-foreground">{tr("monthlyCashFlow")}</span>
+        <span className="text-xs font-medium text-muted-foreground">{tr("monthlyCashFlow")}</span>
         <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-primary">
           {monthlySavings >= 0 ? "+" : ""}
           <MoneyAmount value={monthlySavings} currency={currency} />
         </p>
-        <span className="mt-1 text-xs text-sidebar-foreground">{tr("savingsRate", { rate: savingsRate })}</span>
+        <span className="mt-1 text-xs text-muted-foreground">{tr.rich("savingsRate", { rate: savingsRate, n: () => <PrivateNumber text={`${savingsRate}%`} /> })}</span>
       </Card>
 
       {/* Income vs expenses — the row height is driven by the category card on

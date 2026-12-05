@@ -38,7 +38,7 @@ export function ChartHeader({
           {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
         </div>
         {legend?.length ? (
-          <dl className="grid grid-cols-[auto_auto] items-baseline gap-x-4 gap-y-1 text-sm">
+          <dl className="grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-1 text-sm">
             {legend.map((item) => (
               <div key={item.label} className="contents">
                 <dt className="flex items-center gap-2 text-muted-foreground">

@@ -165,20 +165,11 @@ export function RebalanceCard({
             {tr("subtitle")}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {rows.some((r) => r.action) ? (
-            <Button type="button" size="sm" onClick={() => setPlanOpen(true)}>
-              {tr("rebalanceNow")}
-            </Button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setCreating({ tickerIds: [] })}
-            className="text-sm font-semibold text-positive"
-          >
-            {tr("newGroup")}
-          </button>
-        </div>
+        {rows.some((r) => r.action) ? (
+          <Button type="button" size="sm" onClick={() => setPlanOpen(true)}>
+            {tr("rebalanceNow")}
+          </Button>
+        ) : null}
       </div>
 
       {rows.length === 0 ? (
@@ -220,12 +211,12 @@ export function RebalanceCard({
                       </span>
                       <span className="min-w-0">
                         <span
-                          className="block max-w-[92px] truncate text-xs font-medium sm:max-w-[190px] sm:text-sm"
+                          className="block max-w-[76px] truncate @sm:max-w-[92px] text-xs font-medium sm:max-w-[190px] sm:text-sm"
                           title={r.name}
                         >
                           {truncate(r.name, 20)}
                         </span>
-                        <span className="block max-w-[92px] truncate font-mono text-xs text-muted-foreground tabular-nums sm:max-w-[190px]">
+                        <span className="block max-w-[76px] truncate @sm:max-w-[92px] font-mono text-xs text-muted-foreground tabular-nums sm:max-w-[190px]">
                           {r.detail}
                         </span>
                       </span>
@@ -302,11 +293,21 @@ export function RebalanceCard({
         </>
       )}
 
-      {totals.target > 0 && Math.round(totals.target * 10) !== 1000 ? (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {tr("targetsSum", { pct: formatFixed(totals.target, 1) })}
+      {/* Footer like the pillars card: the note on the left, the text action bottom right. */}
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          {totals.target > 0 && Math.round(totals.target * 10) !== 1000
+            ? tr("targetsSum", { pct: formatFixed(totals.target, 1) })
+            : null}
         </p>
-      ) : null}
+        <button
+          type="button"
+          onClick={() => setCreating({ tickerIds: [] })}
+          className="shrink-0 relative rounded-sm text-xs font-semibold text-positive outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {tr("newGroup")}
+        </button>
+      </div>
 
       {creating ? (
         <RebalanceGroupDialog

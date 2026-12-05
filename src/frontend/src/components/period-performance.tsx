@@ -23,14 +23,17 @@ export function PeriodPerformance({
   currency = "EUR",
   period,
   amountText,
+  periodLabel,
   className,
 }: {
   pct: number;
   amount: number;
   currency?: string;
-  period: string;
+  period?: string;
   /** Preformatted signed change, for figures that aren't money (e.g. unit values). */
   amountText?: string;
+  /** Written-out period, when it isn't one of the `periods.since` keys (e.g. "vs today"). */
+  periodLabel?: string;
   className?: string;
 }) {
   const t = useTranslations("periods.since");
@@ -41,9 +44,9 @@ export function PeriodPerformance({
       <span className={cn("inline-flex items-center gap-1.5 font-semibold", isNegative ? "text-negative-ink" : "text-positive")}>
         <Icon className="size-4 shrink-0" aria-hidden />
         <PrivateNumber text={amountText ?? signedMoney(amount, currency)} className="tabular-nums" />
-        <span className="font-medium tabular-nums">({formatPercent(pct)})</span>
+        <PrivateNumber text={`(${formatPercent(pct)})`} className="font-medium tabular-nums" />
       </span>
-      <span className="text-muted-foreground">{t(period as "1M")}</span>
+      <span className="text-muted-foreground">{periodLabel ?? t(period as "1M")}</span>
     </p>
   );
 }

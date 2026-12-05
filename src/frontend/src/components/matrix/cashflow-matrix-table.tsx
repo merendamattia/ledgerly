@@ -232,7 +232,7 @@ export function CashflowMatrixTable({
                       v == null ? "text-muted-foreground" : "text-foreground",
                     )}
                   >
-                    {v == null ? "—" : formatPercent(v)}
+                    {v == null ? "—" : <PrivateNumber text={formatPercent(v)} />}
                   </td>
                 );
               })}

@@ -55,6 +55,7 @@ import {
 } from "@/lib/format";
 import { parseUnitPrices } from "@/lib/pension-prices";
 import { cn } from "@/lib/utils";
+import { DatePicker } from "@/components/date-picker";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 /** Official statements are month-end: default a new valuation to last month's last day. */
@@ -217,7 +218,7 @@ function FundKpis({ fund }: { fund: PensionFund }) {
         ) : (
           <MoneyAmount value={s.gain} currency={cur} colored signed />
         )}
-        {s.gainPct != null ? <KpiNote className={cn("font-semibold", gainTone)}>{formatPercent(s.gainPct)}</KpiNote> : null}
+        {s.gainPct != null ? <KpiNote className={cn("font-semibold", gainTone)}><PrivateNumber text={formatPercent(s.gainPct)} /></KpiNote> : null}
       </Kpi>
       <Kpi label={t("pending")}>
         <MoneyAmount value={s.pending} currency={cur} />
@@ -614,7 +615,7 @@ function ValuationDialog({
     >
       <Field>
         <FieldLabel htmlFor="valuation-date">{t("valuationDate")}</FieldLabel>
-        <Input id="valuation-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <DatePicker id="valuation-date" value={date} onChange={setDate} required />
         <FieldDescription>{t("valuationDateHelp")}</FieldDescription>
       </Field>
       <Field>
@@ -708,7 +709,7 @@ function ContributionDialog({
     >
       <Field>
         <FieldLabel htmlFor="contribution-date">{t("contributionDate")}</FieldLabel>
-        <Input id="contribution-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <DatePicker id="contribution-date" value={date} onChange={setDate} required />
         <FieldDescription>{t("contributionDateHelp")}</FieldDescription>
       </Field>
       {amountField("contribution-tfr", t("tfr"), tfr, setTfr)}
@@ -736,7 +737,7 @@ function Pct({ value }: { value: number | null }) {
         value > 0 ? "text-positive" : value < 0 ? "text-negative-ink" : "text-muted-foreground",
       )}
     >
-      {formatPercent(value)}
+      <PrivateNumber text={formatPercent(value)} />
     </span>
   );
 }
@@ -919,7 +920,7 @@ function UnitPriceDialog({
     >
       <Field>
         <FieldLabel htmlFor="unit-date">{t("unitDate")}</FieldLabel>
-        <Input id="unit-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <DatePicker id="unit-date" value={date} onChange={setDate} required />
         <FieldDescription>{t("valuationDateHelp")}</FieldDescription>
       </Field>
       <Field>

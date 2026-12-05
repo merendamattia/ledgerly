@@ -155,15 +155,22 @@ export function formatPercent(value: number): string {
   return `${sign}${formatFixed(value, 2)}%`;
 }
 
+/** "2026-06-14" is a calendar day: read it as local midnight, not UTC (which shifts it west of UTC). */
+export function toDate(value: string | Date): Date {
+  if (value instanceof Date) return value;
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value);
+}
+
 /** Human-readable calendar date, e.g. "14 Jun 2026". */
 export function formatDate(value: string | Date): string {
-  const date = typeof value === "string" ? new Date(value) : value;
+  const date = toDate(value);
   return cachedDateFormatter("date", { day: "2-digit", month: "short", year: "numeric" }).format(date);
 }
 
 /** Human-readable date and time for logs and cron run metadata. */
 export function formatDateTime(value: string | Date): string {
-  const date = typeof value === "string" ? new Date(value) : value;
+  const date = toDate(value);
   return cachedDateFormatter("date-time", {
     day: "2-digit",
     month: "short",
@@ -186,14 +193,14 @@ export function formatDuration(start: string | Date, end?: string | Date | null)
   return `${(ms / 1000).toFixed(1)} s`;
 }
 
-/** Today's date as an ISO yyyy-mm-dd string (for date inputs). */
+/** Today's local date as yyyy-mm-dd (UTC would give yesterday just after midnight in Italy). */
 export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localISO(new Date());
 }
 
 /** Numeric date, e.g. "14/06/2026" — compact, used in transaction/list rows. */
 export function numericDate(value: string | Date): string {
-  const d = typeof value === "string" ? new Date(value) : value;
+  const d = toDate(value);
   return cachedDateFormatter("numeric", {
     day: "2-digit",
     month: "2-digit",
@@ -203,7 +210,7 @@ export function numericDate(value: string | Date): string {
 
 /** Long, uppercase day label, e.g. "FRIDAY 19 JUNE 2026" — used as list day headers. */
 export function longDate(value: string | Date): string {
-  const d = typeof value === "string" ? new Date(value) : value;
+  const d = toDate(value);
   return cachedDateFormatter("long", {
     weekday: "long",
     day: "numeric",
@@ -225,7 +232,7 @@ export function groupByDay<T>(
   const byKey = new Map<string, { key: string; label: string; items: T[] }>();
   for (const item of items) {
     const raw = getDate(item);
-    const d = typeof raw === "string" ? new Date(raw) : raw;
+    const d = toDate(raw);
     const key = localISO(d);
     let group = byKey.get(key);
     if (!group) {
@@ -240,7 +247,7 @@ export function groupByDay<T>(
 
 /** Compact day label with year, e.g. "15 Jun '26" — used on chart axes/rows. */
 export function shortDate(value: string | Date): string {
-  const d = typeof value === "string" ? new Date(value) : value;
+  const d = toDate(value);
   const day = String(d.getDate()).padStart(2, "0");
   const month = cachedDateFormatter("short-month", { month: "short" }).format(d);
   const yy = String(d.getFullYear()).slice(-2);
@@ -254,7 +261,7 @@ export function shortMonth(index: number): string {
 
 /** Compact month label with year, e.g. "Jun '26" — used on month-bucketed charts. */
 export function monthLabel(value: string | Date): string {
-  const d = typeof value === "string" ? new Date(value) : value;
+  const d = toDate(value);
   const month = cachedDateFormatter("short-month", { month: "short" }).format(d);
   const yy = String(d.getFullYear()).slice(-2);
   return `${month} '${yy}`;
@@ -262,7 +269,7 @@ export function monthLabel(value: string | Date): string {
 
 /** Long month label, e.g. "June 2026" — used by period pickers. */
 export function formatMonthYear(value: string | Date): string {
-  const d = typeof value === "string" ? new Date(value) : value;
+  const d = toDate(value);
   return cachedDateFormatter("month-year", { month: "long", year: "numeric" }).format(d);
 }
 

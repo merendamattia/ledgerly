@@ -106,7 +106,7 @@ export function PositionTransactionsDialog({
                     holding.gain < 0 ? "text-negative-ink" : "text-positive",
                   )}
                 >
-                  <MoneyAmount value={holding.gain} currency={baseCurrency} signed /> ({formatPercent(holding.gainPct)})
+                  <MoneyAmount value={holding.gain} currency={baseCurrency} signed /> (<PrivateNumber text={formatPercent(holding.gainPct)} />)
                 </span>
                 <span className="text-muted-foreground">{t("plOnInvested")}</span>
               </p>

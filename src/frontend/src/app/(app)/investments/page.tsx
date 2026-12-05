@@ -359,7 +359,7 @@ function PositionRow({
               h.gainPct >= 0 ? "text-positive" : "text-negative-ink",
             )}
           >
-            {formatPercent(h.gainPct)}
+            <PrivateNumber text={formatPercent(h.gainPct)} />
           </span>
         </span>
         <span className="pl-3">
@@ -395,7 +395,7 @@ function PositionRow({
                 h.gainPct >= 0 ? "text-positive" : "text-negative-ink",
               )}
             >
-              {formatPercent(h.gainPct)}
+              <PrivateNumber text={formatPercent(h.gainPct)} />
             </span>
           </div>
         </div>

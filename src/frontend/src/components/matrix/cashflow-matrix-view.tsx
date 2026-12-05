@@ -74,9 +74,9 @@ export function CashflowMatrixView() {
     <div className="flex flex-col gap-3 md:gap-4">
       {/* Summary ribbon */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
-        <Card className="col-span-2 gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground lg:col-span-1">
+        <Card className="col-span-2 gap-0 p-4 lg:col-span-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium tracking-wide text-sidebar-foreground">
+            <span className="text-xs font-medium tracking-wide text-muted-foreground">
               {t("thisMonth")}
             </span>
             <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -91,7 +91,7 @@ export function CashflowMatrixView() {
           >
             {lastBalance == null ? "—" : <PrivateNumber text={formatMoney(lastBalance, base)} />}
           </div>
-          <div className="mt-1.5 text-xs text-sidebar-foreground">
+          <div className="mt-1.5 text-xs text-muted-foreground">
             {t("balanceHint")}
           </div>
         </Card>
@@ -106,7 +106,7 @@ export function CashflowMatrixView() {
               savings12 != null && savings12 < 0 ? "text-negative-ink" : "text-positive",
             )}
           >
-            {savings12 == null ? "—" : formatPercent(savings12)}
+            {savings12 == null ? "—" : <PrivateNumber text={formatPercent(savings12)} />}
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-mono font-semibold text-foreground">

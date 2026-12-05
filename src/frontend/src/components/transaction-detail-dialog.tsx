@@ -35,6 +35,7 @@ import {
   type Transaction,
 } from "@/hooks/use-expenses";
 import { formatDate } from "@/lib/format";
+import { DatePicker } from "@/components/date-picker";
 
 /**
  * Renders a controlled detail dialog for viewing, editing, or deleting a transaction.
@@ -187,11 +188,10 @@ function DetailContent({
             <div className="grid grid-cols-2 gap-3">
               <Field>
                 <FieldLabel htmlFor="detail-date">{t("date")}</FieldLabel>
-                <Input
+                <DatePicker
                   id="detail-date"
-                  type="date"
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={setDate}
                   required
                 />
               </Field>

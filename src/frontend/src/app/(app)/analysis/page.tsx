@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChartNoAxesCombined, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
+import { ChartHeader, type ChartKeyItem } from "@/components/chart-header";
 import { ForecastFanChart } from "@/components/charts/forecast-fan-chart";
+import { PeriodPerformance } from "@/components/period-performance";
 import { PrivateNumber } from "@/components/private-number";
 import { usePrivacyMode } from "@/components/privacy-mode";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -28,6 +30,7 @@ import {
 } from "@/components/ui/empty";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -44,12 +47,17 @@ import {
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatPercent } from "@/lib/format";
 
 type Forecast = NonNullable<AnalysisData["forecast"]>;
-type ExplanationRow = {
-  label: string;
-  value: React.ReactNode;
-  numeric?: boolean;
-  wide?: boolean;
-};
+type Stat = { label: string; value: React.ReactNode };
+/** Literal classes per series color, so Tailwind sees them: a solid chip and a line border. */
+type Tone = { solid: string; line: string };
+
+const TONES = {
+  netWorth: { solid: "bg-chart-3", line: "border-chart-3" },
+  income: { solid: "bg-positive", line: "border-positive" },
+  expenses: { solid: "bg-negative", line: "border-negative" },
+  investments: { solid: "bg-chart-4", line: "border-chart-4" },
+} satisfies Record<string, Tone>;
+const LINE_SWATCH = "h-0 w-4 rounded-none border-t-2 bg-transparent";
 
 function ForecastLoading() {
   return (
@@ -64,68 +72,44 @@ function ForecastLoading() {
   );
 }
 
-function ExplanationGrid({ rows }: { rows: ExplanationRow[] }) {
-  return (
-    <dl className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
-      {rows.map((row) => (
-        <div
-          key={row.label}
-          className={row.wide ? "min-w-0 sm:col-span-2" : "min-w-0"}
-        >
-          <dt className="text-xs text-muted-foreground">{row.label}</dt>
-          <dd
-            className={
-              row.numeric === false
-                ? "mt-1 max-w-[72ch] text-sm leading-relaxed"
-                : "mt-1 font-mono text-sm font-semibold tabular-nums"
-            }
-          >
-            {row.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
+/**
+ * One forecast card, in the chart-card pattern: the median at the horizon as the figure, the
+ * key on the right of the header, the fan chart, one row of supporting figures, and the method
+ * as a muted footnote.
+ */
 function ForecastSection({
   title,
-  description,
+  figure,
+  performance,
+  note,
+  legend,
   rows,
   currency,
   labels,
-  explanationRows,
   historicalOverlayLabel,
   color,
+  stats,
+  footnote,
   className,
-  note,
 }: {
   title: string;
-  description: string;
+  figure: React.ReactNode;
+  performance?: React.ReactNode;
+  note: string;
+  legend: ChartKeyItem[];
   rows: ForecastChartRow[];
   currency: string;
-  labels: {
-    today: string;
-    actual: string;
-    median: string;
-    mean: string;
-    range: string;
-    interpretation: string;
-    aria: string;
-  };
-  explanationRows: ExplanationRow[];
+  labels: { today: string; actual: string; median: string; mean: string; range: string; aria: string };
   historicalOverlayLabel?: string;
   color?: string;
+  stats: Stat[];
+  footnote: string;
   className?: string;
-  note?: string;
 }) {
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription className="max-w-[72ch]">{description}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <Card className={cn("gap-0 p-4", className)}>
+      <ChartHeader title={title} figure={figure} performance={performance} note={note} legend={legend} />
+      <div className="mt-3">
         <ForecastFanChart
           rows={rows}
           currency={currency}
@@ -138,13 +122,21 @@ function ForecastSection({
           ariaLabel={labels.aria}
           color={color}
         />
-        <Separator />
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold">{labels.interpretation}</h3>
-          <ExplanationGrid rows={explanationRows} />
-          {note ? <p className="max-w-[72ch] text-xs leading-relaxed text-muted-foreground">{note}</p> : null}
-        </div>
-      </CardContent>
+      </div>
+      <dl
+        className={cn(
+          "mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-y border-border py-2.5",
+          stats.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4",
+        )}
+      >
+        {stats.map((stat) => (
+          <div key={stat.label} className="min-w-0">
+            <dt className="truncate text-xs text-muted-foreground" title={stat.label}>{stat.label}</dt>
+            <dd className="font-mono text-sm font-semibold tabular-nums">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 max-w-[72ch] text-xs leading-relaxed text-muted-foreground">{footnote}</p>
     </Card>
   );
 }
@@ -406,15 +398,40 @@ export default function AnalysisPage() {
   const currency = payload.baseCurrency;
   const end = (key: keyof typeof payload.series) => sliceForecastSeries(payload.series[key], years).at(-1)!;
   const money = (value: number) => <PrivateNumber text={formatMoney(value, currency)} />;
-  const commonLabels = (section: string) => ({
+  const range = (point: { p10: number; p90: number }) => (
+    <>{money(point.p10)} – {money(point.p90)}</>
+  );
+  const labels = (section: string) => ({
     today: t("today"),
     actual: t("actual"),
     median: t("median"),
     mean: t("mean"),
     range: t("range"),
-    interpretation: t("interpretation"),
     aria: t("chartAria", { section }),
   });
+  /** Swatches: the actual line solid, the median dashed, the mean dotted — as drawn. */
+  const legend = (
+    tone: Tone,
+    point: { p50: number; mean: number },
+    actual: { label: string; value: number },
+    overlay?: { label: string; value: number },
+  ): ChartKeyItem[] => [
+    { label: actual.label, value: money(actual.value), swatch: tone.solid },
+    ...(overlay ? [{ label: overlay.label, value: money(overlay.value), swatch: "bg-chart-5" }] : []),
+    { label: t("median"), value: money(point.p50), swatch: cn(LINE_SWATCH, "border-dashed", tone.line) },
+    { label: t("mean"), value: money(point.mean), swatch: cn(LINE_SWATCH, "border-dotted", tone.line) },
+  ];
+  /** Change from today's value to the median at the horizon, as one sentence. */
+  const growth = (from: number, to: number) =>
+    from === 0 ? null : (
+      <PeriodPerformance
+        pct={((to - from) / Math.abs(from)) * 100}
+        amount={to - from}
+        currency={currency}
+        periodLabel={t("vsToday")}
+      />
+    );
+  const netWorthEnd = end("netWorth");
   const incomeEnd = end("income");
   const expenseEnd = end("expenses");
   const investmentEnd = end("investments");
@@ -425,18 +442,24 @@ export default function AnalysisPage() {
     contributions: payload.contributions.netWorth,
   });
   const returnSummary = payload.summary.investmentReturn;
+  const horizonNote = t("medianAtHorizon", { years });
+  // The chart line is cumulative: read the key value from the same row the line ends on.
+  const contributionsToDate = rows!.investments.find((row) => row.today)?.historicalOverlay ?? undefined;
 
   return (
     <div className="flex flex-col gap-3 animate-fu md:gap-4">
-      <section className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
+      <Card className="gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-2">
           <p className="max-w-[72ch] text-sm text-muted-foreground">{t("description")}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span>{t("lastUpdated", { date: formatDateTime(forecast.generatedAt) })}</span>
-            <span>{t("dataThrough", { date: formatDate(forecast.dataCutoff) })}</span>
-            <span>{t("lookback", { months: forecast.effectiveLookbackMonths })}</span>
-            <span>{t("simulations", { count: formatNumber(forecast.simulationCount, 0) })}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <Badge variant="secondary">{qualityLabel(forecast, t)}</Badge>
+            <span>{t("lastUpdated", { date: formatDateTime(forecast.generatedAt) })}</span>
+            <span aria-hidden>·</span>
+            <span>{t("dataThrough", { date: formatDate(forecast.dataCutoff) })}</span>
+            <span aria-hidden>·</span>
+            <span>{t("lookback", { months: forecast.effectiveLookbackMonths })}</span>
+            <span aria-hidden>·</span>
+            <span>{t("simulations", { count: formatNumber(forecast.simulationCount, 0) })}</span>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -463,7 +486,7 @@ export default function AnalysisPage() {
           </Select>
           {refreshButton}
         </div>
-      </section>
+      </Card>
 
       {query.isError ? (
         <Alert variant="destructive">
@@ -479,86 +502,78 @@ export default function AnalysisPage() {
         <ForecastSection
           className="lg:col-span-2"
           title={t("netWorthTitle")}
-          description={t("netWorthDescription")}
+          figure={money(netWorthEnd.p50)}
+          performance={growth(payload.current.total, netWorthEnd.p50)}
+          note={horizonNote}
+          legend={legend(TONES.netWorth, netWorthEnd, { label: t("actual"), value: payload.current.total })}
           rows={rows!.netWorth}
           currency={currency}
-          labels={commonLabels(t("netWorthTitle"))}
-          explanationRows={[
+          labels={labels(t("netWorthTitle"))}
+          stats={[
             { label: t("startingValue"), value: money(netWorthExplanation.startingValue) },
-            {
-              label: t("medianAtHorizon", { years }),
-              value: money(netWorthExplanation.median),
-            },
-            {
-              label: t("savingsContribution"),
-              value: money(netWorthExplanation.savingsContribution),
-            },
-            {
-              label: t("marketReturnContribution"),
-              value: money(netWorthExplanation.marketReturnContribution),
-            },
-            {
-              label: t("forecastUncertainty"),
-              value: <>{money(netWorthExplanation.p10)} – {money(netWorthExplanation.p90)}</>,
-            },
-            {
-              label: t("forecastAssumptions"),
-              value: (
-                <>
-                  {t("marketReturnAssumption")}{" "}
-                  {payload.assumptions.investmentFallback
-                    ? t("investmentFallbackAssumption")
-                    : null}{" "}
-                  {t("flatAssumption")}
-                </>
-              ),
-              numeric: false,
-              wide: true,
-            },
+            { label: t("likelyRange"), value: range(netWorthExplanation) },
+            { label: t("savingsContribution"), value: money(netWorthExplanation.savingsContribution) },
+            { label: t("marketReturnContribution"), value: money(netWorthExplanation.marketReturnContribution) },
           ]}
-          note={payload.assumptions.recurringMovementsIncluded ? t("recurringIncluded") : t("recurringNotIncluded")}
+          footnote={[
+            t("netWorthDescription"),
+            t("marketReturnAssumption"),
+            payload.assumptions.investmentFallback ? t("investmentFallbackAssumption") : "",
+            payload.assumptions.recurringMovementsIncluded ? t("recurringIncluded") : t("recurringNotIncluded"),
+          ].filter(Boolean).join(" ")}
         />
         <ForecastSection
           title={t("incomeTitle")}
-          description={t("incomeDescription")}
+          figure={money(incomeEnd.p50)}
+          note={t("monthlyMedianAtHorizon", { years })}
+          legend={legend(TONES.income, incomeEnd, { label: t("actual"), value: payload.historical.income.at(-1)?.value ?? 0 })}
           rows={rows!.income}
           currency={currency}
           color="var(--positive)"
-          labels={commonLabels(t("incomeTitle"))}
-          explanationRows={[
+          labels={labels(t("incomeTitle"))}
+          stats={[
             { label: t("averageMonthly"), value: money(payload.summary.averageMonthlyIncome) },
             { label: t("variability"), value: money(payload.summary.incomeVariability) },
-            { label: t("medianAtHorizon", { years }), value: money(incomeEnd.p50) },
-            { label: t("likelyRange"), value: <>{money(incomeEnd.p10)} – {money(incomeEnd.p90)}</> },
+            { label: t("likelyRange"), value: range(incomeEnd) },
           ]}
+          footnote={t("incomeDescription")}
         />
         <ForecastSection
           title={t("expensesTitle")}
-          description={t("expensesDescription")}
+          figure={money(expenseEnd.p50)}
+          note={t("monthlyMedianAtHorizon", { years })}
+          legend={legend(TONES.expenses, expenseEnd, { label: t("actual"), value: payload.historical.expenses.at(-1)?.value ?? 0 })}
           rows={rows!.expenses}
           currency={currency}
           color="var(--negative)"
-          labels={commonLabels(t("expensesTitle"))}
-          explanationRows={[
+          labels={labels(t("expensesTitle"))}
+          stats={[
             { label: t("averageMonthly"), value: money(payload.summary.averageMonthlyExpenses) },
             { label: t("variability"), value: money(payload.summary.expenseVariability) },
-            { label: t("medianAtHorizon", { years }), value: money(expenseEnd.p50) },
-            { label: t("likelyRange"), value: <>{money(expenseEnd.p10)} – {money(expenseEnd.p90)}</> },
+            { label: t("likelyRange"), value: range(expenseEnd) },
           ]}
+          footnote={t("expensesDescription")}
         />
         <ForecastSection
           className="lg:col-span-2"
           title={t("investmentsTitle")}
-          description={t("investmentsDescription")}
+          figure={money(investmentEnd.p50)}
+          performance={growth(payload.current.investments, investmentEnd.p50)}
+          note={horizonNote}
+          legend={legend(
+            TONES.investments,
+            investmentEnd,
+            { label: t("portfolioValue"), value: payload.current.investments },
+            contributionsToDate == null ? undefined : { label: t("cumulativeContributions"), value: contributionsToDate },
+          )}
           rows={rows!.investments}
           currency={currency}
           color="var(--chart-4)"
-          labels={{ ...commonLabels(t("investmentsTitle")), actual: t("portfolioValue") }}
+          labels={{ ...labels(t("investmentsTitle")), actual: t("portfolioValue") }}
           historicalOverlayLabel={t("cumulativeContributions")}
-          explanationRows={[
+          stats={[
             { label: t("startingValue"), value: money(payload.current.investments) },
-            { label: t("medianAtHorizon", { years }), value: money(investmentEnd.p50) },
-            { label: t("likelyRange"), value: <>{money(investmentEnd.p10)} – {money(investmentEnd.p90)}</> },
+            { label: t("likelyRange"), value: range(investmentEnd) },
             { label: t("averageContributions"), value: money(payload.summary.averageMonthlyContributions) },
             {
               label: t("portfolioReturn"),
@@ -567,16 +582,15 @@ export default function AnalysisPage() {
                 : <PrivateNumber text={formatPercent(returnSummary.cagr * 100)} />,
             },
           ]}
-          note={
-            [
-              returnSummary.cagr == null
-                ? t("returnUnavailable")
-                : t("portfolioReturnPeriod", { months: returnSummary.observationMonths }),
-              t("contributionSeparation"),
-              t("cumulativeContributionsDescription"),
-              t("contributionTimingAssumption"),
-            ].join(" ")
-          }
+          footnote={[
+            t("investmentsDescription"),
+            returnSummary.cagr == null
+              ? t("returnUnavailable")
+              : t("portfolioReturnPeriod", { months: returnSummary.observationMonths }),
+            t("contributionSeparation"),
+            t("cumulativeContributionsDescription"),
+            t("contributionTimingAssumption"),
+          ].join(" ")}
         />
       </div>
 

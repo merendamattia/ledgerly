@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { buildForecastLineSeries, forecastLegendLabels } from "./forecast-fan-chart-config.ts";
+import { buildForecastLineSeries } from "./forecast-fan-chart-config.ts";
 import type { ForecastChartRow } from "@/lib/analysis-view";
 
 const rows: ForecastChartRow[] = [
@@ -33,7 +33,7 @@ const rows: ForecastChartRow[] = [
   },
 ];
 
-test("forecast chart renders distinct visible median and mean lines with matching legend labels", () => {
+test("forecast chart renders distinct visible median and mean lines", () => {
   const series = buildForecastLineSeries({
     rows,
     actualLabel: "Actual",
@@ -45,11 +45,6 @@ test("forecast chart renders distinct visible median and mean lines with matchin
     todayLabel: "Today",
   });
 
-  expect(forecastLegendLabels("Actual", "P50 median", "Mean")).toEqual([
-    "Actual",
-    "P50 median",
-    "Mean",
-  ]);
   expect(series.find((item) => item.id === "forecast")?.name).toBe("P50 median");
   expect(series.find((item) => item.id === "mean")).toMatchObject({
     name: "Mean",
@@ -72,12 +67,6 @@ test("forecast chart includes the localized historical contribution overlay only
     todayLabel: "Today",
   });
 
-  expect(forecastLegendLabels("Portfolio value", "P50 median", "Mean", "Contributions")).toEqual([
-    "Portfolio value",
-    "Contributions",
-    "P50 median",
-    "Mean",
-  ]);
   expect(series.find((item) => item.id === "historical-overlay")).toMatchObject({
     name: "Contributions",
     data: [125, "-"],

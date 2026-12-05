@@ -34,6 +34,12 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - `row-actions.tsx` — the one action control on a list row: a ⋯ menu with Edit / Delete (confirmed).
   The caller owns the edit dialog (dialogs accept `open`/`onOpenChange`); clicking a row's name opens it too.
 - `currency-select.tsx` — every currency field (EUR / USD); never a free-text currency input.
+- `date-picker.tsx` — every date field (shadcn Calendar in a popover; "YYYY-MM-DD" in and out, `min`,
+  `max`, `required`, optional `prefix` such as "Da"). Never `<input type="date">`.
+- `private-number.tsx` — wrap every amount **and every return/change percent** in `PrivateNumber`
+  (or `privateText` for canvas/strings) so privacy mode masks it.
+- "Load more" lists keep their rows while the longer page loads: pass `keepWhileLimitGrows(filters)`
+  as `placeholderData` (`hooks/use-expenses.ts`), so the scroll position stays put.
 - `accounts-ledger.tsx` — Wealth → Accounts: one table of accounts and debts. Values change only via the
   edit dialog, whose date the backend records as that day's snapshot.
 - `charts/` — `net-worth-chart`, `allocation-chart`, `pension-chart`, `forecast-fan-chart`, `cashflow-sankey`
@@ -48,7 +54,7 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - **Fonts:** `font-sans` / `font-display` (Outfit) for words, `font-mono` (JetBrains Mono) for
   **every figure** — always pair with `tabular-nums`.
 - **Palette via tokens:** `bg-primary` (green) for CTAs/active nav, `text-positive`/`text-negative`
-  for income/expense, `bg-sidebar` for ink "spotlight" cards, `var(--chart-1..6)` categorical ramp.
+  for income/expense, `var(--chart-1..6)` categorical ramp. No ink (`bg-sidebar`) cards.
 - **Cards:** 16px `border shadow-card ring-0` on opaque `bg-card`; titles `font-display font-semibold`.
 - **Motion:** `.animate-fu` (fade-up entrance), `.animate-grow` (bar/progress fills).
 

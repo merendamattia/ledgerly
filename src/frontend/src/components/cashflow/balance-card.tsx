@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { PrivateNumber } from "@/components/private-number";
 import { MoneyAmount } from "@/components/money-amount";
 import { useTranslations } from "next-intl";
 
@@ -25,20 +26,20 @@ export function BalanceCard({
 }) {
   const t = useTranslations("cashflow");
   return (
-    <Card className="h-full gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground shadow-card ring-0">
-      <span className="text-xs font-medium tracking-wide text-sidebar-foreground">{subtitle}</span>
+    <Card className="h-full gap-0 p-4 shadow-card ring-0">
+      <span className="text-xs font-medium tracking-wide text-muted-foreground">{subtitle}</span>
       <div className="mt-1.5 flex items-baseline gap-3">
         <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-primary">
           <MoneyAmount value={net} currency={currency} />
         </span>
         <span className="font-mono text-xl font-semibold tabular-nums text-primary">
-          {savingsRate}%
+          <PrivateNumber text={`${savingsRate}%`} />
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-sidebar-border pt-3">
+      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-xs text-sidebar-foreground">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="size-2 rounded-[3px]" style={{ background: "var(--positive)" }} />
             {t("income")}
           </div>
@@ -47,7 +48,7 @@ export function BalanceCard({
           </div>
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-xs text-sidebar-foreground">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="size-2 rounded-[3px]" style={{ background: "var(--negative)" }} />
             {t("expenses")}
           </div>
@@ -56,7 +57,7 @@ export function BalanceCard({
           </div>
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-xs text-sidebar-foreground">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="size-2 rounded-[3px]" style={{ background: "var(--accent-gold)" }} />
             {t("investments")}
           </div>

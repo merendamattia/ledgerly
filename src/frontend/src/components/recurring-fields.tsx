@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { occurrenceDates, type RecurEndMode, type RecurInterval } from "@/lib/recurring";
 import { formatDate } from "@/lib/format";
+import { DatePicker } from "@/components/date-picker";
 
 export interface RecurringFieldsState {
   startDate: string;
@@ -128,11 +129,10 @@ export function RecurringFields(s: RecurringFieldsState) {
       {s.endMode === "ON_DATE" ? (
         <Field>
           <FieldLabel htmlFor="rec-end">{t("endDate")}</FieldLabel>
-          <Input
+          <DatePicker
             id="rec-end"
-            type="date"
             value={s.endDate}
-            onChange={(e) => s.setEndDate(e.target.value)}
+            onChange={s.setEndDate}
             required
           />
         </Field>

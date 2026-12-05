@@ -31,6 +31,7 @@ import {
 import { type RecurEndMode, type RecurInterval } from "@/lib/recurring";
 import { todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DatePicker } from "@/components/date-picker";
 
 type Direction = "INCOME" | "EXPENSE";
 
@@ -205,11 +206,10 @@ function RecurringForm({ rule, onDone }: { rule?: RecurringExpense; onDone: () =
 
         <Field>
           <FieldLabel htmlFor="rec-start">{t("startDate")}</FieldLabel>
-          <Input
+          <DatePicker
             id="rec-start"
-            type="date"
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            onChange={setStartDate}
             required
           />
         </Field>

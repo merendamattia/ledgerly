@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
 import { useParseImport, useCommitImport, type ImportRow } from "@/hooks/use-import";
+import { DatePicker } from "@/components/date-picker";
 
 // Shared column template: a labeled stack on phones, an aligned grid from sm up.
 const IMPORT_COLS =
@@ -98,11 +99,10 @@ const ImportRowEditor = memo(function ImportRowEditor({
         />
       </Cell>
       <Cell label={t("date")}>
-        <Input
-          type="date"
+        <DatePicker
           className="w-full"
           value={row.date}
-          onChange={(e) => onChange(index, { date: e.target.value })}
+          onChange={(date) => onChange(index, { date })}
         />
       </Cell>
       <Cell label={t("amount")}>

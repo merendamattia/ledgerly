@@ -30,6 +30,7 @@ import { usePillars, useUpsertPillar } from "@/hooks/use-rebalance";
 import { shortDate, todayISO } from "@/lib/format";
 import { CurrencySelect } from "@/components/currency-select";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
+import { DatePicker } from "@/components/date-picker";
 
 const NO_PILLAR = "none";
 
@@ -279,12 +280,11 @@ export function AddAccountDialog({
               </Field>
               <Field>
                 <FieldLabel htmlFor="balance-date">{t("balanceDate")}</FieldLabel>
-                <Input
+                <DatePicker
                   id="balance-date"
-                  type="date"
                   value={balanceDate}
                   max={todayISO()}
-                  onChange={(e) => setBalanceDate(e.target.value)}
+                  onChange={setBalanceDate}
                   required
                 />
               </Field>

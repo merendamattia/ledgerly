@@ -66,9 +66,9 @@ export function AssetMatrixView() {
     <div className="flex flex-col gap-3 md:gap-4">
       {/* Summary ribbon */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
-        <Card className="col-span-2 gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground lg:col-span-1">
+        <Card className="col-span-2 gap-0 p-4 lg:col-span-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium tracking-wide text-sidebar-foreground">
+            <span className="text-xs font-medium tracking-wide text-muted-foreground">
               {t("netWorth")}
             </span>
             <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -82,12 +82,12 @@ export function AssetMatrixView() {
             <span
               className={cn(
                 "font-mono font-semibold",
-                lastDelta == null ? "text-sidebar-foreground" : lastDelta < 0 ? "text-negative" : "text-primary",
+                lastDelta == null ? "text-muted-foreground" : lastDelta < 0 ? "text-negative" : "text-primary",
               )}
             >
-              {lastDelta == null ? "—" : formatPercent(lastDelta)}
+              {lastDelta == null ? "—" : <PrivateNumber text={formatPercent(lastDelta)} />}
             </span>
-            <span className="text-sidebar-foreground">{t("vsLastMonth")}</span>
+            <span className="text-muted-foreground">{t("vsLastMonth")}</span>
           </div>
         </Card>
 
@@ -99,7 +99,7 @@ export function AssetMatrixView() {
               yearChange && yearChange.pct < 0 ? "text-negative-ink" : "text-positive",
             )}
           >
-            {yearChange ? formatPercent(yearChange.pct) : "—"}
+            {yearChange ? <PrivateNumber text={formatPercent(yearChange.pct)} /> : "—"}
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-mono font-semibold text-foreground">

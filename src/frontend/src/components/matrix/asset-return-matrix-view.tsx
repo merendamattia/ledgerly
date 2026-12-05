@@ -86,7 +86,7 @@ function ReturnCell({ value }: { value: number | null }) {
   if (value == null) return <span className="text-muted-foreground">—</span>;
   return (
     <span className={cn("font-mono font-semibold", value < 0 ? "text-negative-ink" : "text-positive")}>
-      {formatPercent(value)}
+      <PrivateNumber text={formatPercent(value)} />
     </span>
   );
 }

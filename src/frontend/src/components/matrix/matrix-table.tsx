@@ -78,7 +78,7 @@ function Delta({ value, onDark = false }: { value: number | null; onDark?: boole
             : "text-positive",
       )}
     >
-      {formatPercent(value)}
+      <PrivateNumber text={formatPercent(value)} />
     </span>
   );
 }
@@ -310,7 +310,7 @@ export function MatrixTable({ data, isLoading, action }: { data?: AssetMatrix; i
                         v == null ? "text-muted-foreground" : "text-foreground",
                       )}
                     >
-                      {v == null ? "—" : formatPercent(v)}
+                      {v == null ? "—" : <PrivateNumber text={formatPercent(v)} />}
                     </td>
                   );
                 })}

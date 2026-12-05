@@ -182,6 +182,19 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* On touch screens every compact button keeps a 44px hit area without changing its look:
+     an invisible ::after grows it to 44px on each axis that is smaller (utilities still win). */
+  @media (pointer: coarse) {
+    /* `.group\/button` marks every Button, also when a trigger renders it (its data-slot changes). */
+    :where(.group\/button) {
+      position: relative;
+    }
+    :where(.group\/button)::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2)) min(0px, calc((100% - 44px) / 2));
+    }
+  }
 }
 
 ::selection {

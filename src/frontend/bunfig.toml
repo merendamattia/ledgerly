@@ -1,0 +1,3 @@
+[test]
+# Whole frontend suite west of UTC: calendar-day bugs (UTC parsing) show up as off-by-one.
+preload = ["./test-setup.ts"]

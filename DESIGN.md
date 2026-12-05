@@ -220,11 +220,16 @@ round. Borders are 1px hairlines.
 
 ### Cards / Containers
 - White, hairline border at 80%, `shadow-card`, 0.7rem radius, 20px padding (16px for `size="sm"`).
+- Every card is the same paper card in both themes: no ink (`bg-sidebar`) "spotlight" cards and no
+  borderless cards. Emphasis comes from the figure (mono, `text-3xl`) and color on the change.
+- A secondary action of a card ("New group", "Edit pillars") is a small green text link at the
+  bottom right, never a second button in the header.
 
 ### Inputs / Fields
 - Card fill (`input/30` in dark), `input` stroke that gets stronger on hover, 0.5rem radius, green
   focus ring. Currency is always a select
-  (`currency-select.tsx`: EUR / USD), dates are native date inputs, phone text inputs ≥ 16px.
+  (`currency-select.tsx`: EUR / USD), dates use `DatePicker` (`date-picker.tsx`: input-styled trigger, shadcn Calendar in a popover,
+  localized, `min`/`max`/`required` like a date input), phone text inputs ≥ 16px.
 - **The Select Label Rule.** A select trigger shows a human label, never the stored key: always
   pass `items` to the Base UI `<Select>` root.
 
@@ -245,7 +250,8 @@ round. Borders are 1px hairlines.
   `var(--negative)`. One compact menu (`chart-menu.tsx`) per chart card; no chip rows on charts.
 - Header (`chart-header.tsx`), read top to bottom: muted title with the chart menu (the period, "YTD"; it closes on pick) on
   the same row, the figure, then the change as one sentence ("↗ +25.828 € (+292,64%) da inizio anno")
-  with the period in words; no pill badges. The privacy eye lives in the app header. Areas use a soft gradient fill (no dot patterns), the main series is
+  with the period in words; no pill badges. The privacy eye lives in the app header; in privacy mode
+  every amount and every return or change percent is masked (`PrivateNumber`), allocation weights stay. Areas use a soft gradient fill (no dot patterns), the main series is
   primary green, grid lines are dashed hairlines, bars stay thin (3px radius).
 - Multi-series charts carry their key in the header, not inside the plot: `ChartHeader legend` puts a
   swatch, name and current value per series on the right, balancing the figure on the left.
@@ -253,6 +259,9 @@ round. Borders are 1px hairlines.
   `chartFonts(el)` and colors are re-resolved when the theme class changes.
 - Every ECharts canvas is `aria-hidden`; the wrapper renders the same rows the tooltip shows as an
   `sr-only` table (`evilcharts/ui/chart-data-table.tsx`), formatted with the tooltip formatter.
+- Forecast cards (Analysis) follow the same header: the median at the horizon is the figure, the key
+  lists actual, median (dashed swatch) and mean (dotted swatch), one row of supporting figures sits
+  under the chart and the method is a muted footnote.
 - Wide data tables that are not the point of the page (the database explorer) become one card per
   row (field → value) below `md` instead of scrolling sideways.
 
