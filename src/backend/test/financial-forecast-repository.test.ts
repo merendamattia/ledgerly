@@ -11,6 +11,7 @@ const users = [
   `analysis-recovery-${suffix}`,
   `forecast-recovery-race-${suffix}`,
   `analysis-recovery-race-${suffix}`,
+  `forecast-replacement-${suffix}`,
 ];
 
 const payload = {
@@ -68,8 +69,10 @@ test("only one generation can be active for the same user", async () => {
 });
 
 test("a failed replacement keeps the previous user-scoped snapshot readable", async () => {
-  expect(await financialForecastRepository.claimGeneration(users[0], "job-a-1")).toBe(true);
-  const first = await financialForecastRepository.completeGeneration(users[0], "job-a-1", {
+  const userId = users[6];
+  expect(await financialForecastRepository.requestGeneration(userId, "job-r-1")).toBe(true);
+  expect(await financialForecastRepository.claimGeneration(userId, "job-r-1")).toBe(true);
+  const first = await financialForecastRepository.completeGeneration(userId, "job-r-1", {
     dataCutoff: new Date("2026-09-12T00:00:00.000Z"),
     effectiveLookbackMonths: 1,
     observationMonths: 1,
@@ -78,14 +81,14 @@ test("a failed replacement keeps the previous user-scoped snapshot readable", as
     seed: 1,
     payload,
   });
-  expect((await financialForecastRepository.latestForUser(users[0])).snapshot?.id).toBe(first.id);
+  expect((await financialForecastRepository.latestForUser(userId)).snapshot?.id).toBe(first.id);
   expect((await financialForecastRepository.latestForUser(users[1])).snapshot).toBeNull();
 
-  expect(await financialForecastRepository.requestGeneration(users[0], "job-a-3")).toBe(true);
-  expect(await financialForecastRepository.claimGeneration(users[0], "job-a-3")).toBe(true);
-  await financialForecastRepository.failGeneration(users[0], "job-a-3", "simulation failed");
+  expect(await financialForecastRepository.requestGeneration(userId, "job-r-2")).toBe(true);
+  expect(await financialForecastRepository.claimGeneration(userId, "job-r-2")).toBe(true);
+  await financialForecastRepository.failGeneration(userId, "job-r-2", "simulation failed");
 
-  const result = await financialForecastRepository.latestForUser(users[0]);
+  const result = await financialForecastRepository.latestForUser(userId);
   expect(result.snapshot?.id).toBe(first.id);
   expect(result.state?.status).toBe("FAILED");
   expect(result.state?.lastError).toBe("simulation failed");

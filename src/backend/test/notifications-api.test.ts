@@ -12,8 +12,6 @@ let ownerId = "";
 let otherId = "";
 let ownerCookie = "";
 let otherCookie = "";
-let notificationId = "";
-let transactionId = "";
 
 async function signIn(email: string) {
   const response = await auth.handler(new Request("http://localhost:3001/api/auth/sign-in/email", {
@@ -46,17 +44,18 @@ beforeAll(async () => {
   await provisionUser(otherId);
   ownerCookie = await signIn(ownerEmail);
   otherCookie = await signIn(otherEmail);
+});
 
+/** An unread import notification for the owner, owned by the calling test. */
+async function newNotification() {
   const transaction = await prisma.transaction.create({
     data: { userId: ownerId, date: new Date("2026-09-01"), amount: 12.5, direction: "EXPENSE", note: "Caffè Roma" },
   });
-  transactionId = transaction.id;
-  notificationId = (
-    await prisma.notification.create({
-      data: { userId: ownerId, kind: "APPLE_WALLET_IMPORT_COMPLETED", transactionId },
-    })
-  ).id;
-});
+  const notification = await prisma.notification.create({
+    data: { userId: ownerId, kind: "APPLE_WALLET_IMPORT_COMPLETED", transactionId: transaction.id },
+  });
+  return { notificationId: notification.id, transactionId: transaction.id };
+}
 
 afterAll(async () => {
   if (ownerId || otherId) {
@@ -65,17 +64,19 @@ afterAll(async () => {
 });
 
 test("notification API returns an unread deep link only to its owner", async () => {
+  const { notificationId, transactionId } = await newNotification();
   const ownerResponse = await request("/api/notifications", ownerCookie);
   expect(ownerResponse.status).toBe(200);
+  // Other cases may have left read notifications; this one is the only unread.
   expect(await ownerResponse.json()).toEqual(expect.objectContaining({
     unreadCount: 1,
-    items: [expect.objectContaining({
+    items: expect.arrayContaining([expect.objectContaining({
       id: notificationId,
       transactionId,
       note: "Caffè Roma",
       url: `/transactions?transaction=${transactionId}&edit=1`,
       readAt: null,
-    })],
+    })]),
   }));
 
   const otherResponse = await request("/api/notifications", otherCookie);
@@ -84,6 +85,7 @@ test("notification API returns an unread deep link only to its owner", async () 
 });
 
 test("read state and push subscriptions stay scoped to the authenticated user", async () => {
+  const { notificationId } = await newNotification();
   expect((await request(`/api/notifications/${notificationId}/read`, otherCookie, { method: "PATCH" })).status).toBe(200);
   expect((await prisma.notification.findUniqueOrThrow({ where: { id: notificationId } })).readAt).toBeNull();
 
