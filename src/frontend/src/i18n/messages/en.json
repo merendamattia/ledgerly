@@ -854,6 +854,7 @@
     "importCount": "Import {count}"
   },
   "snapshots": {
+    "lastSnapshotOn": "Last snapshot on {date}",
     "title": "Accounts and debts",
     "count": "{count, plural, one {# item} other {# items}}",
     "net": "Net",

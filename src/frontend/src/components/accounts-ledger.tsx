@@ -42,7 +42,7 @@ import {
   useUpdateDebt,
   type Debt,
 } from "@/hooks/use-debts";
-import { shortDate, todayISO } from "@/lib/format";
+import { formatDate, shortDate, todayISO } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
 import { DatePicker } from "@/components/date-picker";
 
@@ -66,6 +66,8 @@ interface LedgerRow {
   /** Signed for net worth: debts are negative. */
   value: number;
   notes: SnapshotNoteHistoryItem[];
+  /** Day of the newest snapshot ("YYYY-MM-DD"), so the row says how fresh its value is. */
+  updated: string | null;
   account?: Account;
   debt?: Debt;
 }
@@ -85,6 +87,16 @@ function notesBy<T extends { date: string | Date; note?: string | null }>(items:
   }
   for (const list of byOwner.values()) list.sort((a, b) => b.date.localeCompare(a.date));
   return byOwner;
+}
+
+/** Newest snapshot day per owner. */
+function latestBy<T extends { date: string | Date }>(items: T[] | undefined, owner: (item: T) => string) {
+  const latest = new Map<string, string>();
+  for (const item of items ?? []) {
+    const day = (item.date instanceof Date ? item.date.toISOString() : item.date).slice(0, 10);
+    if (day > (latest.get(owner(item)) ?? "")) latest.set(owner(item), day);
+  }
+  return latest;
 }
 
 /**
@@ -111,6 +123,8 @@ export function AccountsLedger({ currency }: { currency: string }) {
   const rows = useMemo<LedgerRow[]>(() => {
     const accountNotes = notesBy(cashSnapshots.data, (s) => s.cashAccountId);
     const debtNotes = notesBy(debtSnapshots.data, (s) => s.debtId);
+    const accountUpdated = latestBy(cashSnapshots.data, (s) => s.cashAccountId);
+    const debtUpdated = latestBy(debtSnapshots.data, (s) => s.debtId);
     return [
       ...(accounts.data ?? [])
         .filter((a) => a.type !== "BROKER")
@@ -118,14 +132,16 @@ export function AccountsLedger({ currency }: { currency: string }) {
           const notes = accountNotes.get(a.id) ?? [];
           return {
             key: `a:${a.id}`, section: a.category, name: a.name, type: a.type,
-            note: a.note || notes[0]?.note || null, currency: a.currency, value: a.balance, notes, account: a,
+            note: a.note || notes[0]?.note || null, currency: a.currency, value: a.balance, notes,
+            updated: accountUpdated.get(a.id) ?? null, account: a,
           };
         }),
       ...(debts.data ?? []).map((d) => {
         const notes = debtNotes.get(d.id) ?? [];
         return {
           key: `d:${d.id}`, section: "DEBT" as const, name: d.name, type: d.type,
-          note: d.note || notes[0]?.note || null, currency: d.currency, value: -d.amount, notes, debt: d,
+          note: d.note || notes[0]?.note || null, currency: d.currency, value: -d.amount, notes,
+          updated: debtUpdated.get(d.id) ?? null, debt: d,
         };
       }),
     ].sort((a, b) => order(a.section) - order(b.section) || compareText(a.name, b.name));
@@ -278,8 +294,18 @@ export function AccountsLedger({ currency }: { currency: string }) {
                           >
                             {row.name}
                           </button>
-                          {row.note ? (
-                            <span className="truncate text-xs text-muted-foreground" title={row.note}>
+                          {row.updated || row.note ? (
+                            <span className="truncate text-xs text-muted-foreground" title={row.note ?? undefined}>
+                              {row.updated ? (
+                                <time
+                                  dateTime={row.updated}
+                                  title={t("lastSnapshotOn", { date: formatDate(row.updated) })}
+                                  className="font-mono tabular-nums"
+                                >
+                                  {shortDate(row.updated)}
+                                </time>
+                              ) : null}
+                              {row.updated && row.note ? " · " : null}
                               {row.note}
                             </span>
                           ) : null}

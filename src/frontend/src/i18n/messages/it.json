@@ -853,6 +853,7 @@
     "importCount": "Importa {count}"
   },
   "snapshots": {
+    "lastSnapshotOn": "Ultimo snapshot il {date}",
     "title": "Conti e debiti",
     "count": "{count, plural, one {# voce} other {# voci}}",
     "net": "Netto",
