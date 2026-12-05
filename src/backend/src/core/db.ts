@@ -43,7 +43,7 @@ const extended = base.$extends({
   query: {
     async $allOperations({ model, operation, args, query }) {
       const result = await query(args);
-      // The MCP audit log is append-only and never served from the cache (/api/mcp is uncached):
+      // The MCP audit log (append, prune past retention) is never served from the cache:
       // logging every MCP read must not flush every cached page.
       if (model === "McpAuditLog") return result;
       if (!READ_OPERATIONS.has(operation) && !isGetOrCreate(operation, args)) void bumpCacheGeneration();

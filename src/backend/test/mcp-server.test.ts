@@ -251,6 +251,19 @@ test("every MCP message is audited with client, network and outcome; logs are ow
   expect(kept.items[0]).toMatchObject({ tokenId: null, tokenName: "test" });
 });
 
+test("audit rows past the retention window are pruned on the user's next call, other users' are kept", async () => {
+  const [owner, other] = [await newUser(), await newUser()];
+  const [mine, theirs] = [await newToken(owner.cookie, ["activity:read"]), await newToken(other.cookie, ["activity:read"])];
+  await mcp(mine.token, "tools/list");
+  await mcp(theirs.token, "tools/list");
+  const old = new Date(Date.now() - 91 * 86_400_000);
+  await prisma.mcpAuditLog.updateMany({ where: { userId: { in: [owner.id, other.id] } }, data: { createdAt: old } });
+  await mcp(mine.token, "tools/list");
+  const rows = await prisma.mcpAuditLog.findMany({ where: { userId: { in: [owner.id, other.id] } } });
+  expect(rows.filter((row) => row.userId === owner.id).map((row) => row.createdAt > old)).toEqual([true]);
+  expect(rows.filter((row) => row.userId === other.id).length).toBe(1);
+});
+
 test("hardening: GET is 405, foreign Origin 403, 401 points at OAuth metadata, unknown tools are JSON-RPC errors", async () => {
   const owner = await newUser();
   const { token } = await newToken(owner.cookie, ["activity:read"]);

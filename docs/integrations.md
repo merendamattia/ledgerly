@@ -132,6 +132,7 @@ Every MCP message is recorded (**MCP logs** in the sidebar): time, method, tool,
 outcome (ok / error / denied), HTTP status, duration, response size, token or app, auth method,
 client name and version, IP address, `X-Forwarded-For`, user agent, origin and protocol version.
 Refused requests of a known token or app are logged too; unknown credentials go to the server log.
+Rows are kept for 90 days: older ones are pruned the next time the same user calls the endpoint.
 
 Limits: bodies over 1 MiB and batches over 50 messages get `413`; a browser `Origin` other than
 the Ledgerly frontend gets `403`; `GET /api/mcp` (no server-initiated stream) gets `405`.

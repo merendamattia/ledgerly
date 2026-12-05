@@ -3,8 +3,16 @@ import { prisma } from "../core/db.ts";
 
 export type McpAuditEntry = Omit<Prisma.McpAuditLogUncheckedCreateInput, "id" | "createdAt">;
 
+/** Audit rows older than this are dropped when the same user next calls the MCP endpoint. */
+export const MCP_AUDIT_RETENTION_DAYS = 90;
+
 export const mcpAuditLogRepository = {
-  record(entries: McpAuditEntry[]) {
+  // ponytail: prune on write (indexed userId+createdAt range), no cron job; a user who stops
+  // calling keeps their last 90 days until the account is deleted (rows cascade).
+  async record(entries: McpAuditEntry[]) {
+    const cutoff = new Date(Date.now() - MCP_AUDIT_RETENTION_DAYS * 86_400_000);
+    const userIds = [...new Set(entries.map((entry) => entry.userId))];
+    await prisma.mcpAuditLog.deleteMany({ where: { userId: { in: userIds }, createdAt: { lt: cutoff } } });
     return prisma.mcpAuditLog.createMany({ data: entries });
   },
 
