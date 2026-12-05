@@ -1,5 +1,6 @@
 import type { Prisma, TickerType } from "@prisma/client";
 import { prisma } from "../core/db.ts";
+import { sortByText } from "../utils/sort.ts";
 
 // Data access for tickers. The only place that issues ticker DB queries.
 export const tickerRepository = {
@@ -15,8 +16,8 @@ export const tickerRepository = {
     return prisma.ticker.findFirst({ where: { userId, symbol } });
   },
 
-  list(userId: string) {
-    return prisma.ticker.findMany({ where: { userId }, orderBy: { symbol: "asc" } });
+  async list(userId: string) {
+    return sortByText(await prisma.ticker.findMany({ where: { userId } }), (t) => t.symbol);
   },
 
   /** All tracked tickers, used by the nightly cron to refresh prices. */

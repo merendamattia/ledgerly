@@ -1,14 +1,15 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../core/db.ts";
+import { sortByText } from "../utils/sort.ts";
 
 // Data access for investment holdings.
 export const holdingRepository = {
-  list(userId: string) {
-    return prisma.holding.findMany({
+  async list(userId: string) {
+    const rows = await prisma.holding.findMany({
       where: { userId },
       include: { ticker: true, cashAccount: true },
-      orderBy: { createdAt: "desc" },
     });
+    return sortByText(rows, (h) => h.ticker.name);
   },
 
   findById(userId: string, id: string) {

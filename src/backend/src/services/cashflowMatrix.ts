@@ -1,6 +1,7 @@
 import { settingsRepository } from "../repositories/settings.ts";
 import { transactionRepository } from "../repositories/transaction.ts";
 import { isInvestmentCategoryName } from "../utils/category.ts";
+import { compareText } from "../utils/sort.ts";
 
 export interface CashflowRow {
   id: string; // categoryId | "__uncategorized__"
@@ -11,9 +12,9 @@ export interface CashflowRow {
 export interface CashflowMatrix {
   baseCurrency: string;
   months: string[]; // yyyy-mm-01, ascending — one column per month
-  expense: CashflowRow[]; // ordered by total spend, descending
-  income: CashflowRow[]; // ordered by total income, descending
-  investment: CashflowRow[]; // ordered by invested amount, descending
+  expense: CashflowRow[]; // alphabetical by category name
+  income: CashflowRow[]; // alphabetical by category name
+  investment: CashflowRow[]; // alphabetical by category name
 }
 
 /** yyyy-mm-01 key for the month a date falls in (UTC, matches @db.Date storage). */
@@ -49,10 +50,9 @@ export async function computeCashflowMatrix(userId: string): Promise<CashflowMat
     months.push(monthKey(m));
   }
 
-  const sum = (values: number[]) => values.reduce((acc, v) => acc + v, 0);
-
   const build = (direction: "INCOME" | "EXPENSE" | "INVESTMENT"): CashflowRow[] => {
     const byCategory = new Map<string, CashflowRow>();
+    const names = new Map<string, string>(); // sort key: category name without emoji
     for (const t of txs) {
       const investmentExpense =
         t.direction === "EXPENSE" && isInvestmentCategoryName(t.category?.name);
@@ -65,6 +65,7 @@ export async function computeCashflowMatrix(userId: string): Promise<CashflowMat
       let row = byCategory.get(id);
       if (!row) {
         const name = t.category?.name ?? "Uncategorized";
+        names.set(id, name);
         const label = t.category?.emoji ? `${t.category.emoji} ${name}` : name;
         row = { id, label, values: Array(months.length).fill(0) };
         byCategory.set(id, row);
@@ -74,7 +75,7 @@ export async function computeCashflowMatrix(userId: string): Promise<CashflowMat
     // Drop categories that are zero in every month (no real activity → noise).
     return [...byCategory.values()]
       .filter((row) => row.values.some((v) => v !== 0))
-      .sort((a, b) => sum(b.values) - sum(a.values));
+      .sort((a, b) => compareText(names.get(a.id)!, names.get(b.id)!));
   };
 
   return {

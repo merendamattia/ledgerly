@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { logger as honoLogger } from "hono/logger";
@@ -42,6 +43,8 @@ app.use("*", async (c, next) => {
   await next();
 });
 app.use("*", honoLogger());
+// gzip JSON responses (matrices/history payloads are large and highly repetitive).
+app.use("*", compress());
 app.use(
   "*",
   cors({

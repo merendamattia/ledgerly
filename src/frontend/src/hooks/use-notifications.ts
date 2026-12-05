@@ -15,7 +15,7 @@ export function useNotifications(enabled = true) {
     queryKey: queryKeys.notifications,
     queryFn: async () => unwrap<Notifications>(await api.notifications.$get()),
     enabled,
-    refetchInterval: 15_000,
+    refetchInterval: 60_000,
   });
 }
 

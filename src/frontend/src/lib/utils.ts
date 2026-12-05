@@ -7,3 +7,10 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true })
+
+/** Alphabetical, case/accent-insensitive, number-aware label comparison. */
+export function compareText(a: string, b: string) {
+  return collator.compare(a, b)
+}

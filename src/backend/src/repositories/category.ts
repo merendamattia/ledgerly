@@ -1,13 +1,15 @@
 import type { CategoryKind, Prisma } from "@prisma/client";
 import { prisma } from "../core/db.ts";
+import { sortByText } from "../utils/sort.ts";
 
 // Data access for expense/income categories.
 export const categoryRepository = {
-  list(userId: string, kind?: CategoryKind) {
-    return prisma.category.findMany({
+  async list(userId: string, kind?: CategoryKind) {
+    const rows = await prisma.category.findMany({
       where: { userId, ...(kind ? { kind } : {}) },
-      orderBy: [{ kind: "asc" }, { name: "asc" }],
     });
+    // Names alphabetical, then a stable sort by kind keeps them grouped.
+    return sortByText(rows, (c) => c.name).sort((a, b) => a.kind.localeCompare(b.kind));
   },
 
   findById(userId: string, id: string) {

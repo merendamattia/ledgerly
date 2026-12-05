@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { EmojiPickerField } from "@/components/emoji-picker-field";
 import { CategoryIcon, emojiFor } from "@/components/category-badge";
-import { cn } from "@/lib/utils";
+import { cn, compareText } from "@/lib/utils";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
 import { useSession } from "@/lib/auth-client";
 import { AccountSecurityCard } from "@/components/account-security-card";
@@ -290,7 +290,7 @@ function CategoriesCard() {
     );
   }
 
-  const byName = (a: Category, b: Category) => a.name.localeCompare(b.name);
+  const byName = (a: Category, b: Category) => compareText(a.name, b.name);
   const expense = (categories.data ?? []).filter((c) => c.kind === "EXPENSE").sort(byName);
   const income = (categories.data ?? []).filter((c) => c.kind === "INCOME").sort(byName);
 

@@ -19,7 +19,7 @@ import { usePillars, useUpsertPillar, type Pillar } from "@/hooks/use-rebalance"
 import { useAccounts, type Account } from "@/hooks/use-accounts";
 import type { DashboardData } from "@/hooks/use-dashboard";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
-import { cn } from "@/lib/utils";
+import { cn, compareText } from "@/lib/utils";
 
 type Holding = DashboardData["netWorth"]["holdings"][number];
 
@@ -56,7 +56,7 @@ function memberValues(
       }
     }
   }
-  return out.sort((a, b) => b.value - a.value);
+  return out.sort((a, b) => compareText(a.name, b.name));
 }
 
 /**

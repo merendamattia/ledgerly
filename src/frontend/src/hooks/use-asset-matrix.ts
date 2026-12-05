@@ -12,6 +12,8 @@ export type AssetMatrix = InferResponseType<
 export function useAssetMatrix() {
   return useQuery({
     queryKey: queryKeys.assetMatrix,
+    // Heavy server computation; every ledger mutation invalidates ["dashboard"].
+    staleTime: 5 * 60_000,
     queryFn: async () => unwrap<AssetMatrix>(await api.dashboard["asset-matrix"].$get()),
   });
 }

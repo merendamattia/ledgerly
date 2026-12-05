@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PrivateNumber } from "@/components/private-number";
-import { cn } from "@/lib/utils";
+import { cn, compareText } from "@/lib/utils";
 import { formatDate, formatMoney, formatPercent } from "@/lib/format";
 import { useAssetReturnMatrix, type AssetReturnMatrix } from "@/hooks/use-asset-return-matrix";
 
@@ -56,7 +56,7 @@ function assetOptions(data: AssetReturnMatrix): AssetOption[] {
       });
     }
   }
-  return [...byId.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
+  return [...byId.values()].sort((a, b) => compareText(a.symbol, b.symbol));
 }
 
 function previousValue(values: (number | null)[], index: number, start: number | null) {

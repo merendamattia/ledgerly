@@ -1,13 +1,14 @@
 import type { CashCategory, Prisma } from "@prisma/client";
 import { prisma } from "../core/db.ts";
+import { sortByText } from "../utils/sort.ts";
 
 // Data access for cash accounts.
 export const cashAccountRepository = {
-  list(userId: string, category?: CashCategory) {
-    return prisma.cashAccount.findMany({
+  async list(userId: string, category?: CashCategory) {
+    const rows = await prisma.cashAccount.findMany({
       where: { userId, ...(category ? { category } : {}) },
-      orderBy: { createdAt: "asc" },
     });
+    return sortByText(rows, (a) => a.name);
   },
 
   findById(userId: string, id: string) {

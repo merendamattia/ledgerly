@@ -1,10 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../core/db.ts";
+import { sortByText } from "../utils/sort.ts";
 
 // Data access for liabilities (debts).
 export const debtRepository = {
-  list(userId: string) {
-    return prisma.debt.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
+  async list(userId: string) {
+    return sortByText(await prisma.debt.findMany({ where: { userId } }), (d) => d.name);
   },
 
   findById(userId: string, id: string) {

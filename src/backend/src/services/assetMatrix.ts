@@ -8,6 +8,7 @@ import { tickerRepository } from "../repositories/ticker.ts";
 import { priceRepository } from "../repositories/price.ts";
 import { fxRepository } from "../repositories/fx.ts";
 import { getFxRate } from "./market/fx.ts";
+import { sortByText } from "../utils/sort.ts";
 import { latestPrice, latestPrices, type Quote } from "./market/quotes.ts";
 
 export interface MatrixRow {
@@ -265,10 +266,14 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
   ];
 
   // Drop all-zero rows (no data anywhere → noise) and any group left empty.
+  // Rows are alphabetical inside each group (groups keep the spreadsheet order).
   const groups = allGroups
     .map((g) => ({
       ...g,
-      rows: g.rows.filter((r) => r.current !== 0 || r.values.some((v) => v !== 0)),
+      rows: sortByText(
+        g.rows.filter((r) => r.current !== 0 || r.values.some((v) => v !== 0)),
+        (r) => r.label,
+      ),
     }))
     .filter((g) => g.rows.length > 0);
 
@@ -325,32 +330,41 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
   const btcUsd = btcSeries ? sampleOnOrBefore(btcSeries, boundaries) : null;
   const ethUsd = ethSeries ? sampleOnOrBefore(ethSeries, boundaries) : null;
 
+  // Independent cache/DB reads: fetch them concurrently instead of one by one.
+  const [usdEurNow, usdGbpNow, btcQuote, ethQuote, baseUsdSeries, baseGbpSeries, currentUsd, currentGbp] =
+    await Promise.all([
+      getFxRate("USD", "EUR"),
+      getFxRate("USD", "GBP"),
+      btc && btcUsd ? currentQuote(btc.id) : Promise.resolve(null),
+      eth && ethUsd ? currentQuote(eth.id) : Promise.resolve(null),
+      fiatSeries(baseCurrency, "USD"),
+      fiatSeries(baseCurrency, "GBP"),
+      getFxRate(baseCurrency, "USD"),
+      getFxRate(baseCurrency, "GBP"),
+    ]);
+
   const fxRows: MatrixSeriesRow[] = [
-    { label: "USDEUR", current: await getFxRate("USD", "EUR"), values: usdEur, digits: 4 },
-    { label: "USDGBP", current: await getFxRate("USD", "GBP"), values: usdGbp, digits: 4 },
+    { label: "USDEUR", current: usdEurNow, values: usdEur, digits: 4 },
+    { label: "USDGBP", current: usdGbpNow, values: usdGbp, digits: 4 },
   ];
   if (btc && btcUsd) {
-    const q = await currentQuote(btc.id);
-    fxRows.push({ label: "BTCUSD", current: q?.close ?? null, values: btcUsd, digits: 0 });
+    fxRows.push({ label: "BTCUSD", current: btcQuote?.close ?? null, values: btcUsd, digits: 0 });
   }
   if (eth && ethUsd) {
-    const q = await currentQuote(eth.id);
-    fxRows.push({ label: "ETHUSD", current: q?.close ?? null, values: ethUsd, digits: 0 });
+    fxRows.push({ label: "ETHUSD", current: ethQuote?.close ?? null, values: ethUsd, digits: 0 });
   }
 
   // ── Net worth in other currencies (historical FX/prices) ───────────────────
-  const baseToUsd = sampleOnOrBefore(await fiatSeries(baseCurrency, "USD"), boundaries);
-  const baseToGbp = sampleOnOrBefore(await fiatSeries(baseCurrency, "GBP"), boundaries);
+  const baseToUsd = sampleOnOrBefore(baseUsdSeries, boundaries);
+  const baseToGbp = sampleOnOrBefore(baseGbpSeries, boundaries);
   const nwUsd = netWorth.map((nw, i) => (baseToUsd[i] == null ? null : nw * baseToUsd[i]!));
   const nwGbp = netWorth.map((nw, i) => (baseToGbp[i] == null ? null : nw * baseToGbp[i]!));
-  const currentUsd = await getFxRate(baseCurrency, "USD");
-  const currentGbp = await getFxRate(baseCurrency, "GBP");
   const netWorthOther: MatrixSeriesRow[] = [
     { label: "NW (USD)", current: netWorthCurrent * currentUsd, values: nwUsd, digits: 2 },
     { label: "NW (GBP)", current: netWorthCurrent * currentGbp, values: nwGbp, digits: 2 },
   ];
   if (btc && btcUsd) {
-    const q = await currentQuote(btc.id);
+    const q = btcQuote;
     netWorthOther.push({
       label: "NW (BTC)",
       current: q?.close ? (netWorthCurrent * currentUsd) / q.close : null,
@@ -359,7 +373,7 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
     });
   }
   if (eth && ethUsd) {
-    const q = await currentQuote(eth.id);
+    const q = ethQuote;
     netWorthOther.push({
       label: "NW (ETH)",
       current: q?.close ? (netWorthCurrent * currentUsd) / q.close : null,

@@ -1,6 +1,7 @@
 import { holdingRepository } from "../repositories/holding.ts";
 import { investmentTransactionRepository } from "../repositories/investmentTransaction.ts";
 import { priceRepository } from "../repositories/price.ts";
+import { compareText } from "../utils/sort.ts";
 
 export interface AssetReturnMatrixRow {
   id: string;
@@ -108,7 +109,7 @@ export async function computeAssetReturnMatrix(userId: string): Promise<AssetRet
   const todayMs = today.getTime();
   const currentYear = today.getUTCFullYear();
   const sortedHoldings = [...holdings].sort((a, b) =>
-    a.ticker.type.localeCompare(b.ticker.type) || a.ticker.symbol.localeCompare(b.ticker.symbol),
+    compareText(a.ticker.name, b.ticker.name) || compareText(a.ticker.symbol, b.ticker.symbol),
   );
 
   const years: AssetReturnMatrixYear[] = [];
