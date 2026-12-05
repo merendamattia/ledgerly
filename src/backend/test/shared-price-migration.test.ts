@@ -11,7 +11,7 @@ const secondUserId = `migration-second-${suffix}`;
 const legacyTickerId = `migration-bond-legacy-${suffix}`;
 const secondTickerId = `migration-bond-second-${suffix}`;
 const bondSymbol = `MIGRATION.BOND.${suffix}`;
-const databaseName = `ledgerly_migration_${suffix}`;
+const databaseName = `migration_${suffix}_ledgerly_e2e`;
 
 const sourceDatabaseUrl = process.env.DATABASE_URL;
 if (!sourceDatabaseUrl) throw new Error("DATABASE_URL is required for migration tests");

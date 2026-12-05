@@ -24,7 +24,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: ledgerly
+          POSTGRES_DB: ledgerly_e2e
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres"
@@ -37,7 +37,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ledgerly
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ledgerly_e2e
       REDIS_URL: redis://localhost:6379
       BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-32
       BETTER_AUTH_URL: http://localhost:3001
