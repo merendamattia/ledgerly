@@ -1,7 +1,8 @@
 # Backend (Hono) — guide for Claude
 
 > **ALWAYS, before any task: review ALL available skills and use the relevant ones**
-> (`hono`, `bun`, `better-auth`, ...). There may be a skill that solves the problem better.
+> (`backend-hono`, `hono`, `bun`, `postgres-prisma`, `better-auth-best-practices`, ...). There may be a
+> skill that solves the problem better.
 
 The backend is the **only** owner of the database, Redis and external market-data providers.
 

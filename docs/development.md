@@ -30,6 +30,14 @@ bun run db:seed
 bun run dev
 ```
 
+Coding-agent skills are not committed: `skills-lock.json` pins them and `.claude/skills` is a
+symlink to `.agents/skills`, so Codex and Claude Code read the same files. Restore them after
+cloning, and update them with `npx skills update -p -y`:
+
+```bash
+npx skills install --agent codex -y
+```
+
 The frontend is at <http://localhost:3000> and backend at <http://localhost:3001>.
 `bun run dev` starts the backend, BullMQ workers and frontend. Sign in with your configured admin
 credentials; see [Getting started](getting-started.md) for onboarding and financial records.

@@ -1,8 +1,8 @@
 # Frontend components — guide for Claude
 
 > **ALWAYS, before any task: review ALL available skills and use the relevant ones**
-> (`shadcn`, `tanstack-query`, `frontend-design`, `ui-ux-pro-max`). There may be a skill that
-> solves the problem better.
+> (`shadcn`, `reui`, `react-nextjs`, `tanstack-query`, `frontend-design`, `impeccable`, `frontend-qa`).
+> There may be a skill that solves the problem better.
 
 ## Reuse before you create
 Check this folder (and `ui/`) before writing new markup. Compose existing pieces:

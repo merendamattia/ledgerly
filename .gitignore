@@ -32,5 +32,8 @@ coverage/
 
 tmp/
 
+# Agent skills: restored from skills-lock.json with `npx skills install --agent codex -y`
+.agents/skills/
+
 # Local planning
 todo.md
