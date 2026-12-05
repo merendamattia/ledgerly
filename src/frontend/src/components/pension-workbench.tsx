@@ -639,11 +639,9 @@ function ContributionDialog({
         <Input id="contribution-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         <FieldDescription>{t("contributionDateHelp")}</FieldDescription>
       </Field>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
-        {amountField("contribution-tfr", t("tfr"), tfr, setTfr)}
-        {amountField("contribution-employee", t("employee"), employee, setEmployee)}
-        {amountField("contribution-employer", t("employer"), employer, setEmployer)}
-      </div>
+      {amountField("contribution-tfr", t("tfr"), tfr, setTfr)}
+      {amountField("contribution-employee", t("employee"), employee, setEmployee)}
+      {amountField("contribution-employer", t("employer"), employer, setEmployer)}
       <p className="text-sm text-muted-foreground">
         {t("total")}: <span className="font-mono font-semibold text-foreground tabular-nums"><PrivateNumber text={formatMoney(total, fund.currency)} /></span>
       </p>
