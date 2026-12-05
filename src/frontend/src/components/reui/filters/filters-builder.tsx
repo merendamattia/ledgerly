@@ -103,11 +103,19 @@ export function FilterFieldPicker<V, O>({
   actions: actionItems,
 }: FilterFieldPickerProps) {
   const actions = useFilterActions<V, O>()
+  const { query: filterQuery } = useFilterState<V>()
 
-  const items = React.useMemo(
-    () => toCascaderNodes(actions.index.roots),
-    [actions.index]
-  )
+  // Local patch: every Ledgerly field takes one value (the API filters on one
+  // value per attribute), so a field that already has a chip leaves the menu.
+  const items = React.useMemo(() => {
+    const used = new Set<string>()
+    const walk = (nodes: typeof filterQuery.rules) =>
+      nodes.forEach((node) =>
+        node.type === "rule" ? used.add(joinFilterPath(node.path)) : walk(node.rules)
+      )
+    walk(filterQuery.rules)
+    return toCascaderNodes(actions.index.roots).filter((node) => !used.has(node.value))
+  }, [actions.index, filterQuery])
 
   // Bridges `FilterLabels` onto the cascader's own key names. `labelsProp` is
   // spread LAST, so a consumer override always wins.

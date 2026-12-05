@@ -950,11 +950,9 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
       data-incomplete={incomplete || undefined}
       data-rule-id={rule.id}
       tabIndex={isTabStop ? 0 : -1}
-      className={cn(
-        /* Sera is an underline style, so the boxed segments are normalised to
-           its bottom-border-only look or the chip reads as a mix of both. */
-        ""
-      )}
+      // Local patch: the chip took its height from its kebab, which this bar
+      // drops, so it shrank to its text. Pin it to the icon buttons beside it.
+      className={sizes.icon === "icon" ? "h-10" : "h-9"}
       onFocusCapture={() => {
         if (!focused)
           focusStore.set({ id: rule.id, segment: null, autoOpen: false })
