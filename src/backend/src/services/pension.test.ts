@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { pensionSeries, summarizePension } from "./pension.ts";
+import { pensionSeries, summarizePension, unitPriceReturns, unitPriceStats } from "./pension.ts";
 
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
 // Q1 remittance (3 payslips): 3 × (250 TFR + 20 employee + 60 employer) = 990.
@@ -38,4 +38,39 @@ test("series stacks cumulative sources and carries the last official value forwa
   expect(series[1]).toMatchObject({ contributed: 990, value: 1000, covered: 990 });
   // q2 arrives after the statement: the value doesn't include it yet.
   expect(series[2]).toMatchObject({ tfr: 1500, contributed: 1980, value: 1000, covered: 990 });
+});
+
+// Fon.Te. Dinamico month-end unit values (public table).
+const prices = [
+  ["2024-11-30", 23.945],
+  ["2024-12-31", 23.735],
+  ["2025-01-31", 24.275],
+  ["2025-02-28", 24.344],
+  ["2025-11-30", 25.39],
+  ["2025-12-31", 25.472],
+  ["2026-01-31", 25.558],
+  ["2026-02-28", 26.112],
+].map(([date, price]) => ({ date: d(date as string), price: price as number }));
+
+test("unit price stats: month, year-to-date, 12 months and since the first price", () => {
+  const s = unitPriceStats(prices);
+  expect(s.latest).toEqual({ date: "2026-02-28", price: 26.112 });
+  expect(s.monthPct).toBeCloseTo((26.112 / 25.558 - 1) * 100, 6);
+  expect(s.ytdPct).toBeCloseTo((26.112 / 25.472 - 1) * 100, 6); // vs Dec 2025 close
+  expect(s.oneYearPct).toBeCloseTo((26.112 / 24.344 - 1) * 100, 6); // vs Feb 2025
+  expect(s.sincePct).toBeCloseTo((26.112 / 23.945 - 1) * 100, 6);
+  expect(unitPriceStats([]).latest).toBeNull();
+});
+
+test("unit price returns: per-month changes need the previous month; years chain on December", () => {
+  const years = unitPriceReturns(prices);
+  expect(years.map((y) => y.year)).toEqual([2026, 2025, 2024]);
+  const [y2026, y2025, y2024] = years;
+  expect(y2026.months[0]).toBeCloseTo((25.558 / 25.472 - 1) * 100, 6);
+  expect(y2026.months.slice(2).every((m) => m == null)).toBe(true);
+  expect(y2025.months[10]).toBeNull(); // Oct 2025 missing: no November change
+  expect(y2025.yearPct).toBeCloseTo((25.472 / 23.735 - 1) * 100, 6);
+  // First, partial year: from its first price.
+  expect(y2024.months[10]).toBeNull();
+  expect(y2024.yearPct).toBeCloseTo((23.735 / 23.945 - 1) * 100, 6);
 });

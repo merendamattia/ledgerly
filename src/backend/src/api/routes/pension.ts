@@ -6,12 +6,14 @@ import { listPensionFunds } from "../../services/pension.ts";
 import {
   createPensionFundSchema,
   pensionContributionSchema,
+  pensionUnitPricesSchema,
   pensionValuationSchema,
   updatePensionContributionSchema,
   updatePensionFundSchema,
+  updatePensionUnitPriceSchema,
   updatePensionValuationSchema,
 } from "../../schemas/index.ts";
-import { NotFoundError } from "../../core/errors.ts";
+import { ConflictError, NotFoundError } from "../../core/errors.ts";
 import type { AppEnv } from "../types.ts";
 
 /** Pension funds: manual official valuations and payslip-split contributions. */
@@ -82,6 +84,31 @@ export const pensionRoutes = new Hono<AppEnv>()
   .delete("/contributions/:id", async (c) => {
     if (!(await pensionRepository.deleteContribution(c.get("user").id, c.req.param("id")))) {
       throw new NotFoundError("Pension contribution not found");
+    }
+    return c.json({ ok: true as const });
+  })
+  .post("/funds/:id/prices", zValidator("json", pensionUnitPricesSchema), async (c) => {
+    const saved = await pensionRepository.upsertUnitPrices(
+      c.get("user").id,
+      c.req.param("id"),
+      c.req.valid("json").prices,
+    );
+    if (saved == null) throw new NotFoundError("Pension fund not found");
+    return c.json({ saved }, 201);
+  })
+  .put("/prices/:id", zValidator("json", updatePensionUnitPriceSchema), async (c) => {
+    const row = await pensionRepository.updateUnitPrice(
+      c.get("user").id,
+      c.req.param("id"),
+      c.req.valid("json"),
+    );
+    if (!row) throw new NotFoundError("Unit price not found");
+    if (row === "conflict") throw new ConflictError("A unit price for that date already exists");
+    return c.json({ ok: true as const });
+  })
+  .delete("/prices/:id", async (c) => {
+    if (!(await pensionRepository.deleteUnitPrice(c.get("user").id, c.req.param("id")))) {
+      throw new NotFoundError("Unit price not found");
     }
     return c.json({ ok: true as const });
   });

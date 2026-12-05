@@ -679,9 +679,24 @@ model PensionFund {
   updatedAt     DateTime              @updatedAt
   valuations    PensionValuation[]
   contributions PensionContribution[]
+  unitPrices    PensionUnitPrice[]
 
   @@index([userId])
   @@map("pension_fund")
+}
+
+/// Public month-end value of one unit of the fund's compartment (e.g. Fon.Te.
+/// Dinamico), independent of the member's own units. Drives the fund's returns.
+model PensionUnitPrice {
+  id        String      @id @default(cuid())
+  fundId    String
+  fund      PensionFund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  date      DateTime    @db.Date
+  price     Decimal     @db.Decimal(20, 6)
+  createdAt DateTime    @default(now())
+
+  @@unique([fundId, date])
+  @@map("pension_unit_price")
 }
 
 /// Official position value at a date (usually month end, from the member area).

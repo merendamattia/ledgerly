@@ -195,6 +195,16 @@ export const updatePensionContributionSchema = z.object({
   note: z.string().trim().max(280).nullable().optional(),
 });
 
+const pensionUnitPriceSchema = z.object({
+  date: z.coerce.date(),
+  price: z.number().positive(),
+});
+/** One or many month-end unit prices (a pasted year from the fund's site). */
+export const pensionUnitPricesSchema = z.object({
+  prices: z.array(pensionUnitPriceSchema).min(1).max(600),
+});
+export const updatePensionUnitPriceSchema = pensionUnitPriceSchema.partial();
+
 // --- Holdings ---------------------------------------------------------------
 export const createHoldingSchema = z.object({
   tickerId: z.string().min(1),

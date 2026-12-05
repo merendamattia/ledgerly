@@ -12,6 +12,7 @@ export const pensionRepository = {
       include: {
         valuations: { orderBy: { date: "asc" } },
         contributions: { orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
+        unitPrices: { orderBy: { date: "asc" } },
       },
     });
     return sortByText(funds, (f) => f.name);
@@ -24,6 +25,20 @@ export const pensionRepository = {
       include: { fund: { select: { currency: true, name: true } } },
       orderBy: { date: "asc" },
     });
+  },
+
+  /** Every fund's unit prices (oldest first) for the asset-return matrix. */
+  async unitPriceHistory(userId: string) {
+    const funds = await prisma.pensionFund.findMany({
+      where: { userId, unitPrices: { some: {} } },
+      select: {
+        id: true,
+        name: true,
+        currency: true,
+        unitPrices: { select: { date: true, price: true }, orderBy: { date: "asc" } },
+      },
+    });
+    return sortByText(funds, (f) => f.name);
   },
 
   findFund(userId: string, id: string) {
@@ -89,6 +104,38 @@ export const pensionRepository = {
     const { count } = await prisma.pensionContribution.deleteMany({
       where: { id, fund: { userId } },
     });
+    return count > 0;
+  },
+
+  /** One price per fund and day: re-pasting a month overwrites it. */
+  async upsertUnitPrices(userId: string, fundId: string, prices: { date: Date; price: number }[]) {
+    if (!(await this.findFund(userId, fundId))) return null;
+    await prisma.$transaction(
+      prices.map(({ date, price }) =>
+        prisma.pensionUnitPrice.upsert({
+          where: { fundId_date: { fundId, date } },
+          create: { fundId, date, price },
+          update: { price },
+        }),
+      ),
+    );
+    return prices.length;
+  },
+
+  async updateUnitPrice(userId: string, id: string, data: { date?: Date; price?: number }) {
+    const existing = await prisma.pensionUnitPrice.findFirst({ where: { id, fund: { userId } } });
+    if (!existing) return null;
+    if (data.date) {
+      const clash = await prisma.pensionUnitPrice.findFirst({
+        where: { fundId: existing.fundId, date: data.date, NOT: { id } },
+      });
+      if (clash) return "conflict" as const;
+    }
+    return prisma.pensionUnitPrice.update({ where: { id }, data });
+  },
+
+  async deleteUnitPrice(userId: string, id: string) {
+    const { count } = await prisma.pensionUnitPrice.deleteMany({ where: { id, fund: { userId } } });
     return count > 0;
   },
 };

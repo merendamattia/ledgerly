@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactElement } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { Coins, Hourglass, PiggyBank, Pencil, Plus, Trash2, TrendingUp } from "lucide-react";
+import { ClipboardPaste, Coins, Hourglass, PiggyBank, Pencil, Plus, Trash2, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,15 @@ import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
 import { StatCard } from "@/components/stat-card";
 import { PensionChart } from "@/components/charts/pension-chart";
+import { PensionUnitChart } from "@/components/charts/pension-unit-chart";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   SEGMENTED_CONTROL_ACTIVE_CLASS,
   SEGMENTED_CONTROL_CLASS,
@@ -34,16 +43,29 @@ import {
 import {
   useDeletePensionContribution,
   useDeletePensionFund,
+  useDeletePensionUnitPrice,
   useDeletePensionValuation,
   usePension,
   useSavePensionContribution,
   useSavePensionFund,
+  useSavePensionUnitPrices,
   useSavePensionValuation,
+  useUpdatePensionUnitPrice,
   type PensionContribution,
   type PensionFund,
+  type PensionUnitPrice,
   type PensionValuation,
 } from "@/hooks/use-pension";
-import { formatMoney, formatNumber, formatPercent, shortDate } from "@/lib/format";
+import {
+  formatFixed,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  monthLabel,
+  shortDate,
+  shortMonthName,
+} from "@/lib/format";
+import { parseUnitPrices } from "@/lib/pension-prices";
 import { cn } from "@/lib/utils";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -100,6 +122,13 @@ export function PensionWorkbench() {
           )}
         </div>
       </Card>
+      <UnitPriceCard fund={fund} />
+      {fund.unitPrices.length > 0 ? (
+        <>
+          <UnitReturnsCard fund={fund} />
+          <UnitPricesCard fund={fund} />
+        </>
+      ) : null}
       <ValuationsCard fund={fund} />
       <ContributionsCard fund={fund} />
     </>
@@ -649,6 +678,286 @@ function ContributionDialog({
         <FieldLabel htmlFor="contribution-note">{t("note")}</FieldLabel>
         <Textarea id="contribution-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={2} placeholder={t("contributionNotePlaceholder")} />
       </Field>
+    </FormDialog>
+  );
+}
+
+const unitValue = (price: number) => formatFixed(price, 3);
+
+function Pct({ value }: { value: number | null }) {
+  if (value == null) return <span className="text-muted-foreground">—</span>;
+  return (
+    <span
+      className={cn(
+        "font-mono tabular-nums",
+        value > 0 ? "text-positive" : value < 0 ? "text-negative-ink" : "text-muted-foreground",
+      )}
+    >
+      {formatPercent(value)}
+    </span>
+  );
+}
+
+/** Compartment performance from the public month-end unit values. */
+function UnitPriceCard({ fund }: { fund: PensionFund }) {
+  const t = useTranslations("pensionPage");
+  const stats = fund.unitStats;
+  const history = [...fund.unitPrices].reverse(); // oldest first for the chart
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      <PasteUnitPricesDialog
+        fund={fund}
+        trigger={
+          <Button variant="outline" size="sm">
+            <ClipboardPaste data-icon="inline-start" />
+            {t("pastePrices")}
+          </Button>
+        }
+      />
+      <UnitPriceDialog
+        fund={fund}
+        trigger={
+          <Button size="sm">
+            <Plus data-icon="inline-start" />
+            {t("addUnitPrice")}
+          </Button>
+        }
+      />
+    </div>
+  );
+  const metrics = [
+    { label: t("monthReturn"), value: stats.monthPct },
+    { label: t("ytdReturn"), value: stats.ytdPct },
+    { label: t("oneYearReturn"), value: stats.oneYearPct },
+    { label: t("sinceStartReturn"), value: stats.sincePct },
+  ];
+  return (
+    <Card className="col-span-12 gap-0 p-5 animate-fu">
+      <SectionHeader title={t("unitTitle")} subtitle={t("unitSubtitle")} action={actions} />
+      {stats.latest ? (
+        <>
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-border py-3 sm:grid-cols-5">
+            <div className="col-span-2 sm:col-span-1">
+              <dt className="text-xs text-muted-foreground">{t("latestUnitValue")}</dt>
+              <dd className="mt-0.5 flex items-baseline gap-2">
+                <span className="font-mono text-lg font-semibold tabular-nums">{unitValue(stats.latest.price)}</span>
+                <span className="text-xs text-muted-foreground">{monthLabel(stats.latest.date)}</span>
+              </dd>
+            </div>
+            {metrics.map((m) => (
+              <div key={m.label}>
+                <dt className="text-xs text-muted-foreground">{m.label}</dt>
+                <dd className="mt-0.5 text-lg font-semibold">
+                  <Pct value={m.value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-4">
+            {history.length >= 2 ? (
+              <PensionUnitChart data={history} />
+            ) : (
+              <p className="py-10 text-center text-sm text-muted-foreground">{t("unitNotEnoughHistory")}</p>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="mt-4 max-w-xl text-sm text-muted-foreground">{t("unitEmpty")}</p>
+      )}
+    </Card>
+  );
+}
+
+/** Month-by-month returns per year, plus the year's total. */
+function UnitReturnsCard({ fund }: { fund: PensionFund }) {
+  const t = useTranslations("pensionPage");
+  const cell = "px-2 py-2 text-right text-xs";
+  return (
+    <Card className="col-span-12 gap-3 p-5 animate-fu xl:col-span-8 xl:self-start">
+      <div>
+        <p className="font-display text-base font-semibold">{t("returnsTitle")}</p>
+        <p className="text-xs text-muted-foreground">{t("returnsSubtitle")}</p>
+      </div>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="px-2 text-xs">{t("year")}</TableHead>
+              {Array.from({ length: 12 }, (_, m) => (
+                <TableHead key={m} className={cn(cell, "capitalize")}>
+                  {shortMonthName(m)}
+                </TableHead>
+              ))}
+              <TableHead className={cn(cell, "font-semibold text-foreground")}>{t("yearTotal")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {fund.unitReturns.map((y) => (
+              <TableRow key={y.year}>
+                <TableCell className="px-2 font-mono text-xs font-semibold tabular-nums">{y.year}</TableCell>
+                {y.months.map((m, i) => (
+                  <TableCell key={i} className={cell}>
+                    <Pct value={m} />
+                  </TableCell>
+                ))}
+                <TableCell className={cn(cell, "border-l border-border font-semibold")}>
+                  <Pct value={y.yearPct} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </Card>
+  );
+}
+
+/** Recorded unit values (newest first) with edit/delete. */
+function UnitPricesCard({ fund }: { fund: PensionFund }) {
+  const t = useTranslations("pensionPage");
+  const common = useTranslations("common");
+  const del = useDeletePensionUnitPrice();
+  const columns: Column<PensionUnitPrice>[] = [
+    { header: t("month"), cell: (p) => <span className="font-mono text-xs tabular-nums">{shortDate(p.date)}</span> },
+    {
+      header: t("unitValue"),
+      align: "right",
+      cell: (p) => <span className="font-mono font-semibold tabular-nums">{unitValue(p.price)}</span>,
+    },
+    {
+      header: "",
+      align: "right",
+      cell: (p) => (
+        <RowActions
+          edit={<UnitPriceDialog fund={fund} price={p} trigger={<Button variant="ghost" size="icon-sm" aria-label={t("editUnitPrice")}><Pencil /></Button>} />}
+          onDelete={() =>
+            del.mutate(p.id, {
+              onSuccess: () => toast.success(t("unitPriceDeleted")),
+              onError: (e) => toast.error(e.message),
+            })
+          }
+          deleteLabel={t("deleteUnitPrice")}
+          deleteTitle={t("deleteUnitPriceTitle")}
+          deleteDescription={t("deleteUnitPriceDescription", { date: shortDate(p.date) })}
+          confirmLabel={common("delete")}
+        />
+      ),
+    },
+  ];
+  return (
+    <Card className="col-span-12 gap-3 p-5 animate-fu xl:col-span-4">
+      <div>
+        <p className="font-display text-base font-semibold">{t("unitPricesTitle")}</p>
+        <p className="text-xs text-muted-foreground">{t("unitPricesSubtitle", { count: fund.unitPrices.length })}</p>
+      </div>
+      {/* ponytail: fixed-height scroller; paginate if a fund ever has decades of prices */}
+      <div className="max-h-[360px] overflow-y-auto">
+        <DataTable columns={columns} data={fund.unitPrices} getRowKey={(p) => p.id} />
+      </div>
+    </Card>
+  );
+}
+
+function UnitPriceDialog({
+  fund,
+  price,
+  trigger,
+}: {
+  fund: PensionFund;
+  price?: PensionUnitPrice;
+  trigger: ReactElement;
+}) {
+  const t = useTranslations("pensionPage");
+  const add = useSavePensionUnitPrices();
+  const update = useUpdatePensionUnitPrice();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(price?.date ?? lastMonthEndIso());
+  const [value, setValue] = useState(price ? String(price.price) : "");
+  const handlers = {
+    onSuccess: () => {
+      toast.success(t("unitPriceSaved", { date: shortDate(date) }));
+      setOpen(false);
+      if (!price) setValue("");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  };
+  return (
+    <FormDialog
+      trigger={trigger}
+      open={open}
+      onOpenChange={setOpen}
+      title={price ? t("editUnitPrice") : t("addUnitPrice")}
+      description={t("unitPriceDescription")}
+      submitLabel={price ? t("save") : t("create")}
+      pending={add.isPending || update.isPending}
+      onSubmit={() => {
+        const input = { date, price: Number(value) };
+        if (price) update.mutate({ id: price.id, ...input }, handlers);
+        else add.mutate({ fundId: fund.id, prices: [input] }, handlers);
+      }}
+    >
+      <Field>
+        <FieldLabel htmlFor="unit-date">{t("unitDate")}</FieldLabel>
+        <Input id="unit-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <FieldDescription>{t("valuationDateHelp")}</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="unit-price">{t("unitValue")}</FieldLabel>
+        <Input id="unit-price" type="number" step="any" min="0" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="26.659" required />
+      </Field>
+    </FormDialog>
+  );
+}
+
+/** Bulk entry: paste a year of the fund's public table and save every month at once. */
+function PasteUnitPricesDialog({ fund, trigger }: { fund: PensionFund; trigger: ReactElement }) {
+  const t = useTranslations("pensionPage");
+  const save = useSavePensionUnitPrices();
+  const [open, setOpen] = useState(false);
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [text, setText] = useState("");
+  const parsed = parseUnitPrices(text, Number(year));
+  return (
+    <FormDialog
+      trigger={trigger}
+      open={open}
+      onOpenChange={setOpen}
+      title={t("pastePricesTitle")}
+      description={t("pastePricesDescription")}
+      submitLabel={t("savePrices", { count: parsed.length })}
+      pending={save.isPending || parsed.length === 0}
+      onSubmit={() =>
+        save.mutate(
+          { fundId: fund.id, prices: parsed },
+          {
+            onSuccess: ({ saved }) => {
+              toast.success(t("pricesSaved", { count: saved }));
+              setOpen(false);
+              setText("");
+            },
+            onError: (e) => toast.error(e.message),
+          },
+        )
+      }
+    >
+      <Field>
+        <FieldLabel htmlFor="paste-year">{t("year")}</FieldLabel>
+        <Input id="paste-year" type="number" min="1990" max="2100" value={year} onChange={(e) => setYear(e.target.value)} required />
+        <FieldDescription>{t("pasteYearHelp")}</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="paste-text">{t("pasteText")}</FieldLabel>
+        <Textarea id="paste-text" value={text} onChange={(e) => setText(e.target.value)} rows={7} placeholder={"Ottobre\n26,659\nSettembre\n26,576"} className="font-mono text-sm" />
+      </Field>
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        {parsed.length === 0
+          ? t("pasteNothingFound")
+          : t("pasteFound", {
+              count: parsed.length,
+              from: monthLabel(parsed[0].date),
+              to: monthLabel(parsed.at(-1)!.date),
+            })}
+      </p>
     </FormDialog>
   );
 }

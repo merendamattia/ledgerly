@@ -38,9 +38,9 @@ function isBitcoinAsset(asset: { name: string; symbol: string }) {
   return /\bbtc\b/i.test(`${asset.name} ${asset.symbol}`);
 }
 
-/** Shown by default: ETFs and Bitcoin. Everything else (equities, bonds, other crypto) starts hidden. */
+/** Shown by default: ETFs, Bitcoin and pension funds. Everything else (equities, bonds, other crypto) starts hidden. */
 function isDefaultAsset(asset: { name: string; symbol: string; type: string }) {
-  return asset.type === "ETF" || isBitcoinAsset(asset);
+  return asset.type === "ETF" || asset.type === "PENSION" || isBitcoinAsset(asset);
 }
 
 function assetOptions(data: AssetReturnMatrix): AssetOption[] {

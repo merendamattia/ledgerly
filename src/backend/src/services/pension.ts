@@ -35,7 +35,34 @@ export interface PensionSummary {
   gainPct: number | null;
 }
 
+export interface UnitPriceInput {
+  date: Date;
+  price: number;
+}
+
+export interface UnitPriceStats {
+  latest: { date: string; price: number } | null;
+  /** % change vs the previous month's price (null without one). */
+  monthPct: number | null;
+  /** % since the last price of the previous year (or the first price this year). */
+  ytdPct: number | null;
+  /** % vs the price twelve months earlier. */
+  oneYearPct: number | null;
+  /** % since the first recorded price. */
+  sincePct: number | null;
+}
+
+export interface UnitPriceYear {
+  year: number;
+  /** Jan..Dec: % change of that month's last price vs the previous month's. */
+  months: (number | null)[];
+  /** % for the year: vs the previous year's last price, else the year's first price. */
+  yearPct: number | null;
+}
+
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const pct = (to: number, from: number | null | undefined) =>
+  from == null || from === 0 ? null : (to / from - 1) * 100;
 const total = (c: ContributionInput) => c.tfr + c.employee + c.employer;
 
 /**
@@ -106,6 +133,60 @@ export function pensionSeries(
   });
 }
 
+/** Last price of each calendar month, keyed `year * 12 + month`, oldest first. */
+function monthlyCloses(prices: UnitPriceInput[]): Map<number, number> {
+  const sorted = [...prices].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const byMonth = new Map<number, number>();
+  for (const p of sorted) byMonth.set(p.date.getUTCFullYear() * 12 + p.date.getUTCMonth(), p.price);
+  return byMonth;
+}
+
+/**
+ * Headline returns of the compartment from its public unit prices. Periods are
+ * month-based (a fund publishes one value per month), so "1 year" compares the
+ * latest month with the same month a year earlier.
+ */
+export function unitPriceStats(prices: UnitPriceInput[]): UnitPriceStats {
+  const sorted = [...prices].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const last = sorted.at(-1);
+  if (!last) return { latest: null, monthPct: null, ytdPct: null, oneYearPct: null, sincePct: null };
+  const closes = monthlyCloses(sorted);
+  const key = last.date.getUTCFullYear() * 12 + last.date.getUTCMonth();
+  const year = last.date.getUTCFullYear();
+  const prevYearEnd = closes.get(year * 12 - 1);
+  // Without last year's close, a partial first year counts from its first price.
+  const firstIdx = sorted.findIndex((p) => p.date.getUTCFullYear() === year);
+  const ytdBase = prevYearEnd ?? (firstIdx < sorted.length - 1 ? sorted[firstIdx].price : null);
+  return {
+    latest: { date: isoDay(last.date), price: last.price },
+    monthPct: pct(last.price, closes.get(key - 1)),
+    ytdPct: pct(last.price, ytdBase),
+    oneYearPct: pct(last.price, closes.get(key - 12)),
+    sincePct: sorted.length > 1 ? pct(last.price, sorted[0].price) : null,
+  };
+}
+
+/** Month-by-month and yearly returns, newest year first. */
+export function unitPriceReturns(prices: UnitPriceInput[]): UnitPriceYear[] {
+  const closes = monthlyCloses(prices);
+  if (closes.size === 0) return [];
+  const keys = [...closes.keys()];
+  const firstYear = Math.floor(Math.min(...keys) / 12);
+  const lastYear = Math.floor(Math.max(...keys) / 12);
+  const years: UnitPriceYear[] = [];
+  for (let year = lastYear; year >= firstYear; year--) {
+    const months = Array.from({ length: 12 }, (_, m) => {
+      const close = closes.get(year * 12 + m);
+      return close == null ? null : pct(close, closes.get(year * 12 + m - 1));
+    });
+    const inYear = keys.filter((k) => Math.floor(k / 12) === year).sort((a, b) => a - b);
+    const end = closes.get(inYear.at(-1)!)!;
+    const base = closes.get(year * 12 - 1) ?? (inYear.length > 1 ? closes.get(inYear[0]) : null);
+    years.push({ year, months, yearPct: pct(end, base) });
+  }
+  return years;
+}
+
 /** Every fund of the user with its history, summary and chart series. */
 export async function listPensionFunds(userId: string) {
   const funds = await pensionRepository.listFunds(userId);
@@ -125,6 +206,7 @@ export async function listPensionFunds(userId: string) {
       employer: Number(c.employer),
       note: c.note,
     }));
+    const unitPrices = fund.unitPrices.map((p) => ({ id: p.id, date: p.date, price: Number(p.price) }));
     return {
       id: fund.id,
       name: fund.name,
@@ -136,6 +218,9 @@ export async function listPensionFunds(userId: string) {
         .reverse(),
       summary: summarizePension(valuations, contributions),
       series: pensionSeries(valuations, contributions),
+      unitPrices: unitPrices.map((p) => ({ ...p, date: isoDay(p.date) })).reverse(), // newest first
+      unitStats: unitPriceStats(unitPrices),
+      unitReturns: unitPriceReturns(unitPrices),
     };
   });
 }
