@@ -159,17 +159,22 @@ export function RebalanceCard({
 
   return (
     <Card className={cn("gap-0 p-4 animate-fu", className)}>
-      <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
-        <div>
+      <div className="mb-3.5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <p className="font-display text-base font-semibold">{tr("title")}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {tr("subtitle")}
           </p>
         </div>
+        {/* A text action like "New group →", top right on every width: no filled button. */}
         {rows.some((r) => r.action) ? (
-          <Button type="button" size="sm" onClick={() => setPlanOpen(true)}>
-            {tr("rebalanceNow")}
-          </Button>
+          <button
+            type="button"
+            onClick={() => setPlanOpen(true)}
+            className="relative mt-0.5 shrink-0 rounded-sm text-xs font-semibold whitespace-nowrap text-positive outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {tr("rebalanceNow")} <span aria-hidden>→</span>
+          </button>
         ) : null}
       </div>
 
