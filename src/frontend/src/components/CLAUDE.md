@@ -7,7 +7,6 @@
 ## Reuse before you create
 Check this folder (and `ui/`) before writing new markup. Compose existing pieces:
 - `ui/` — shadcn/ui primitives (**Base UI** based: use the `render` prop, not `asChild`).
-- `page-header.tsx` — page title + optional action.
 - `stat-card.tsx` — KPI card (dashboard).
 - `money-amount.tsx` — currency formatting with tabular figures.
 - `data-table.tsx` — **generic table** used by accounts, holdings, transactions and cron runs.
@@ -16,10 +15,12 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - `cron-section.tsx` — cron jobs + run history + "Run now".
 - `category-badge.tsx` — `CategoryBadge` (per-category tinted pill) + `CategoryIcon` (matching
   tinted icon tile). Tints come from the design's categorical palette, keyed off the category name.
-- `app-navigation.ts` / `app-logo.tsx` — shared route map and identity used by every shell variant.
-- `app-bottom-nav.tsx` / `app-topbar.tsx` — the adaptive shell: centered floating desktop nav;
-  compact phone topbar + fixed ink dock (4 tabs + a "More" sheet). Contextual period, search and
-  lime **+ Add** controls stay route-scoped. No left sidebar.
+- `app-navigation.ts` — shared route map (primary + workspace items, admin-only flags).
+- `app-sidebar.tsx` / `app-header.tsx` — the app shell: shadcn `Sidebar collapsible="icon"` with every
+  page (sheet below md, icon rail on first tablet visit; state kept in the `sidebar_state` cookie) and a
+  sticky header that owns the page `h1` + subtitle and the route's controls (Activity search, Cash flow
+  period, Wealth views, contextual **+ Add**). Pages don't render their own title.
+- `segmented.tsx` — single-choice switch on shadcn `ToggleGroup` (periods, chart modes, sections).
 - `charts/` — `net-worth-chart`, `allocation-chart`, `cashflow-chart` (shadcn Chart + Recharts).
 
 ## Design system ("modern ledger" — see root `DESIGN.md`)

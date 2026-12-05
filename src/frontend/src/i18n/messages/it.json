@@ -302,7 +302,8 @@
     "categoryMissing": "Categoria mancante",
     "categoryMissingHelp": "Apri il movimento, scegli una categoria in Modifica → Categoria e salvalo.",
     "recurring": "Ricorrente",
-    "loadMore": "Carica altro"
+    "loadMore": "Carica altro",
+    "typeFilter": "Tipo di movimento"
   },
   "overviewPage": {
     "total": "Totale",

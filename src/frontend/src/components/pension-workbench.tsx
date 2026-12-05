@@ -27,12 +27,7 @@ import { PensionChart } from "@/components/charts/pension-chart";
 import { PensionUnitChart } from "@/components/charts/pension-unit-chart";
 import { PeriodFilter, sparseWindow } from "@/components/period-filter";
 import { PeriodPerformance } from "@/components/period-performance";
-import {
-  SEGMENTED_CONTROL_ACTIVE_CLASS,
-  SEGMENTED_CONTROL_CLASS,
-  SEGMENTED_CONTROL_INACTIVE_CLASS,
-  SEGMENTED_CONTROL_ITEM_CLASS,
-} from "@/components/segmented-control";
+import { Segmented } from "@/components/segmented";
 import {
   useDeletePensionContribution,
   useDeletePensionFund,
@@ -187,22 +182,13 @@ function FundSwitcher({
 }) {
   const t = useTranslations("pensionPage");
   return (
-    <div role="group" aria-label={t("funds")} className={cn(SEGMENTED_CONTROL_CLASS, "col-span-12 w-full sm:w-fit")}>
-      {funds.map((f) => (
-        <button
-          key={f.id}
-          type="button"
-          aria-pressed={f.id === fund.id}
-          onClick={() => onSelect(f.id)}
-          className={cn(
-            SEGMENTED_CONTROL_ITEM_CLASS,
-            f.id === fund.id ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
-          )}
-        >
-          {f.name}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label={t("funds")}
+      value={fund.id}
+      onValueChange={onSelect}
+      options={funds.map((f) => ({ value: f.id, label: f.name }))}
+      className="col-span-12 w-fit"
+    />
   );
 }
 

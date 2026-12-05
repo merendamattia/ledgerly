@@ -5,7 +5,6 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ChevronDown, Trash2, Upload } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import { MoneyAmount } from "@/components/money-amount";
 import { DataTable, type Column } from "@/components/data-table";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -188,10 +187,6 @@ export default function ImportsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-      />
 
       <Card>
         <CardHeader>

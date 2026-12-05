@@ -3,7 +3,6 @@
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Coins, Layers3, Pencil, Trash2, WalletCards } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import { MoneyAmount } from "@/components/money-amount";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AddAccountDialog } from "@/components/add-account-dialog";
@@ -150,11 +149,9 @@ export default function AccountsPage() {
 
   return (
     <div className="flex flex-col gap-5 animate-fu">
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        action={<AddAccountDialog />}
-      />
+      <div className="flex justify-end">
+        <AddAccountDialog />
+      </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4">
         <RegistryStat

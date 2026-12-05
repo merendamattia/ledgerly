@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/segmented";
 
 export const PERIODS = [
   { value: "1M", label: "1M" },
@@ -38,34 +38,27 @@ export function sparseWindow<T extends { date: string }>(points: T[], period: st
   return window.length >= 2 ? window : points;
 }
 
-/** Compact 1M · 3M · YTD · 1Y · Max pill switch used above Wealth charts. */
+/** 1M · 3M · YTD · 1Y · Max switch used above Wealth and Overview charts. */
 export function PeriodFilter({
   value,
   onChange,
   maxLabel,
+  label = "Period",
   className,
 }: {
   value: string;
   onChange: (period: Period) => void;
   maxLabel: string;
+  label?: string;
   className?: string;
 }) {
   return (
-    <div className={cn("grid grid-cols-5 gap-0.5 rounded-lg bg-muted p-0.5 sm:flex", className)}>
-      {PERIODS.map((p) => (
-        <button
-          key={p.value}
-          type="button"
-          aria-pressed={value === p.value}
-          onClick={() => onChange(p.value)}
-          className={cn(
-            "min-w-0 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors sm:px-2",
-            value === p.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {p.value === "Max" ? maxLabel : p.label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label={label}
+      value={value as Period}
+      onValueChange={onChange}
+      options={PERIODS.map((p) => ({ value: p.value, label: p.value === "Max" ? maxLabel : p.label }))}
+      className={className}
+    />
   );
 }

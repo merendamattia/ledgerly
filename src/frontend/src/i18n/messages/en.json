@@ -303,7 +303,8 @@
     "categoryMissing": "Category missing",
     "categoryMissingHelp": "Open the transaction, choose a category under Edit → Category, then save it.",
     "recurring": "Recurring",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "typeFilter": "Transaction type"
   },
   "overviewPage": {
     "total": "Total",

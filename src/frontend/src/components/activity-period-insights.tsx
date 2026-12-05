@@ -11,14 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  SEGMENTED_CONTROL_ACTIVE_CLASS,
-  SEGMENTED_CONTROL_CLASS,
-  SEGMENTED_CONTROL_EQUAL_WIDTH_CLASS,
-  SEGMENTED_CONTROL_EQUAL_WIDTH_ITEM_CLASS,
-  SEGMENTED_CONTROL_INACTIVE_CLASS,
-  SEGMENTED_CONTROL_ITEM_CLASS,
-} from "@/components/segmented-control";
+import { Segmented } from "@/components/segmented";
 import {
   summarizeTransactionCategories,
   type TransactionCategoryRow,
@@ -150,31 +143,16 @@ function CategoryInsightCard({
           <CardTitle>{title}</CardTitle>
           <CardDescription className="mt-1">{periodLabel}</CardDescription>
         </div>
-        <div
-          className={cn(
-            SEGMENTED_CONTROL_CLASS,
-            SEGMENTED_CONTROL_EQUAL_WIDTH_CLASS,
-            "shrink-0",
-          )}
-        >
-          {(["expenses", "income"] as CategoryMode[]).map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={mode === option}
-              onClick={() => onModeChange(option)}
-              className={cn(
-                SEGMENTED_CONTROL_ITEM_CLASS,
-                SEGMENTED_CONTROL_EQUAL_WIDTH_ITEM_CLASS,
-                mode === option
-                  ? SEGMENTED_CONTROL_ACTIVE_CLASS
-                  : SEGMENTED_CONTROL_INACTIVE_CLASS,
-              )}
-            >
-              {option === "expenses" ? tr("expenses") : tr("income")}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={mode === "expenses" ? tr("expensesByCategory") : tr("incomeByCategory")}
+          value={mode}
+          onValueChange={onModeChange}
+          options={[
+            { value: "expenses", label: tr("expenses") },
+            { value: "income", label: tr("income") },
+          ]}
+          className="shrink-0"
+        />
       </CardHeader>
       <CardContent>
         <AllocationChart

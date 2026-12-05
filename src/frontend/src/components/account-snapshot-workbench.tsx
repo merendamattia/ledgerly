@@ -45,12 +45,7 @@ import {
 } from "@/hooks/use-debts";
 import { shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import {
-  SEGMENTED_CONTROL_ACTIVE_CLASS,
-  SEGMENTED_CONTROL_CLASS,
-  SEGMENTED_CONTROL_INACTIVE_CLASS,
-  SEGMENTED_CONTROL_ITEM_CLASS,
-} from "@/components/segmented-control";
+import { Segmented } from "@/components/segmented";
 
 type CashCategory = "LIQUIDITY" | "CREDIT" | "OTHER_ASSET";
 type SnapshotSection = CashCategory | "DEBT";
@@ -99,29 +94,12 @@ function SnapshotSectionMenu({
   onChange: (value: SnapshotSection) => void;
 }) {
   return (
-    <div
-      role="group"
-      aria-label="Snapshot section"
-      className={cn(SEGMENTED_CONTROL_CLASS, "w-full sm:w-fit")}
-    >
-      {SNAPSHOT_SECTIONS.map((item) => {
-        const active = value === item.value;
-        return (
-          <button
-            key={item.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(item.value)}
-            className={cn(
-              SEGMENTED_CONTROL_ITEM_CLASS,
-              active ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
-            )}
-          >
-            {item.label}
-          </button>
-        );
-      })}
-    </div>
+    <Segmented
+      label="Snapshot section"
+      value={value}
+      onValueChange={onChange}
+      options={SNAPSHOT_SECTIONS}
+    />
   );
 }
 

@@ -12,8 +12,6 @@ import { MoneyAmount } from "@/components/money-amount";
 import { TransactionContentLayout } from "@/components/transaction-content-layout";
 import {
   TRANSACTION_DATE_INPUT_CLASS,
-  TRANSACTION_FILTERS_CLASS,
-  TRANSACTION_FILTER_TAB_CLASS,
 } from "@/components/transaction-filter-layout";
 import { CategoryIcon } from "@/components/category-badge";
 import { TagChips } from "@/components/tag-input";
@@ -54,10 +52,7 @@ import {
   shouldShowTransactionInsights,
 } from "@/lib/transaction-period";
 import { cn, compareText } from "@/lib/utils";
-import {
-  SEGMENTED_CONTROL_ACTIVE_CLASS,
-  SEGMENTED_CONTROL_INACTIVE_CLASS,
-} from "@/components/segmented-control";
+import { Segmented } from "@/components/segmented";
 
 const TransactionDetailDialog = dynamic(
   () => import("@/components/transaction-detail-dialog").then((mod) => mod.TransactionDetailDialog),
@@ -246,29 +241,16 @@ export default function TransactionsPage() {
     <div className="flex min-w-0 flex-col gap-5 animate-fu">
       {/* Filters: full-width top bar */}
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className={TRANSACTION_FILTERS_CLASS}>
-          {filtersList.map((f) => {
-            const active = filter === f.value;
-            return (
-              <button
-                key={f.value}
-                type="button"
-                onClick={() => {
-                  setFilter(f.value);
-                  setCategoryId("all");
-                  setLimit(pageSize);
-                }}
-                className={cn(
-                  TRANSACTION_FILTER_TAB_CLASS,
-                  active ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
-                )}
-                aria-label={f.label}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
+        <Segmented
+          label={tr("typeFilter")}
+          value={filter}
+          onValueChange={(next) => {
+            setFilter(next);
+            setCategoryId("all");
+            setLimit(pageSize);
+          }}
+          options={filtersList}
+        />
 
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start">
           {categoryKind ? (
