@@ -6,19 +6,12 @@ import { Providers } from "./providers";
 import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from "@/i18n/config";
 
-// "Modern ledger" type system: Hanken Grotesk for UI/body, Space Grotesk for
-// display headings, JetBrains Mono for every figure (tabular).
+// Theme type: Outfit for UI, headings and body; JetBrains Mono for every figure
+// (tabular), since the theme's generic monospace has no reliable tabular digits.
 const sans = localFont({
-  src: "../../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2",
+  src: "../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",
   variable: "--font-sans",
   weight: "100 900",
-  display: "swap",
-});
-
-const display = localFont({
-  src: "../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
-  variable: "--font-display",
-  weight: "300 700",
   display: "swap",
 });
 
@@ -45,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1c7a4d",
+  themeColor: "#fcfcfc",
 };
 
 /** Renders the root HTML shell, fonts, global providers, and toast host. */
@@ -60,7 +53,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${sans.variable} ${display.variable} ${mono.variable} h-full antialiased`}
+      className={`${sans.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <Providers initialLocale={initialLocale}>{children}</Providers>
