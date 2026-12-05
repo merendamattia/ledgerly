@@ -3,7 +3,9 @@
 Read this file before each task. It is the single source of truth for shared coding-agent
 instructions. Also follow applicable nested, scope-specific instructions (currently
 [backend](src/backend/CLAUDE.md) and [frontend components](src/frontend/src/components/CLAUDE.md)).
-Review available skills and use those relevant to the task.
+Review available skills and use those relevant to the task. Skills live in `.agents/skills`
+(`.claude/skills` links there) and are restored from `skills-lock.json`; see
+[Development](docs/development.md#local-setup).
 
 ## Repository and documentation map
 
