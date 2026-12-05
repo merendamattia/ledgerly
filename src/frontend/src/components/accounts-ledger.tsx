@@ -129,7 +129,7 @@ function Sparkline({ values }: { values: number[] }) {
       viewBox="0 0 100 24"
       preserveAspectRatio="none"
       className={cn(
-        "ms-auto h-6 w-24",
+        "mx-auto h-6 w-24",
         trend > 0 ? "text-positive" : trend < 0 ? "text-negative" : "text-muted-foreground",
       )}
     >
@@ -309,9 +309,9 @@ export function AccountsLedger({ currency }: { currency: string }) {
             <TableHeader className="max-sm:sr-only">
               <TableRow className="text-xs">
                 <TableHead className="w-2/5 ps-4">{t("name")}</TableHead>
-                <TableHead className="text-right max-md:hidden">{t("trend")}</TableHead>
-                <TableHead className="text-right">{t("lastSnapshot")}</TableHead>
-                <TableHead className="text-right max-sm:hidden">{t("change")}</TableHead>
+                <TableHead className="text-center">{t("lastSnapshot")}</TableHead>
+                <TableHead className="text-center max-sm:hidden">{t("change")}</TableHead>
+                <TableHead className="text-center max-md:hidden">{t("trend")}</TableHead>
                 <TableHead className="text-right">{t("value")}</TableHead>
                 <TableHead>
                   <span className="sr-only">{t("actions")}</span>
@@ -322,19 +322,19 @@ export function AccountsLedger({ currency }: { currency: string }) {
               {groups.map((group) => (
                 <Fragment key={group.value}>
                   <TableRow className={group.tint}>
-                    <TableCell className="ps-4 text-xs font-semibold">
+                    <TableCell className="ps-4 text-sm font-semibold">
                       <span aria-hidden className={cn("me-2 inline-block size-2 rounded-full", group.dot)} />
                       {tf(group.labelKey)}
                       <span className="ms-1.5 font-normal text-muted-foreground">{group.rows.length}</span>
                     </TableCell>
-                    <TableCell className="max-md:hidden" />
                     <TableCell />
                     <TableCell className="max-sm:hidden" />
+                    <TableCell className="max-md:hidden" />
                     <TableCell className="text-right">
                       <MoneyAmount
                         value={group.rows.reduce((sum, row) => sum + row.value, 0)}
                         currency={currency}
-                        className="font-mono text-xs font-semibold tabular-nums"
+                        className="font-mono text-sm font-semibold tabular-nums"
                       />
                     </TableCell>
                     <TableCell />
@@ -357,10 +357,7 @@ export function AccountsLedger({ currency }: { currency: string }) {
                           ) : null}
                         </div>
                       </TableCell>
-                      <TableCell className="max-md:hidden">
-                        <Sparkline values={row.history} />
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                      <TableCell className="text-center font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                         {row.updated ? (
                           <time dateTime={row.updated} title={t("lastSnapshotOn", { date: formatDate(row.updated) })}>
                             {shortDate(row.updated)}
@@ -369,12 +366,15 @@ export function AccountsLedger({ currency }: { currency: string }) {
                           "—"
                         )}
                       </TableCell>
-                      <TableCell className="text-right text-xs whitespace-nowrap max-sm:hidden">
+                      <TableCell className="text-center text-xs whitespace-nowrap max-sm:hidden">
                         {row.change !== null ? (
                           <MoneyAmount value={row.change} currency={row.currency} colored signed />
                         ) : (
                           <span className="font-mono text-muted-foreground">—</span>
                         )}
+                      </TableCell>
+                      <TableCell className="text-center max-md:hidden">
+                        <Sparkline values={row.history} />
                       </TableCell>
                       <TableCell className="text-right">
                         <MoneyAmount
