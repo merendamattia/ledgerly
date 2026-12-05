@@ -1,3 +1,10 @@
+# [2.6.0](https://github.com/merendamattia/ledgerly/compare/v2.5.2...v2.6.0) (2026-12-05)
+
+
+### Features
+
+* sort lists and matrices alphabetically, trim API cost ([85d1fb7](https://github.com/merendamattia/ledgerly/commit/85d1fb7577e99c48c689998a87d2655e5a7e06e0))
+
 ## [2.5.2](https://github.com/merendamattia/ledgerly/compare/v2.5.1...v2.5.2) (2026-11-01)
 
 
