@@ -54,19 +54,13 @@ function signedMoney(value: number, currency: string): string {
   return `${value > 0 ? "+" : "−"}${formatMoney(Math.abs(value), currency)}`;
 }
 
-/** Builds the last ten trend points, appending the current value if missing. */
-function trendValues(values: number[], current: number): number[] {
-  const finite = values.filter((v) => Number.isFinite(v));
-  const withCurrent = finite.at(-1) === current ? finite : [...finite, current];
-  return withCurrent.slice(-10);
-}
-
-/** Extracts the last ten finite totals from snapshot trend points. */
-function snapshotTrendValues(points: TrendPoint[]): number[] {
-  return points
-    .map((p) => p.total)
-    .filter((v) => Number.isFinite(v))
-    .slice(-10);
+/**
+ * A KPI tile's trend: the last year of the daily net-worth series, one point a week ending
+ * today, so every tile spans the same time whatever the snapshot rhythm.
+ */
+function yearlyTrend(values: number[]): number[] {
+  const year = values.filter((v) => Number.isFinite(v)).slice(-366);
+  return year.filter((_, i) => (year.length - 1 - i) % 7 === 0);
 }
 
 /** Renders the small inline sparkline used inside KPI tiles. */
@@ -141,7 +135,7 @@ export default function OverviewPage() {
     { value: "composition", label: tr("composition") },
   ];
   const { data, isLoading } = useDashboard(12);
-  const investmentTx = useInvestmentTransactions({ limit: 5 });
+  const investmentTx = useInvestmentTransactions({ limit: 15 });
   const accounts = useAccounts();
   const cashSnapshots = useCashSnapshots();
   const [period, setPeriod] = useState<string>("YTD");
@@ -221,14 +215,18 @@ export default function OverviewPage() {
         .filter((a) => a.category === "LIQUIDITY" && a.type !== "BROKER")
         .map((a) => a.id),
     );
+    // Each account keeps its last balance until its next snapshot, so a day on which only
+    // some accounts were updated still totals every account.
+    const snapshots = (cashSnapshots.data ?? [])
+      .filter((snapshot) => liquidityAccountIds.has(snapshot.cashAccountId))
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const latest = new Map<string, number>();
     const byDate = new Map<string, number>();
-    for (const snapshot of cashSnapshots.data ?? []) {
-      if (!liquidityAccountIds.has(snapshot.cashAccountId)) continue;
-      byDate.set(String(snapshot.date), (byDate.get(String(snapshot.date)) ?? 0) + snapshot.balance);
+    for (const snapshot of snapshots) {
+      latest.set(snapshot.cashAccountId, snapshot.balance);
+      byDate.set(String(snapshot.date), [...latest.values()].reduce((sum, value) => sum + value, 0));
     }
-    return [...byDate.entries()]
-      .map(([date, total]) => ({ date, total }))
-      .sort((a, b) => a.date.localeCompare(b.date));
+    return [...byDate.entries()].map(([date, total]) => ({ date, total }));
   }, [accounts.data, cashSnapshots.data]);
 
   const liquiditySnapshotDelta = useMemo<KpiDelta>(() => {
@@ -253,16 +251,11 @@ export default function OverviewPage() {
   const kpiSparklines = useMemo(() => {
     const points = nwHistory.data ?? [];
     return {
-      investments: trendValues(
-        points.map((p) => p.investments),
-        investments,
-      ),
-      debts: trendValues(
-        points.map((p) => p.debts),
-        debts,
-      ),
+      investments: yearlyTrend(points.map((p) => p.investments)),
+      liquidity: yearlyTrend(points.map((p) => p.cash)),
+      debts: yearlyTrend(points.map((p) => p.debts)),
     };
-  }, [nwHistory.data, investments, debts]);
+  }, [nwHistory.data]);
 
   const series = data?.cashFlowSeries ?? [];
   const expenseByCategory = useMemo(() => {
@@ -345,10 +338,7 @@ export default function OverviewPage() {
       <Card className={cn("col-span-6 gap-0 p-4 animate-fu lg:col-span-3")}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-muted-foreground">{tr("liquidity")}</p>
-          <MiniSparkline
-            values={snapshotTrendValues(liquiditySnapshotHistory)}
-            color="var(--chart-3)"
-          />
+          <MiniSparkline values={kpiSparklines.liquidity} color="var(--chart-3)" />
         </div>
         <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
           <MoneyAmount value={liquidity} currency={currency} />
@@ -422,21 +412,23 @@ export default function OverviewPage() {
       />
 
       {/* Recent expenses & income */}
-      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-6")}>
+      {/* Both recent cards share one fixed height; each list fills it with the rows that fit. */}
+      <Card className={cn("col-span-12 h-[30rem] gap-0 p-4 animate-fu lg:col-span-6")}>
         <div className="flex items-center justify-between">
           <p className="font-display text-base font-semibold">{tr("recentMovements")}</p>
           <Link href="/transactions" className="text-sm font-semibold text-positive">
             {tr("viewAll")}
           </Link>
         </div>
-        <div className="mt-2">
+        <div className="mt-2 min-h-0 flex-1">
           {isLoading ? (
             <p className="py-4 text-sm text-muted-foreground">{tr("loading")}</p>
           ) : (data?.recentTransactions ?? []).length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{tr("noTransactions")}</p>
           ) : (
             <DayGroupedList
-              items={data?.recentTransactions.slice(0, 5) ?? []}
+              fit
+              items={data?.recentTransactions ?? []}
               getKey={(t) => t.id}
               getDate={(t) => t.date}
               renderItem={(t: RecentTx) => (
@@ -465,14 +457,14 @@ export default function OverviewPage() {
       </Card>
 
       {/* Recent investment movements */}
-      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-6")}>
+      <Card className={cn("col-span-12 h-[30rem] gap-0 p-4 animate-fu lg:col-span-6")}>
         <div className="flex items-center justify-between">
           <p className="font-display text-base font-semibold">{tr("recentInvestments")}</p>
           <Link href="/investments" className="text-sm font-semibold text-positive">
             {tr("viewAll")}
           </Link>
         </div>
-        <div className="mt-2">
+        <div className="mt-2 min-h-0 flex-1">
           {investmentTx.isLoading ? (
             <p className="py-4 text-sm text-muted-foreground">{tr("loading")}</p>
           ) : (investmentTx.data ?? []).length === 0 ? (
@@ -481,7 +473,8 @@ export default function OverviewPage() {
             </p>
           ) : (
             <DayGroupedList
-              items={investmentTx.data?.slice(0, 4) ?? []}
+              fit
+              items={investmentTx.data ?? []}
               getKey={(t) => t.id}
               getDate={(t) => t.date}
               renderItem={(t) => {

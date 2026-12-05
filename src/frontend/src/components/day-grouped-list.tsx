@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { groupByDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -32,29 +32,55 @@ export function DayGroupedList<T>({
   getDate,
   renderItem,
   onItemClick,
+  fit = false,
 }: {
   items: T[];
   getKey: (item: T) => string;
   getDate: (item: T) => string | Date;
   renderItem: (item: T) => ReactNode;
   onItemClick?: (item: T) => void;
+  /** Fill the parent's height: show only the rows that fit whole, never a cut-off one. */
+  fit?: boolean;
 }) {
   const groups = groupByDay(items, getDate);
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = ref.current;
+    if (!fit || !list) return;
+    const layout = () => {
+      const rows = [...list.querySelectorAll<HTMLElement>("[data-row]")];
+      const groupEls = [...list.querySelectorAll<HTMLElement>("[data-group]")];
+      for (const el of [...rows, ...groupEls]) el.hidden = false;
+      const bottom = list.getBoundingClientRect().bottom;
+      // Rows are in order, so the first one that spills hides itself and every later one.
+      const spill = rows.findIndex((row) => row.getBoundingClientRect().bottom > bottom + 0.5);
+      if (spill === -1) return;
+      for (const row of rows.slice(spill)) row.hidden = true;
+      for (const group of groupEls) group.hidden = !group.querySelector("[data-row]:not([hidden])");
+      for (const row of rows) delete row.dataset.lastVisible;
+      if (spill > 0) rows[spill - 1].dataset.lastVisible = "";
+    };
+    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [fit, items]);
   return (
-    <div>
+    <div ref={ref} className={cn(fit && "h-full overflow-hidden")}>
       {groups.map((group, gi) => (
-        <div key={group.key} className={GROUP}>
+        <div key={group.key} data-group className={GROUP}>
           <p className={HEADER}>{group.label}</p>
           {group.items.map((item, ri) => {
             const isLast = gi === groups.length - 1 && ri === group.items.length - 1;
             const className = cn(
               ROW,
-              !isLast && "border-b",
+              !isLast && "border-b data-last-visible:border-b-0",
               onItemClick && "transition-colors hover:bg-muted/50",
             );
             return onItemClick ? (
               <button
                 key={getKey(item)}
+                data-row
                 type="button"
                 onClick={() => onItemClick(item)}
                 className={className}
@@ -62,7 +88,7 @@ export function DayGroupedList<T>({
                 {renderItem(item)}
               </button>
             ) : (
-              <div key={getKey(item)} className={className}>
+              <div key={getKey(item)} data-row className={className}>
                 {renderItem(item)}
               </div>
             );

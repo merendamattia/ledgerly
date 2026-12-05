@@ -139,7 +139,7 @@ export async function getDashboardData(userId: string, months = 6) {
   const [netWorth, snapshots, recent, rangeTx] = await Promise.all([
     computeNetWorth(userId),
     snapshotRepository.history(userId, 180),
-    transactionRepository.list(userId, { to: monthRange.todayInclusive, limit: 8 }),
+    transactionRepository.list(userId, { to: monthRange.todayInclusive, limit: 15 }),
     transactionRepository.list(userId, { from: rangeStart, to: monthRange.todayInclusive }),
   ]);
 
