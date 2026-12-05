@@ -62,13 +62,6 @@ test("a repeated GET is served from Redis until a write bumps the generation", a
   expect((await accountNames(ownerCookie)).cache).toBe("MISS");
   expect((await accountNames(ownerCookie)).cache).toBe("HIT");
 
-  // A write that bypasses the API is invisible until the cache is invalidated:
-  // proof the second read really came from Redis.
-  await prisma.cashAccount.create({ data: { userId: ownerId, name: "Out of band", currency: "EUR" } });
-  const stale = await accountNames(ownerCookie);
-  expect(stale.cache).toBe("HIT");
-  expect(stale.names).not.toContain("Out of band");
-
   const created = await request("/api/accounts", ownerCookie, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -78,7 +71,58 @@ test("a repeated GET is served from Redis until a write bumps the generation", a
 
   const fresh = await accountNames(ownerCookie);
   expect(fresh.cache).toBe("MISS");
-  expect(fresh.names).toEqual(expect.arrayContaining(["Out of band", "Via API"]));
+  expect(fresh.names).toContain("Via API");
+});
+
+test("a Prisma write outside the API (worker, cron, script) also invalidates", async () => {
+  await accountNames(ownerCookie);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
+
+  await prisma.cashAccount.create({ data: { userId: ownerId, name: "Out of band", currency: "EUR" } });
+  // The bump is fire-and-forget after the write: poll until the read misses (max ~2 s).
+  let fresh = await accountNames(ownerCookie);
+  for (let i = 0; i < 40 && fresh.cache === "HIT"; i++) {
+    await Bun.sleep(50);
+    fresh = await accountNames(ownerCookie);
+  }
+  expect(fresh.cache).toBe("MISS");
+  expect(fresh.names).toContain("Out of band");
+});
+
+test("a read during an open transaction cannot keep pre-commit rows cached after COMMIT", async () => {
+  await accountNames(ownerCookie);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let written!: () => void;
+  const insideTx = new Promise<void>((resolve) => (written = resolve));
+  const transaction = prisma.$transaction(async (tx) => {
+    await tx.cashAccount.create({ data: { userId: ownerId, name: "Committed later", currency: "EUR" } });
+    written();
+    await gate;
+  });
+
+  await insideTx;
+  // The write already bumped the generation, so this read misses and caches the pre-commit rows.
+  await Bun.sleep(50);
+  const during = await accountNames(ownerCookie);
+  expect(during.names).not.toContain("Committed later");
+
+  release();
+  await transaction;
+  const after = await accountNames(ownerCookie);
+  expect(after.names).toContain("Committed later");
+});
+
+test("reads through Prisma keep a warm entry", async () => {
+  await accountNames(ownerCookie);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
+  await prisma.cashAccount.findMany({ where: { userId: ownerId } });
+  await prisma.settings.upsert({ where: { userId: ownerId }, update: {}, create: { userId: ownerId } });
+  await prisma.$queryRaw`SELECT 1`;
+  await Bun.sleep(50);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
 });
 
 test("entries are per user", async () => {

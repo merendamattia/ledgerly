@@ -1,5 +1,5 @@
 import type { Prisma, RecurringExpense } from "@prisma/client";
-import { prisma } from "../core/db.ts";
+import { prisma, type TransactionClient } from "../core/db.ts";
 import { invalidateTransactionTagCache } from "../services/transactionTagCache.ts";
 import { filterUnfinishedRecurringRules } from "../utils/recurring-status.ts";
 
@@ -14,7 +14,7 @@ export type RecurringBooking = {
 async function withLockedRule<T>(
   userId: string,
   id: string,
-  operation: (tx: Prisma.TransactionClient, rule: RecurringExpense) => Promise<T>,
+  operation: (tx: TransactionClient, rule: RecurringExpense) => Promise<T>,
 ): Promise<T | null> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM recurring_expense WHERE id = ${id} AND "userId" = ${userId} FOR UPDATE`;
