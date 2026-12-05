@@ -160,6 +160,51 @@ export const createDebtSnapshotSchema = z.object({
     .min(1),
 });
 
+// --- Pension funds -----------------------------------------------------------
+export const createPensionFundSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  currency: z.string().trim().length(3).toUpperCase().default("EUR"),
+  note: z.string().trim().max(280).nullable().optional(),
+});
+export const updatePensionFundSchema = createPensionFundSchema.partial();
+
+export const pensionValuationSchema = z.object({
+  date: z.coerce.date(),
+  value: z.number().nonnegative(),
+  units: z.number().positive().nullable().optional(),
+  note: z.string().trim().max(280).nullable().optional(),
+});
+export const updatePensionValuationSchema = pensionValuationSchema.partial();
+
+export const pensionContributionSchema = z
+  .object({
+    date: z.coerce.date(),
+    tfr: z.number().nonnegative().default(0),
+    employee: z.number().nonnegative().default(0),
+    employer: z.number().nonnegative().default(0),
+    note: z.string().trim().max(280).nullable().optional(),
+  })
+  .refine((c) => c.tfr + c.employee + c.employer > 0, {
+    message: "A contribution needs at least one positive amount",
+  });
+export const updatePensionContributionSchema = z.object({
+  date: z.coerce.date().optional(),
+  tfr: z.number().nonnegative().optional(),
+  employee: z.number().nonnegative().optional(),
+  employer: z.number().nonnegative().optional(),
+  note: z.string().trim().max(280).nullable().optional(),
+});
+
+const pensionUnitPriceSchema = z.object({
+  date: z.coerce.date(),
+  price: z.number().positive(),
+});
+/** One or many month-end unit prices (a pasted year from the fund's site). */
+export const pensionUnitPricesSchema = z.object({
+  prices: z.array(pensionUnitPriceSchema).min(1).max(600),
+});
+export const updatePensionUnitPriceSchema = pensionUnitPriceSchema.partial();
+
 // --- Holdings ---------------------------------------------------------------
 export const createHoldingSchema = z.object({
   tickerId: z.string().min(1),

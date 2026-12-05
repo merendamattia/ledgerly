@@ -13,6 +13,7 @@ import { CategoryBreakdownCard } from "@/components/category-breakdown";
 import { DayGroupedList } from "@/components/day-grouped-list";
 import { PeriodPerformance } from "@/components/period-performance";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
+import { PeriodFilter, periodCutoff } from "@/components/period-filter";
 import { NetWorthCompositionChart } from "@/components/charts/net-worth-composition-chart";
 import { AllocationChart } from "@/components/charts/allocation-chart";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
@@ -39,25 +40,6 @@ type KpiDelta = {
 type TrendPoint = { date: string; total: number };
 type ChartMode = "total" | "composition";
 
-const PERIODS = [
-  { value: "1M", label: "1M" },
-  { value: "3M", label: "3M" },
-  { value: "YTD", label: "YTD" },
-  { value: "1Y", label: "1Y" },
-  { value: "Max", label: "Max" },
-] as const;
-const PERIOD_DAYS: Record<string, number> = { "1M": 30, "3M": 90, "1Y": 365 };
-
-/** Resolves the oldest date included by the selected overview period. */
-function periodCutoff(period: string): string | null {
-  if (period === "Max") return null;
-  const d = new Date();
-  d.setUTCHours(0, 0, 0, 0);
-  if (period === "YTD") return `${d.getUTCFullYear()}-01-01`;
-  const days = PERIOD_DAYS[period] ?? 365;
-  d.setUTCDate(d.getUTCDate() - days);
-  return d.toISOString().slice(0, 10);
-}
 
 /** Returns the first day of the current UTC month as an ISO date string. */
 function currentMonthStartISO(): string {
@@ -359,24 +341,7 @@ export default function OverviewPage() {
                 </button>
               ))}
             </div>
-            <div className="grid grid-cols-5 gap-0.5 rounded-lg bg-muted p-0.5 sm:flex">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.value}
-                  type="button"
-                  aria-pressed={period === p.value}
-                  onClick={() => setPeriod(p.value)}
-                  className={cn(
-                    "min-w-0 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors sm:px-2",
-                    period === p.value
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {p.value === "Max" ? tr("max") : p.label}
-                </button>
-              ))}
-            </div>
+            <PeriodFilter value={period} onChange={setPeriod} maxLabel={tr("max")} />
           </div>
         </div>
         {/* Chart is absolutely positioned so it adds no intrinsic height; the

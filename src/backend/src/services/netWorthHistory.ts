@@ -3,6 +3,7 @@ import { cashSnapshotRepository } from "../repositories/cashSnapshot.ts";
 import { cashAccountRepository } from "../repositories/cashAccount.ts";
 import { debtSnapshotRepository } from "../repositories/debtSnapshot.ts";
 import { debtRepository } from "../repositories/debt.ts";
+import { pensionValueHistory } from "./pension.ts";
 import { getFxRate } from "./market/fx.ts";
 import { computeInvestmentHistory } from "./investmentHistory.ts";
 
@@ -13,6 +14,7 @@ export interface NetWorthPoint {
   cash: number;
   credits: number;
   otherAssets: number;
+  pension: number;
   investments: number;
   debts: number;
   totalValue: number;
@@ -34,14 +36,16 @@ export async function computeNetWorthHistory(
   userId: string,
   resolveFxRate: FxRateResolver = getFxRate,
 ): Promise<NetWorthPoint[]> {
-  const [baseCurrency, inv, cashSnaps, debtSnaps, accounts, debtsRows] = await Promise.all([
-    settingsRepository.baseCurrency(userId),
-    computeInvestmentHistory(userId, resolveFxRate),
-    cashSnapshotRepository.history(userId),
-    debtSnapshotRepository.history(userId),
-    cashAccountRepository.list(userId),
-    debtRepository.list(userId),
-  ]);
+  const [baseCurrency, inv, cashSnaps, debtSnaps, accounts, debtsRows, pensionVals] =
+    await Promise.all([
+      settingsRepository.baseCurrency(userId),
+      computeInvestmentHistory(userId, resolveFxRate),
+      cashSnapshotRepository.history(userId),
+      debtSnapshotRepository.history(userId),
+      cashAccountRepository.list(userId),
+      debtRepository.list(userId),
+      pensionValueHistory(userId),
+    ]);
   const invByDate = new Map(inv.map((p) => [p.date, p.value]));
   const accountsById = new Map(accounts.map((a) => [a.id, a]));
 
@@ -50,6 +54,7 @@ export async function computeNetWorthHistory(
   for (const account of accounts) currencies.add(account.currency);
   for (const snapshot of debtSnaps) currencies.add(snapshot.debt.currency);
   for (const debt of debtsRows) currencies.add(debt.currency);
+  for (const v of pensionVals) currencies.add(v.fund.currency);
   const fxByCurrency = new Map<string, number>(
     await Promise.all(
       [...currencies].map(async (currency) => [
@@ -95,16 +100,26 @@ export async function computeNetWorthHistory(
     debtById.set(d.id, arr);
   }
 
+  // Pension: each fund's value (official or unit-price mark) applies from its date onward.
+  const pensionByFund = new Map<string, { date: number; value: number }[]>();
+  for (const v of pensionVals) {
+    const arr = pensionByFund.get(v.fundId) ?? [];
+    arr.push({ date: dayMsOf(v.date), value: Number(v.value) * fx(v.fund.currency) });
+    pensionByFund.set(v.fundId, arr);
+  }
+
   const starts: number[] = [];
   if (inv.length) starts.push(new Date(inv[0].date).getTime());
   for (const arr of cashByAccount.values()) if (arr.length) starts.push(arr[0].date);
   for (const arr of debtById.values()) if (arr.length) starts.push(arr[0].date);
+  for (const arr of pensionByFund.values()) if (arr.length) starts.push(arr[0].date);
   if (starts.length === 0) return [];
   const startMs = Math.min(...starts);
 
   const ptr = new Map<string, number>();
   for (const id of cashByAccount.keys()) ptr.set(`c:${id}`, -1);
   for (const id of debtById.keys()) ptr.set(`d:${id}`, -1);
+  for (const id of pensionByFund.keys()) ptr.set(`p:${id}`, -1);
 
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
@@ -138,15 +153,24 @@ export async function computeNetWorthHistory(
       if (p >= 0) debts += arr[p].value;
     }
 
+    let pension = 0;
+    for (const [id, arr] of pensionByFund) {
+      let p = ptr.get(`p:${id}`)!;
+      while (p + 1 < arr.length && arr[p + 1].date <= dayMs) p++;
+      ptr.set(`p:${id}`, p);
+      if (p >= 0) pension += arr[p].value;
+    }
+
     const investments = invByDate.get(isoDay(day)) ?? 0;
     points.push({
       date: isoDay(day),
       cash,
       credits,
       otherAssets,
+      pension,
       investments,
       debts,
-      totalValue: cash + credits + otherAssets + investments - debts,
+      totalValue: cash + credits + otherAssets + pension + investments - debts,
     });
   }
   return points;

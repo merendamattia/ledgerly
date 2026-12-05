@@ -8,11 +8,13 @@ import { Eye, EyeOff } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AccountSnapshotWorkbench } from "@/components/account-snapshot-workbench";
+import { PensionWorkbench } from "@/components/pension-workbench";
 import type { SelectedTicker } from "@/components/ticker-search";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
 import { PeriodPerformance } from "@/components/period-performance";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
+import { PeriodFilter, periodCutoff } from "@/components/period-filter";
 import { AllocationChart } from "@/components/charts/allocation-chart";
 import { RebalanceCard } from "@/components/rebalance-card";
 import { PillarsCard } from "@/components/pillars-card";
@@ -37,25 +39,6 @@ type Holding = DashboardData["netWorth"]["holdings"][number];
 // Positions ledger column template — desktop only; below md rows stack.
 const POS_COLS =
   "grid-cols-[minmax(0,1.4fr)_84px_90px_104px_104px_116px_116px_120px_92px]";
-const PERIODS = [
-  { value: "1M", label: "1M" },
-  { value: "3M", label: "3M" },
-  { value: "YTD", label: "YTD" },
-  { value: "1Y", label: "1Y" },
-  { value: "Max", label: "Max" },
-] as const;
-const PERIOD_DAYS: Record<string, number> = { "1M": 30, "3M": 90, "1Y": 365 };
-
-/** Returns the earliest ISO day to include for a period, or `null` for Max. */
-function periodCutoff(period: string): string | null {
-  if (period === "Max") return null;
-  const d = new Date();
-  d.setUTCHours(0, 0, 0, 0);
-  if (period === "YTD") return `${d.getUTCFullYear()}-01-01`;
-  const days = PERIOD_DAYS[period] ?? 365;
-  d.setUTCDate(d.getUTCDate() - days);
-  return d.toISOString().slice(0, 10);
-}
 
 const CLASS_COLOR: Record<string, string> = {
   EQUITY: "var(--chart-1)",
@@ -144,6 +127,13 @@ export default function InvestmentsPage() {
   ];
   const totalValue = useMemo(() => holdings.reduce((s, h) => s + h.value, 0), [holdings]);
 
+  if (searchParams.get("view") === "pension") {
+    return (
+      <div className="grid grid-cols-12 gap-4 md:gap-5">
+        <PensionWorkbench />
+      </div>
+    );
+  }
   if (searchParams.get("view") === "accounts") {
     return (
       <div className="grid grid-cols-12 gap-4 md:gap-5">
@@ -202,23 +192,7 @@ export default function InvestmentsPage() {
               {t("invested")} <MoneyAmount value={stats.invested} currency={currency} />
             </p>
           </div>
-          <div className="flex gap-0.5 self-start rounded-lg bg-muted p-0.5">
-            {PERIODS.map((p) => (
-              <button
-                key={p.value}
-                type="button"
-                onClick={() => setPeriod(p.value)}
-                className={cn(
-                  "rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
-                  period === p.value
-                    ? "bg-card text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {p.value === "Max" ? t("max") : p.label}
-              </button>
-            ))}
-          </div>
+          <PeriodFilter value={period} onChange={setPeriod} maxLabel={t("max")} className="self-start" />
         </div>
         <div className="mt-4">
           {series.length >= 2 || history.isLoading ? (

@@ -420,7 +420,8 @@ export async function loadFinancialForecastInputs(userId: string, cutoff = new D
     current: {
       cash: current.cash,
       credits: current.credits,
-      otherAssets: current.otherAssets,
+      // Pension is locked until retirement: held flat with the other illiquid assets.
+      otherAssets: current.otherAssets + current.pension,
       investments: current.investments,
       ...investmentSleeves,
       debts: current.debts,

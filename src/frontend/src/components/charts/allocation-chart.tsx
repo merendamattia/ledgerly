@@ -25,6 +25,7 @@ const LABELS: Record<string, string> = {
   CASH: "Cash",
   CREDIT: "Credits",
   OTHER_ASSET: "Other assets",
+  PENSION: "Pension",
   EQUITY: "Equity",
   ETF: "ETF",
   CRYPTO: "Crypto",

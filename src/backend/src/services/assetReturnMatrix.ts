@@ -1,5 +1,6 @@
 import { holdingRepository } from "../repositories/holding.ts";
 import { investmentTransactionRepository } from "../repositories/investmentTransaction.ts";
+import { pensionRepository } from "../repositories/pension.ts";
 import { priceRepository } from "../repositories/price.ts";
 import { compareText } from "../utils/sort.ts";
 
@@ -56,18 +57,28 @@ function valueOnOrBefore(series: { date: number; close: number }[], boundary: nu
   return best >= 0 ? series[best].close : null;
 }
 
-/** Annual asset-return matrix from each currently-held asset's first transaction. */
-export async function computeAssetReturnMatrix(userId: string): Promise<AssetReturnMatrix> {
+interface ReturnSource {
+  id: string;
+  name: string;
+  symbol: string;
+  type: string;
+  currency: string;
+  firstAddedMs: number;
+  series: { date: number; close: number }[];
+}
+
+/** Held tickers, valued from their market (or manual) price history. */
+async function tickerSources(userId: string): Promise<ReturnSource[]> {
   const holdings = await holdingRepository.list(userId);
   const tickerIds = [...new Set(holdings.map((h) => h.tickerId))];
-  if (tickerIds.length === 0) return { monthLabels: MONTH_LABELS, years: [] };
+  if (tickerIds.length === 0) return [];
 
   const [allTxs, prices] = await Promise.all([
     investmentTransactionRepository.listAll(userId),
     priceRepository.seriesByTickerIds(tickerIds),
   ]);
   const txs = allTxs.filter((tx) => tickerIds.includes(tx.tickerId));
-  if (txs.length === 0) return { monthLabels: MONTH_LABELS, years: [] };
+  if (txs.length === 0) return [];
 
   const txByTicker = new Map<string, typeof txs>();
   const providerByTicker = new Map(holdings.map((h) => [h.tickerId, h.ticker.provider]));
@@ -102,27 +113,62 @@ export async function computeAssetReturnMatrix(userId: string): Promise<AssetRet
     pricesByTicker.set(tickerId, arr);
   }
 
-  const firstDates = [...txByTicker.values()].map((rows) => dayMsOf(rows[0].date));
-  const firstYear = new Date(Math.min(...firstDates)).getUTCFullYear();
+  const sources: ReturnSource[] = [];
+  for (const holding of holdings) {
+    const tickerTxs = txByTicker.get(holding.tickerId);
+    const series = pricesByTicker.get(holding.tickerId) ?? [];
+    if (!tickerTxs?.length || series.length === 0) continue;
+    sources.push({
+      id: holding.tickerId,
+      name: holding.ticker.name,
+      symbol: holding.ticker.symbol,
+      type: holding.ticker.type,
+      currency: holding.ticker.currency,
+      firstAddedMs: dayMsOf(tickerTxs[0].date),
+      series,
+    });
+  }
+  return sources;
+}
+
+/** Pension funds, valued from the compartment's public month-end unit prices. */
+async function pensionSources(userId: string): Promise<ReturnSource[]> {
+  const funds = await pensionRepository.unitPriceHistory(userId);
+  return funds.map((fund) => {
+    const series = fund.unitPrices.map((p) => ({ date: dayMsOf(p.date), close: Number(p.price) }));
+    return {
+      id: fund.id,
+      name: fund.name,
+      symbol: "PENSION",
+      type: "PENSION",
+      currency: fund.currency,
+      firstAddedMs: series[0].date,
+      series,
+    };
+  });
+}
+
+/** Annual asset-return matrix from each held asset's first transaction (or a fund's first unit price). */
+export async function computeAssetReturnMatrix(userId: string): Promise<AssetReturnMatrix> {
+  const [tickers, pensions] = await Promise.all([tickerSources(userId), pensionSources(userId)]);
+  const sources = [...tickers, ...pensions].sort(
+    (a, b) => compareText(a.name, b.name) || compareText(a.symbol, b.symbol),
+  );
+  if (sources.length === 0) return { monthLabels: MONTH_LABELS, years: [] };
+
+  const firstYear = new Date(Math.min(...sources.map((src) => src.firstAddedMs))).getUTCFullYear();
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
   const todayMs = today.getTime();
   const currentYear = today.getUTCFullYear();
-  const sortedHoldings = [...holdings].sort((a, b) =>
-    compareText(a.ticker.name, b.ticker.name) || compareText(a.ticker.symbol, b.ticker.symbol),
-  );
 
   const years: AssetReturnMatrixYear[] = [];
   for (let year = firstYear; year <= currentYear; year++) {
     const rows: AssetReturnMatrixRow[] = [];
     const yearEnd = Date.UTC(year, 11, 31);
 
-    for (const holding of sortedHoldings) {
-      const tickerTxs = txByTicker.get(holding.tickerId);
-      const series = pricesByTicker.get(holding.tickerId) ?? [];
-      if (!tickerTxs?.length || series.length === 0) continue;
-
-      const firstAddedMs = dayMsOf(tickerTxs[0].date);
+    for (const src of sources) {
+      const { series, firstAddedMs } = src;
       if (firstAddedMs > yearEnd) continue;
 
       const start = valueOnOrBefore(series, Date.UTC(year - 1, 11, 31));
@@ -134,12 +180,12 @@ export async function computeAssetReturnMatrix(userId: string): Promise<AssetRet
       const end = [...months].reverse().find((value): value is number => value != null) ?? null;
 
       rows.push({
-        id: holding.tickerId,
-        name: holding.ticker.name,
-        symbol: holding.ticker.symbol,
-        type: holding.ticker.type,
-        currency: holding.ticker.currency,
-        firstAdded: isoDay(tickerTxs[0].date),
+        id: src.id,
+        name: src.name,
+        symbol: src.symbol,
+        type: src.type,
+        currency: src.currency,
+        firstAdded: isoDay(new Date(firstAddedMs)),
         start,
         months,
         returnPct: start != null && start !== 0 && end != null ? (end / start - 1) * 100 : null,

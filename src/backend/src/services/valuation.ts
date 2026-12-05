@@ -2,6 +2,7 @@ import { settingsRepository } from "../repositories/settings.ts";
 import { cashAccountRepository } from "../repositories/cashAccount.ts";
 import { debtRepository } from "../repositories/debt.ts";
 import { holdingRepository } from "../repositories/holding.ts";
+import { pensionValueHistory } from "./pension.ts";
 import { getFxRate } from "./market/fx.ts";
 import { latestPrices } from "./market/quotes.ts";
 
@@ -30,10 +31,11 @@ export interface NetWorth {
   cash: number; // LIQUIDITY accounts only
   credits: number; // CREDIT accounts (receivables)
   otherAssets: number; // OTHER_ASSET accounts
+  pension: number; // every pension fund: latest valuation marked to its newest unit price
   investments: number;
   debts: number;
   total: number;
-  allocation: Record<string, number>; // CASH/CREDIT/OTHER_ASSET + per TickerType, in base currency
+  allocation: Record<string, number>; // CASH/CREDIT/OTHER_ASSET/PENSION + per TickerType, in base currency
   holdings: HoldingValuation[];
 }
 
@@ -46,17 +48,19 @@ export async function computeNetWorth(
   userId: string,
   resolveFxRate: FxRateResolver = getFxRate,
 ): Promise<NetWorth> {
-  const [baseCurrency, accounts, holdings, debtRows] = await Promise.all([
+  const [baseCurrency, accounts, holdings, debtRows, pensionValuations] = await Promise.all([
     settingsRepository.baseCurrency(userId),
     cashAccountRepository.list(userId),
     holdingRepository.list(userId),
     debtRepository.list(userId),
+    pensionValueHistory(userId),
   ]);
 
   const currencies = new Set<string>();
   for (const account of accounts) currencies.add(account.currency);
   for (const holding of holdings) currencies.add(holding.ticker.currency);
   for (const debt of debtRows) currencies.add(debt.currency);
+  for (const v of pensionValuations) currencies.add(v.fund.currency);
 
   const fxByCurrency = new Map(
     await Promise.all(
@@ -83,11 +87,20 @@ export async function computeNetWorth(
     else if (account.type !== "BROKER") cash += value;
   }
 
+  // Pension funds: each fund's latest value, marked to unit prices (history is ascending,
+  // so the last row per fund wins). No valuation yet → the fund counts 0.
+  const latestPension = new Map<string, number>();
+  for (const v of pensionValuations) {
+    latestPension.set(v.fundId, Number(v.value) * (fxByCurrency.get(v.fund.currency) ?? 1));
+  }
+  const pension = [...latestPension.values()].reduce((sum, value) => sum + value, 0);
+
   // Holdings valued at latest price, converted to base currency.
   const allocation: Record<string, number> = {
     CASH: cash,
     CREDIT: credits,
     OTHER_ASSET: otherAssets,
+    ...(pension > 0 ? { PENSION: pension } : {}),
   };
   const detail: HoldingValuation[] = [];
   let investments = 0;
@@ -135,9 +148,10 @@ export async function computeNetWorth(
     cash,
     credits,
     otherAssets,
+    pension,
     investments,
     debts,
-    total: cash + credits + otherAssets + investments - debts,
+    total: cash + credits + otherAssets + pension + investments - debts,
     allocation,
     holdings: detail,
   };

@@ -794,7 +794,9 @@ function buildChartLayout({ legendSlot, xAxisSlot, showBrush, brushHeight }: Opt
       left: 8,
       right: 8,
       top: legendTop ? 42 : 16,
-      bottom: 8 + brushGap + (legendBottom ? 34 : 0),
+      // ECharts only keeps x labels inside the canvas, not inside this inset, so
+      // a bottom legend must also clear the label row hanging below the axis.
+      bottom: 8 + brushGap + (legendBottom ? 34 + (showBrush ? 0 : 16) : 0),
     },
     brushBottom: legendBottom ? 34 : 6,
   };

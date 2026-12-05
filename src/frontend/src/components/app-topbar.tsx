@@ -128,7 +128,6 @@ export function AppTopbar() {
   const showSearch = pathname.startsWith("/transactions");
   const showPeriod = pathname.startsWith("/cashflow");
   const showWealthNav = pathname.startsWith("/investments");
-  const showAccounts = searchParams.get("view") === "accounts";
   const addMode = addModeFor(pathname);
   const secondaryNavItems = visibleSecondaryNavItems(session?.user.role);
   const moreActive = secondaryNavItems.some((item) =>
@@ -148,28 +147,27 @@ export function AppTopbar() {
     </label>
   );
 
+  const wealthView = searchParams.get("view");
+  const wealthTabs = [
+    { href: "/investments", label: nav("portfolio"), active: wealthView !== "accounts" && wealthView !== "pension" },
+    { href: "/investments?view=accounts", label: nav("accounts"), active: wealthView === "accounts" },
+    { href: "/investments?view=pension", label: nav("pension"), active: wealthView === "pension" },
+  ];
   const wealthNav = (
     <nav aria-label={nav("wealthViews")} className={cn(SEGMENTED_CONTROL_CLASS, "flex min-w-0")}>
-      <Link
-        href="/investments"
-        aria-current={!showAccounts ? "page" : undefined}
-        className={cn(
-          SEGMENTED_CONTROL_ITEM_CLASS,
-          !showAccounts ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
-        )}
-      >
-        {nav("portfolio")}
-      </Link>
-      <Link
-        href="/investments?view=accounts"
-        aria-current={showAccounts ? "page" : undefined}
-        className={cn(
-          SEGMENTED_CONTROL_ITEM_CLASS,
-          showAccounts ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
-        )}
-      >
-        {nav("accounts")}
-      </Link>
+      {wealthTabs.map((tab) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={tab.active ? "page" : undefined}
+          className={cn(
+            SEGMENTED_CONTROL_ITEM_CLASS,
+            tab.active ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
+          )}
+        >
+          {tab.label}
+        </Link>
+      ))}
     </nav>
   );
 

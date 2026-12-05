@@ -35,6 +35,7 @@ import { useSession } from "@/lib/auth-client";
 import { AccountSecurityCard } from "@/components/account-security-card";
 import { UserManagementCard } from "@/components/user-management-card";
 import { AdvancedSettingsCard } from "@/components/advanced-settings-card";
+import { PensionFundsSettingsCard } from "@/components/pension-workbench";
 import {
   useCategories,
   useCreateCategory,
@@ -358,6 +359,7 @@ export default function SettingsPage() {
       <LanguageCard />
       <BaseCurrencyCard />
       <CategoriesCard />
+      <PensionFundsSettingsCard />
       <AccountSecurityCard />
       <AdvancedSettingsCard />
       <AdminSettingsSection />

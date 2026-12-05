@@ -4,6 +4,7 @@ import { cashAccountRepository } from "../repositories/cashAccount.ts";
 import { debtRepository } from "../repositories/debt.ts";
 import { cashSnapshotRepository } from "../repositories/cashSnapshot.ts";
 import { debtSnapshotRepository } from "../repositories/debtSnapshot.ts";
+import { pensionValueHistory } from "./pension.ts";
 import { tickerRepository } from "../repositories/ticker.ts";
 import { priceRepository } from "../repositories/price.ts";
 import { fxRepository } from "../repositories/fx.ts";
@@ -12,9 +13,9 @@ import { sortByText } from "../utils/sort.ts";
 import { latestPrice, latestPrices, type Quote } from "./market/quotes.ts";
 
 export interface MatrixRow {
-  id: string; // tickerId | cashAccountId | debtId
+  id: string; // tickerId | cashAccountId | debtId | pensionFundId
   label: string; // ticker.symbol | account.name | debt.name
-  type: "TICKER" | "CASH" | "DEBT";
+  type: "TICKER" | "CASH" | "DEBT" | "PENSION";
   currency: string;
   current: number; // current value in base currency (the "Value" column)
   values: number[]; // base-currency value at each month boundary
@@ -88,15 +89,17 @@ const EMPTY: AssetMatrix = {
  * net-worth-in-other-currency rows below use historical FX/prices.
  */
 export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
-  const [baseCurrency, txs, accounts, debtRows, cashSnaps, debtSnaps, tickers] = await Promise.all([
-    settingsRepository.baseCurrency(userId),
-    investmentTransactionRepository.listAll(userId),
-    cashAccountRepository.list(userId),
-    debtRepository.list(userId),
-    cashSnapshotRepository.history(userId),
-    debtSnapshotRepository.history(userId),
-    tickerRepository.list(userId),
-  ]);
+  const [baseCurrency, txs, accounts, debtRows, cashSnaps, debtSnaps, tickers, pensionVals] =
+    await Promise.all([
+      settingsRepository.baseCurrency(userId),
+      investmentTransactionRepository.listAll(userId),
+      cashAccountRepository.list(userId),
+      debtRepository.list(userId),
+      cashSnapshotRepository.history(userId),
+      debtSnapshotRepository.history(userId),
+      tickerRepository.list(userId),
+      pensionValueHistory(userId),
+    ]);
 
   // Current FX per currency in play (cache-first, no provider on this path).
   const currencies = new Set<string>([baseCurrency]);
@@ -105,6 +108,7 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
   for (const d of debtRows) currencies.add(d.currency);
   for (const s of cashSnaps) currencies.add(s.cashAccount.currency);
   for (const s of debtSnaps) currencies.add(s.debt.currency);
+  for (const v of pensionVals) currencies.add(v.fund.currency);
   const fxByCurrency = new Map<string, number>(
     await Promise.all(
       [...currencies].map(async (cur) => [cur, await getFxRate(cur, baseCurrency)] as const),
@@ -119,6 +123,7 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
   for (const s of debtSnaps) starts.push(dayMsOf(s.date));
   for (const a of accounts) starts.push(dayMsOf(a.updatedAt));
   for (const d of debtRows) starts.push(dayMsOf(d.updatedAt));
+  for (const v of pensionVals) starts.push(dayMsOf(v.date));
   if (starts.length === 0) return { ...EMPTY, baseCurrency };
 
   const start = new Date(Math.min(...starts));
@@ -242,6 +247,22 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
     ).map((v) => v ?? 0),
   });
 
+  // ── Pension rows (marked valuations as step functions, current = latest) ──
+  const pensionStepsByFund = new Map<string, { name: string; currency: string; steps: { date: number; val: number }[] }>();
+  for (const v of pensionVals) {
+    const entry = pensionStepsByFund.get(v.fundId) ?? { name: v.fund.name, currency: v.fund.currency, steps: [] };
+    entry.steps.push({ date: dayMsOf(v.date), val: Number(v.value) * fx(v.fund.currency) });
+    pensionStepsByFund.set(v.fundId, entry);
+  }
+  const pensionRows: MatrixRow[] = [...pensionStepsByFund].map(([id, fund]) => ({
+    id,
+    label: fund.name,
+    type: "PENSION",
+    currency: fund.currency,
+    current: fund.steps.at(-1)?.val ?? 0,
+    values: sampleOnOrBefore(fund.steps, boundaries).map((v) => v ?? 0),
+  }));
+
   // ── Groups (ordered as the spreadsheet) ────────────────────────────────────
   const allGroups: MatrixGroup[] = [
     { category: "Stocks - ETF", rows: tickerRowsByType((t) => t === "ETF" || t === "EQUITY") },
@@ -258,6 +279,7 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
         ...tickerRowsByType((t) => t === "COMMODITY"),
       ],
     },
+    { category: "Pension", rows: pensionRows },
     {
       category: "Receivables",
       rows: accounts.filter((a) => a.category === "CREDIT").map(cashRow),

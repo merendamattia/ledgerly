@@ -46,6 +46,7 @@ model User {
   pushSubscriptions      PushSubscription[]
   financialForecasts     FinancialForecastSnapshot[]
   financialForecastState FinancialForecastState?
+  pensionFunds           PensionFund[]
 
   @@map("user")
 }
@@ -662,4 +663,70 @@ model CronRun {
   @@index([jobId])
   @@index([startedAt])
   @@map("cron_run")
+}
+
+/// A pension fund position (e.g. Fon.Te. — Dinamico). Its value comes only from
+/// manually entered official valuations; contributions are tracked here and
+/// never touch ordinary income/expense/investment cash flow.
+model PensionFund {
+  id            String                @id @default(cuid())
+  userId        String
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  currency      String                @default("EUR")
+  note          String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  valuations    PensionValuation[]
+  contributions PensionContribution[]
+  unitPrices    PensionUnitPrice[]
+
+  @@index([userId])
+  @@map("pension_fund")
+}
+
+/// Public month-end value of one unit of the fund's compartment (e.g. Fon.Te.
+/// Dinamico), independent of the member's own units. Drives the fund's returns.
+model PensionUnitPrice {
+  id        String      @id @default(cuid())
+  fundId    String
+  fund      PensionFund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  date      DateTime    @db.Date
+  price     Decimal     @db.Decimal(20, 6)
+  createdAt DateTime    @default(now())
+
+  @@unique([fundId, date])
+  @@map("pension_unit_price")
+}
+
+/// Official position value at a date (usually month end, from the member area).
+model PensionValuation {
+  id        String      @id @default(cuid())
+  fundId    String
+  fund      PensionFund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  date      DateTime    @db.Date
+  value     Decimal     @db.Decimal(20, 2)
+  units     Decimal?    @db.Decimal(28, 10)
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@unique([fundId, date])
+  @@map("pension_valuation")
+}
+
+/// A contribution credited to the fund (usually a quarterly remittance), split
+/// into TFR, employee and employer shares as shown on the payslip.
+model PensionContribution {
+  id        String      @id @default(cuid())
+  fundId    String
+  fund      PensionFund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  date      DateTime    @db.Date
+  tfr       Decimal     @default(0) @db.Decimal(20, 2)
+  employee  Decimal     @default(0) @db.Decimal(20, 2)
+  employer  Decimal     @default(0) @db.Decimal(20, 2)
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@index([fundId, date])
+  @@map("pension_contribution")
 }
