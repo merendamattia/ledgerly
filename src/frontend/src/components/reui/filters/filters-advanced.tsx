@@ -1541,6 +1541,8 @@ export function FiltersAdvancedPanel<V, O>({
       if (rowStateStore.has(issue.nodeId)) visible.set(issue.nodeId, issue)
     }
     return visible
+    // rowStateStore is a mutable Map; rowStateVersion is the signal that it changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [issues, rowStateStore, rowStateVersion])
 
   /** Says out loud that a VISIBLE error has appeared, which would

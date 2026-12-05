@@ -232,7 +232,8 @@ function ManualAssetForm({
 }) {
   const { tickerTypes } = useLocaleLabels();
   const t = useTranslations("tickerSearch");
-  const { CRYPTO: _crypto, ...manualTypes } = tickerTypes; // crypto is never added by hand
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- crypto is never added by hand
+  const { CRYPTO: _crypto, ...manualTypes } = tickerTypes;
   const looksLikeIsin = ISIN_RE.test(initialTerm.trim().toUpperCase());
   const addManual = useAddManualAsset();
   const [symbol, setSymbol] = useState(initialTerm.trim().toUpperCase());

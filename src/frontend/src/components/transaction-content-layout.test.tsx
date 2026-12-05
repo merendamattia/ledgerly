@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { Children, createElement, type ReactElement } from "react";
+
+type El = ReactElement<{ className: string; "aria-label"?: string }>;
 import { TransactionContentLayout } from "./transaction-content-layout";
 
 test("keeps sidebar widgets after movements when no period summary is active", () => {
@@ -9,7 +11,7 @@ test("keeps sidebar widgets after movements when no period summary is active", (
     sidebar: createElement("span", null, "sidebar"),
     movements: createElement("span", null, "movements"),
   });
-  const children = Children.toArray((layout.props as { children: ReactElement[] }).children) as ReactElement[];
+  const children = Children.toArray((layout.props as { children: El[] }).children) as El[];
   const [movements, sidebar] = children;
 
   expect(children.map((child) => child.type)).toEqual(["div", "aside"]);
@@ -26,7 +28,7 @@ test("emits Activity insights before movements in DOM order", () => {
     sidebar: createElement("span", null, "sidebar"),
     movements: createElement("span", null, "movements"),
   });
-  const children = Children.toArray((layout.props as { children: ReactElement[] }).children) as ReactElement[];
+  const children = Children.toArray((layout.props as { children: El[] }).children) as El[];
   const [summary, movements, sidebar] = children;
 
   expect(children.map((child) => child.type)).toEqual(["section", "div", "aside"]);

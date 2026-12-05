@@ -39,7 +39,9 @@ function LocaleProvider({
   }, [locale]);
 
   return (
-    <NextIntlClientProvider locale={locale} messages={getMessages(locale)}>
+    // Dates are formatted by lib/format, not next-intl; a fixed zone keeps the
+    // server and client render identical (next-intl logs ENVIRONMENT_FALLBACK without it).
+    <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="UTC">
       {children}
     </NextIntlClientProvider>
   );

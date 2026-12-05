@@ -2941,7 +2941,6 @@ function CascaderEmpty({
   className,
   children,
   // Accepted and ignored; destructured so it is never spread onto the DOM.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   skeletonRows,
   ...props
 }: CascaderEmptyProps) {

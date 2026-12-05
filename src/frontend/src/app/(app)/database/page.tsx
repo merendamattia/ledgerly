@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/data-table";
 import { useTables, useTableData } from "@/hooks/use-database";
 import { truncate } from "@/lib/format";
@@ -14,6 +15,11 @@ import { AdminGuard } from "@/components/admin-guard";
 
 const PAGE = 50;
 type Row = Record<string, unknown>;
+
+function cellText(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
 
 /** Renders the read-only database browser for inspecting app tables. */
 export default function DatabasePage() {
@@ -62,13 +68,7 @@ export default function DatabasePage() {
         header: col.name,
         className: "whitespace-nowrap",
         cell: (row: Row) => {
-          const value = row[col.name];
-          const text =
-            value === null || value === undefined
-              ? "—"
-              : typeof value === "object"
-                ? JSON.stringify(value)
-                : String(value);
+          const text = cellText(row[col.name]);
           return (
             <span title={text} className="font-mono text-xs">
               {truncate(text, 48)}
@@ -118,7 +118,34 @@ export default function DatabasePage() {
                 />
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Phones: one card per row (field → value); tables start at md. */}
+              <ul className="flex flex-col gap-3 md:hidden">
+                {data.isLoading
+                  ? Array.from({ length: 3 }, (_, i) => (
+                      <li key={i}>
+                        <Skeleton className="h-28 w-full" />
+                      </li>
+                    ))
+                  : rows.map((row) => (
+                      <li key={String(row.id ?? JSON.stringify(row))} className="rounded-lg border p-3">
+                        <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1.5 text-xs">
+                          {(data.data?.columns ?? []).map((col) => (
+                            <div key={col.name} className="contents">
+                              <dt title={col.name} className="truncate text-muted-foreground">{col.name}</dt>
+                              <dd className="font-mono break-all">{truncate(cellText(row[col.name]), 120)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </li>
+                    ))}
+                {!data.isLoading && rows.length === 0 && (
+                  <li className="py-6 text-center text-sm text-muted-foreground">
+                    {search ? t("noMatches") : t("empty")}
+                  </li>
+                )}
+              </ul>
+
+              <div className="hidden overflow-x-auto md:block">
                 <DataTable
                   columns={columns}
                   data={rows}

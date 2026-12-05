@@ -39,6 +39,7 @@ import { SankeyChart, type SankeySeriesOption } from "echarts/charts";
 import { motion, useReducedMotion } from "motion/react";
 import type { ComposeOption } from "echarts/core";
 import * as echarts from "echarts/core";
+import { ChartDataTable, formatCell } from "@/components/evilcharts/ui/chart-data-table";
 
 // Re-export the shared types that were previously declared inline here, so
 // existing consumers/examples keep importing them from the chart module.
@@ -1406,8 +1407,18 @@ export function EChartsSankeyChart({
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
       <div className="relative min-h-0 w-full flex-1">
-        <div ref={mountRef} className="h-full min-h-0 w-full" />
+        <div ref={mountRef} aria-hidden className="h-full min-h-0 w-full" />
       </div>
+
+      {!isLoading && (
+        <ChartDataTable
+          rows={data.links.map((link) => {
+            const from = data.nodes[link.source]?.name ?? "";
+            const to = data.nodes[link.target]?.name ?? "";
+            return [`${(typeof config[from]?.label === "string" ? (config[from]?.label as string) : from)} → ${(typeof config[to]?.label === "string" ? (config[to]?.label as string) : to)}`, formatCell(link.value, tooltipSlot.valueFormatter)];
+          })}
+        />
+      )}
 
       {isLoading && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">

@@ -58,6 +58,7 @@ import type { ComposeOption, ImagePatternObject } from "echarts/core";
 import { LineChart, type LineSeriesOption } from "echarts/charts";
 import { motion, useReducedMotion } from "motion/react";
 import * as echarts from "echarts/core";
+import { ChartDataTable, formatCell } from "@/components/evilcharts/ui/chart-data-table";
 
 // Re-export the shared types that were previously declared inline here, so
 // existing consumers/examples keep importing them from the chart module.
@@ -2325,8 +2326,18 @@ export function EChartsAreaChart<TData extends Record<string, unknown>>({
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
       <div className="relative min-h-0 w-full flex-1">
-        <div ref={mountRef} className="h-full min-h-0 w-full" />
+        <div ref={mountRef} aria-hidden className="h-full min-h-0 w-full" />
       </div>
+
+      {!isLoading && (
+        <ChartDataTable
+          columns={[xAxisSlot.label ?? "", ...seriesKeys.map((key) => (typeof config[key]?.label === "string" ? (config[key]?.label as string) : key))]}
+          rows={data.map((row, i) => [
+            xAxisSlot.tickFormatter?.(String(row[xCategoryKey]), i) ?? String(row[xCategoryKey]),
+            ...seriesKeys.map((key) => formatCell(row[key], tooltipSlot.valueFormatter)),
+          ])}
+        />
+      )}
 
       {legendSlot.present && !isLoading && (
         <LegendOverlay

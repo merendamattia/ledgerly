@@ -58,6 +58,7 @@ import { BarChart, type BarSeriesOption } from "echarts/charts";
 import { sampleGradient } from "@/components/evilcharts/ui/echarts-dot";
 import { motion, useReducedMotion } from "motion/react";
 import * as echarts from "echarts/core";
+import { ChartDataTable, formatCell } from "@/components/evilcharts/ui/chart-data-table";
 
 // Re-export the shared types that were previously declared inline here, so
 // existing consumers/examples keep importing them from the chart module.
@@ -2184,8 +2185,18 @@ export function EChartsBarChart<TData extends Record<string, unknown>>({
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
       <div className="relative min-h-0 w-full flex-1">
-        <div ref={mountRef} className="h-full min-h-0 w-full" />
+        <div ref={mountRef} aria-hidden className="h-full min-h-0 w-full" />
       </div>
+
+      {!isLoading && (
+        <ChartDataTable
+          columns={[categorySlot.label ?? "", ...seriesKeys.map((key) => (typeof config[key]?.label === "string" ? (config[key]?.label as string) : key))]}
+          rows={data.map((row, i) => [
+            categorySlot.tickFormatter?.(String(row[categoryKey]), i) ?? String(row[categoryKey]),
+            ...seriesKeys.map((key) => formatCell(row[key], tooltipSlot.valueFormatter)),
+          ])}
+        />
+      )}
 
       {legendSlot.present && !isLoading && (
         <LegendOverlay

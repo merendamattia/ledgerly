@@ -251,6 +251,10 @@ round. Borders are 1px hairlines.
   swatch, name and current value per series on the right, balancing the figure on the left.
 - ECharts draws on canvas and cannot read CSS variables: fonts come from `chartTheme(el)` /
   `chartFonts(el)` and colors are re-resolved when the theme class changes.
+- Every ECharts canvas is `aria-hidden`; the wrapper renders the same rows the tooltip shows as an
+  `sr-only` table (`evilcharts/ui/chart-data-table.tsx`), formatted with the tooltip formatter.
+- Wide data tables that are not the point of the page (the database explorer) become one card per
+  row (field → value) below `md` instead of scrolling sideways.
 
 ## Do's and Don'ts
 
