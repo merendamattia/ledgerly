@@ -10,6 +10,14 @@ on:
       - main
       - develop
 
+permissions:
+  contents: read
+
+# A new push to a PR supersedes the previous run; main keeps every run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   docker-build:
     name: Build ${{ matrix.name }} image
@@ -32,6 +40,10 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          # Hosted runners are discarded after the job; removing the builder
+          # only added 18-35 s of teardown per image.
+          cleanup: false
 
       # Build only (no run): the containers need Postgres/Redis at runtime, which
       # this job does not provision. Context is the repo root (bun workspace).
