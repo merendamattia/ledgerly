@@ -111,14 +111,14 @@ export function TagChips({
                 onTagClick(tag);
               }
             }}
-            className="cursor-pointer rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground transition-colors hover:bg-muted"
+            className="cursor-pointer rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-muted"
           >
             #{tag}
           </span>
         ) : (
           <span
             key={tag.toLowerCase()}
-            className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground"
+            className="rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
           >
             #{tag}
           </span>

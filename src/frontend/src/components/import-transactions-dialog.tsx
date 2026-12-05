@@ -44,7 +44,7 @@ function Cell({
 }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <span className="mb-1 block text-[11px] font-medium text-muted-foreground sm:hidden">
+      <span className="mb-1 block text-xs font-medium text-muted-foreground sm:hidden">
         {label}
       </span>
       {children}
@@ -272,7 +272,7 @@ export function ImportTransactionsDialog({
             <div className="max-h-[55vh] overflow-y-auto rounded-md border">
               <div
                 className={cn(
-                  "sticky top-0 z-10 hidden gap-2 border-b bg-popover px-2 py-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase sm:grid sm:items-center",
+                  "sticky top-0 z-10 hidden gap-2 border-b bg-popover px-2 py-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase sm:grid sm:items-center",
                   IMPORT_COLS,
                 )}
               >

@@ -79,7 +79,7 @@ function RuleRow({ rule, currency }: { rule: RecurringExpense; currency: string 
         <span className="flex items-center gap-1.5 truncate text-sm font-medium capitalize">
           {rule.category?.name || t("title")}
           {!rule.enabled ? (
-            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground uppercase">
+            <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground uppercase">
               {t("paused")}
             </span>
           ) : null}

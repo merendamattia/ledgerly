@@ -159,7 +159,7 @@ export default function CashFlowPage() {
         onValueChange={setPeriod}
         options={periodChoices}
       />
-      <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <BalanceCard
             subtitle={t("netSavingsPeriod", { period: rp.label })}
@@ -206,7 +206,7 @@ export default function CashFlowPage() {
           {trendSeries.length === 0 && !trend.isLoading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{t("noData")}</p>
           ) : (
-            <div className="relative mt-4 min-h-[240px] flex-1 sm:min-h-[280px]">
+            <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[240px]">
               <div className="absolute inset-0">
                 <CashFlowChart
                   data={trendSeries}

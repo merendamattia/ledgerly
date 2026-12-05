@@ -128,10 +128,10 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
         colSpan={SPAN + months.length}
         className="border-y border-border bg-muted/70 p-0"
       >
-        <div className="sticky left-0 inline-flex items-center gap-3 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="sticky left-0 inline-flex items-center gap-3 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {label}
           {total ? (
-            <span className="font-mono text-[11px] font-medium normal-case tracking-normal text-muted-foreground">
+            <span className="font-mono text-xs font-medium normal-case tracking-normal text-muted-foreground">
               {total}
             </span>
           ) : null}
@@ -143,7 +143,7 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
   /** Column headers shared by both tables. */
   const head = (valueLabel: string) => (
     <thead>
-      <tr className="bg-card text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <tr className="bg-card text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         <th className={cn(ASSET, "z-30 border-b border-r border-border bg-card")}>{t("asset")}</th>
         <th className={cn(VALUE, "z-30 border-b border-r", CURRENT_BORDER, CURRENT, "text-accent-foreground")}>
           {valueLabel}
@@ -194,7 +194,7 @@ export function MatrixTable({ data, isLoading }: { data?: AssetMatrix; isLoading
       {/* Asset matrix */}
       <Card className="animate-fu overflow-hidden p-0">
         <div className="border-b border-border px-6 py-5">
-          <div className="font-display text-[17px] font-semibold tracking-tight">{t("assetMatrix")}</div>
+          <div className="font-display text-base font-semibold tracking-tight">{t("assetMatrix")}</div>
           <div className="mt-0.5 text-sm text-muted-foreground">
             {t("assetMatrixDescription")}
           </div>

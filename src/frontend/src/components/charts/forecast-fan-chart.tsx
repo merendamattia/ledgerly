@@ -313,7 +313,7 @@ export function ForecastFanChart({
   ]);
 
   return (
-    <div data-chart={chartId} className="h-[260px] w-full sm:h-[320px]" role="img" aria-label={ariaLabel}>
+    <div data-chart={chartId} className="h-[220px] w-full sm:h-[260px]" role="img" aria-label={ariaLabel}>
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <div ref={mountRef} className="h-full w-full" />
     </div>

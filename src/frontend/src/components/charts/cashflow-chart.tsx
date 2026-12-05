@@ -17,7 +17,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 export function CashFlowChart({
   data,
   currency,
-  className = "h-[240px] w-full sm:h-[260px]",
+  className = "h-[200px] w-full sm:h-[220px]",
   isLoading = false,
 }: {
   data: { month: string; income: number; expense: number; investment?: number }[];

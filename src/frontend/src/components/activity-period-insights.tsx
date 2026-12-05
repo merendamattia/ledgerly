@@ -69,7 +69,7 @@ export function ActivityPeriodInsights({
         <CardContent className="grid grid-cols-3 divide-x divide-sidebar-border px-0 py-5">
           {metrics.map((metric) => (
             <div key={metric.label} className="min-w-0 px-3 sm:px-6">
-              <div className="flex min-w-0 items-center gap-1.5 text-[10px] text-sidebar-foreground sm:text-xs">
+              <div className="flex min-w-0 items-center gap-1.5 text-xs text-sidebar-foreground">
                 <span className="size-2 shrink-0 rounded-[3px]" style={{ background: metric.color }} />
                 <span className="truncate">{metric.label}</span>
               </div>

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // wrapper (not the header) so `first:` targets only the first group, which sits
 // tight under the card title.
 const GROUP = "pt-5 first:pt-0";
-const HEADER = "pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
+const HEADER = "pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground";
 // Each row: soft round icon + texts + trailing figure. `text-sm` here sizes the
 // whole row (including the amount) consistently.
 const ROW = "flex w-full items-center gap-3 py-3 text-left text-sm";
@@ -22,7 +22,7 @@ const ROW = "flex w-full items-center gap-3 py-3 text-left text-sm";
  * before the next date comes from the group's top padding (see GROUP).
  *
  * Horizontal padding is intentionally left to the caller's container so the
- * dividers inset to its content box (card `p-5`, or a `px-5` wrapper). Pass
+ * dividers inset to its content box (card `p-4`, or a `px-4` wrapper). Pass
  * `onItemClick` to make rows clickable (renders a `<button>`); omit it for a
  * static list (renders a `<div>`).
  */

@@ -186,7 +186,7 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
     <Card className="animate-fu overflow-hidden p-0">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-6 py-5">
         <div>
-          <div className="font-display text-[17px] font-semibold tracking-tight">{t("returnTitle")}</div>
+          <div className="font-display text-base font-semibold tracking-tight">{t("returnTitle")}</div>
           <div className="mt-0.5 text-sm text-muted-foreground">
             {t("returnDescription")}
           </div>
@@ -209,7 +209,7 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
                       <td colSpan={16} className="h-8 bg-card p-0" />
                     </tr>
                   ) : null}
-                  <tr className="bg-muted text-[11px] font-bold uppercase text-foreground">
+                  <tr className="bg-muted text-xs font-bold uppercase text-foreground">
                     <th className={cn(ASSET, "z-30 border-y border-r border-border bg-muted")}>{t("asset")}</th>
                     <th className={cn(TICKER, "z-30 border-y border-r border-border bg-muted")}>{t("ticker")}</th>
                     <th className={cn(VALUE, "border-y border-r border-border text-foreground")}>
@@ -231,7 +231,7 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
                     <tr key={`${yearBlock.year}-${row.id}`} className="hover:bg-muted/30">
                       <td className={cn(ASSET, "border-r border-border bg-card font-medium", bottomBorder)}>
                         <span className="block truncate">{row.name}</span>
-                        <span className="block text-[11px] font-normal text-muted-foreground">
+                        <span className="block text-xs font-normal text-muted-foreground">
                           {t("typeFrom", { type: row.type, date: formatDate(row.firstAdded) })}
                         </span>
                       </td>

@@ -34,7 +34,7 @@ function cachedFormatter(
   const localeKey = `${activeLocale}:${key}`;
   let formatter = cache.get(localeKey);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, options);
+    formatter = new Intl.NumberFormat(locale, { useGrouping: "always", ...options });
     cache.set(localeKey, formatter);
   }
   return formatter;
@@ -66,7 +66,7 @@ export function formatNumber(value: number, maximumFractionDigits?: number): str
   const key = `${activeLocale}:${digits}`;
   let formatter = numberFormatters.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(intlLocales[activeLocale].number, { maximumFractionDigits: digits });
+    formatter = new Intl.NumberFormat(intlLocales[activeLocale].number, { useGrouping: "always", maximumFractionDigits: digits });
     numberFormatters.set(key, formatter);
   }
   return formatter.format(value);

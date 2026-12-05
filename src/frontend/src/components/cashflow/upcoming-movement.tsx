@@ -148,7 +148,7 @@ export function UpcomingMovement({
           <CardTitle className="font-display font-semibold">{t("title")}</CardTitle>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
+          <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
             {t("next10")}
           </span>
           {items.length > 0 ? (

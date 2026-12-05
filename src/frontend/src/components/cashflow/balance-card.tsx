@@ -34,7 +34,7 @@ export function BalanceCard({
     <Card className="h-full gap-0 border-0 bg-sidebar p-6 text-sidebar-accent-foreground shadow-card ring-0">
       <span className="text-xs font-medium tracking-wide text-sidebar-foreground">{subtitle}</span>
       <div className="mt-1.5 flex items-baseline gap-3">
-        <span className="font-mono text-4xl font-semibold tracking-tight tabular-nums text-primary">
+        <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-primary">
           <MoneyAmount value={net} currency={currency} />
         </span>
         <span className="font-mono text-xl font-semibold tabular-nums text-primary/70">

@@ -66,16 +66,16 @@ export function AssetMatrixView() {
     <div className="flex flex-col gap-6">
       {/* Summary ribbon */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="gap-0 border-0 bg-sidebar p-5 text-sidebar-accent-foreground">
+        <Card className="gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium tracking-wide text-sidebar-foreground">
               {t("netWorth")}
             </span>
-            <span className="rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+            <span className="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-primary">
               {t("live")}
             </span>
           </div>
-          <div className="mt-2.5 font-mono text-2xl font-semibold tracking-tight">
+          <div className="mt-1 font-mono text-xl font-semibold tracking-tight">
             {data ? <PrivateNumber text={formatMoney(data.summary.netWorthCurrent, base)} /> : "—"}
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-xs">
@@ -91,11 +91,11 @@ export function AssetMatrixView() {
           </div>
         </Card>
 
-        <Card className="gap-0 p-5">
+        <Card className="gap-0 p-4">
           <span className="text-xs font-medium tracking-wide text-muted-foreground">{t("change12m")}</span>
           <div
             className={cn(
-              "mt-2.5 font-mono text-2xl font-semibold tracking-tight",
+              "mt-1 font-mono text-xl font-semibold tracking-tight",
               yearChange && yearChange.pct < 0 ? "text-negative-ink" : "text-positive",
             )}
           >
@@ -109,10 +109,10 @@ export function AssetMatrixView() {
           </div>
         </Card>
 
-        <Card className="gap-0 p-5">
+        <Card className="gap-0 p-4">
           <span className="text-xs font-medium tracking-wide text-muted-foreground">{t("assetsTracked")}</span>
           <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-semibold tracking-tight tabular-nums">
+            <span className="font-mono text-xl font-semibold tracking-tight tabular-nums">
               {assetCount ?? "—"}
             </span>
             <span className="text-xs text-muted-foreground">
@@ -126,7 +126,7 @@ export function AssetMatrixView() {
           ) : null}
         </Card>
 
-        <Card className="justify-center gap-2 p-5">
+        <Card className="justify-center gap-2 p-4">
           <span className="text-xs font-medium tracking-wide text-muted-foreground">{t("actions")}</span>
           <Button
             variant="outline"

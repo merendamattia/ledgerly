@@ -104,7 +104,7 @@ export function PillarsCard({
   const grandTotal = useMemo(() => slots.reduce((s, p) => s + p.total, 0), [slots]);
 
   return (
-    <Card className={cn("gap-0 p-5 animate-fu", className)}>
+    <Card className={cn("gap-0 p-4 animate-fu", className)}>
       <div className="mb-4">
         <p className="font-display text-base font-semibold">{t("title")}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -125,7 +125,7 @@ export function PillarsCard({
               >
                 {position}
               </span>
-              <span className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold">
+              <span className="min-w-0 flex-1 truncate font-display text-sm font-semibold">
                 {pillar?.name ?? t("pillarN", { number: position })}
               </span>
               {pillar ? (
@@ -133,9 +133,9 @@ export function PillarsCard({
                   <MoneyAmount
                     value={total}
                     currency={currency}
-                    className="font-mono text-[13px] font-semibold"
+                    className="font-mono text-sm font-semibold"
                   />
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground tabular-nums">
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums">
                     {grandTotal > 0 ? ((total / grandTotal) * 100).toFixed(1) : "0.0"}%
                   </span>
                 </>
@@ -155,7 +155,7 @@ export function PillarsCard({
                           <MoneyAmount
                             value={m.value}
                             currency={currency}
-                            className="shrink-0 font-mono text-[11px] text-muted-foreground"
+                            className="shrink-0 font-mono text-xs text-muted-foreground"
                           />
                         </div>
                         <div className="flex items-center gap-2">
@@ -168,7 +168,7 @@ export function PillarsCard({
                               }}
                             />
                           </div>
-                          <span className="min-w-7 text-right font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                          <span className="min-w-7 text-right font-mono text-xs text-muted-foreground tabular-nums">
                             {total > 0 ? Math.round((m.value / total) * 100) : 0}%
                           </span>
                         </div>
@@ -176,7 +176,7 @@ export function PillarsCard({
                     ))
                   )}
                   {members.length > 4 ? (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {t("more", { count: members.length - 4 })}
                     </p>
                   ) : null}
@@ -317,7 +317,7 @@ function PillarDialog({
   const check = (checked: boolean) => (
     <span
       className={cn(
-        "flex size-4 shrink-0 items-center justify-center rounded border text-[10px] text-primary-foreground",
+        "flex size-4 shrink-0 items-center justify-center rounded border text-xs text-primary-foreground",
         checked && "border-foreground bg-foreground",
       )}
     >
@@ -399,7 +399,7 @@ function PillarDialog({
                       >
                         {check(checked)}
                         <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                           {cashCategories[a.category] ?? a.category}
                         </span>
                         <MoneyAmount

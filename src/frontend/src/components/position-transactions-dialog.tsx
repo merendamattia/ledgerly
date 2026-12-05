@@ -99,7 +99,7 @@ export function PositionTransactionsDialog({
                 <MoneyAmount value={holding.gain} currency={baseCurrency} colored signed />
                 <span
                   className={cn(
-                    "text-[11px] tabular-nums",
+                    "text-xs tabular-nums",
                     holding.gainPct >= 0 ? "text-positive" : "text-negative-ink",
                   )}
                 >
@@ -133,7 +133,7 @@ export function PositionTransactionsDialog({
             <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>
           ) : (
             <>
-              <div className="sticky top-0 z-10 grid grid-cols-[64px_1fr_auto_auto] items-center gap-3 border-b bg-card py-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <div className="sticky top-0 z-10 grid grid-cols-[64px_1fr_auto_auto] items-center gap-3 border-b bg-card py-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 <span>{t("side")}</span>
                 <span>{t("quantityPrice")}</span>
                 <span className="text-right">{t("cashFlow")}</span>
@@ -242,7 +242,7 @@ function ManualPriceEditor({
   return (
     <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-accent/30 px-3 py-2.5">
       <div className="flex flex-col gap-1">
-        <span className="text-[11px] font-medium text-muted-foreground">
+        <span className="text-xs font-medium text-muted-foreground">
           {t("currentPrice", { currency })}
         </span>
         <Input
@@ -277,7 +277,7 @@ function ManualPriceEditor({
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="bg-card px-3.5 py-2.5">
-      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">{value}</div>
     </div>
   );
@@ -358,7 +358,7 @@ function MovementRow({
     <div className="grid grid-cols-[64px_1fr_auto_auto] items-center gap-3 border-b py-3 text-sm last:border-b-0">
       <span
         className={cn(
-          "inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
+          "inline-flex w-fit items-center rounded-full px-2 py-0.5 text-xs font-semibold",
           isBuy ? "bg-positive/10 text-positive" : "bg-negative/10 text-negative-ink",
         )}
       >

@@ -25,7 +25,7 @@ type Point = {
 export function NetWorthCompositionChart({
   data,
   currency,
-  className = "h-[260px] w-full sm:h-[300px]",
+  className = "h-[220px] w-full sm:h-[240px]",
   isLoading = false,
 }: {
   data: Point[];

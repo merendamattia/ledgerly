@@ -31,7 +31,7 @@ function MetricRow({ row, currency }: { row: ComparisonRow; currency: string }) 
           <span className="font-mono text-sm font-semibold tabular-nums">
             <MoneyAmount value={row.curr} currency={currency} />
           </span>
-          <span className={cn("inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold tabular-nums", tone)}>
+          <span className={cn("inline-flex items-center gap-0.5 font-mono text-xs font-semibold tabular-nums", tone)}>
             <Arrow className="size-3" />
             {row.prev !== 0 ? `${Math.abs(delta).toFixed(0)}%` : "—"}
           </span>
@@ -60,7 +60,7 @@ export function ComparisonCard({
 }) {
   const t = useTranslations("cashflow");
   return (
-    <Card className="h-full gap-0 p-5">
+    <Card className="h-full gap-0 p-4">
       <CardHeader className="flex flex-row items-baseline justify-between px-0">
         <CardTitle className="font-display font-semibold">{t("comparisonTitle")}</CardTitle>
         <span className="text-xs text-muted-foreground">{prevLabel}</span>

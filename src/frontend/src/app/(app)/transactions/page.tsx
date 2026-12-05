@@ -365,7 +365,7 @@ export default function TransactionsPage() {
         movements={
           <div className="flex flex-col gap-5">
             {/* Day-grouped movements card */}
-            <div className="overflow-hidden rounded-[var(--card-radius)] border bg-card px-5 pt-3 pb-1 shadow-card">
+            <div className="overflow-hidden rounded-[var(--card-radius)] border bg-card px-4 pt-3 pb-1 shadow-card">
               {filter === "INVESTMENT" ? (
                 investments.isLoading ? (
                   <div className="py-10 text-center text-sm text-muted-foreground">{tr("loading")}</div>
@@ -384,7 +384,7 @@ export default function TransactionsPage() {
                       const signed = t.side === "BUY" ? -(gross + t.fee) : gross - t.fee;
                       return (
                         <>
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-display text-[11px] font-semibold text-accent-foreground">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-display text-xs font-semibold text-accent-foreground">
                             {(t.ticker?.symbol ?? "?").slice(0, 2).toUpperCase()}
                           </span>
                           <div className="flex min-w-0 flex-1 flex-col">

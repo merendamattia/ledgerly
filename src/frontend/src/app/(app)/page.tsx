@@ -276,22 +276,22 @@ export default function OverviewPage() {
   const expenseTotal = expenseByCategory.reduce((s, c) => s + c.value, 0);
 
   return (
-    <div className="grid grid-cols-12 gap-4 md:gap-5">
+    <div className="grid grid-cols-12 gap-3 md:gap-4">
       {/* Net worth hero */}
-      <Card className={cn("col-span-12 flex flex-col gap-0 p-5 animate-fu lg:col-span-8")}>
+      <Card className={cn("col-span-12 flex flex-col gap-0 p-4 animate-fu lg:col-span-8")}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-medium text-muted-foreground">{tr("netWorth")}</p>
             <div className="mt-1.5 flex items-start gap-2.5">
               {isLoading ? (
-                <span className="font-mono text-4xl font-semibold tracking-tight tabular-nums">
+                <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums">
                   …
                 </span>
               ) : (
                 <MoneyAmount
                   value={total}
                   currency={currency}
-                  className="font-mono text-4xl font-semibold tracking-tight"
+                  className="font-mono text-3xl font-semibold tracking-tight"
                 />
               )}
               <Tooltip>
@@ -340,7 +340,7 @@ export default function OverviewPage() {
         {/* Chart is absolutely positioned so it adds no intrinsic height; the
             row height is driven by the Allocation card on the right, which
             grows as new assets are added. */}
-        <div className="relative mt-4 min-h-[240px] flex-1 sm:min-h-[280px]">
+        <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[240px]">
           <div className="absolute inset-0">
             {chartMode === "composition" ? (
               <NetWorthCompositionChart
@@ -362,7 +362,7 @@ export default function OverviewPage() {
       </Card>
 
       {/* Allocation */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-4")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-4")}>
         <p className="font-display text-base font-semibold">{tr("allocation")}</p>
         <div className="mt-2">
           <AllocationChart allocation={allocation} currency={currency} isLoading={isLoading} />
@@ -370,17 +370,17 @@ export default function OverviewPage() {
       </Card>
 
       {/* KPI row — Investments · Liquidity · Debts · Cash flow + Savings */}
-      <Card className={cn("col-span-6 gap-0 p-5 animate-fu lg:col-span-3")}>
+      <Card className={cn("col-span-6 gap-0 p-4 animate-fu lg:col-span-3")}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-muted-foreground">{tr("investments")}</p>
           <MiniSparkline values={kpiSparklines.investments} color="var(--positive)" />
         </div>
-        <p className="mt-2.5 font-mono text-2xl font-semibold tabular-nums">
+        <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
           <MoneyAmount value={investments} currency={currency} />
         </p>
         <KpiDeltaLine delta={kpiDeltas.investments} />
       </Card>
-      <Card className={cn("col-span-6 gap-0 p-5 animate-fu lg:col-span-3")}>
+      <Card className={cn("col-span-6 gap-0 p-4 animate-fu lg:col-span-3")}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-muted-foreground">{tr("liquidity")}</p>
           <MiniSparkline
@@ -388,19 +388,19 @@ export default function OverviewPage() {
             color="var(--chart-3)"
           />
         </div>
-        <p className="mt-2.5 font-mono text-2xl font-semibold tabular-nums">
+        <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
           <MoneyAmount value={liquidity} currency={currency} />
         </p>
         <KpiDeltaLine delta={liquiditySnapshotDelta} />
       </Card>
-      <Card className={cn("col-span-6 gap-0 p-5 animate-fu lg:col-span-3")}>
+      <Card className={cn("col-span-6 gap-0 p-4 animate-fu lg:col-span-3")}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-muted-foreground">{tr("debts")}</p>
           <MiniSparkline values={kpiSparklines.debts} color="var(--negative)" />
         </div>
         <p
           className={cn(
-            "mt-2.5 font-mono text-2xl font-semibold tabular-nums",
+            "mt-1 font-mono text-xl font-semibold tabular-nums",
             debts > 0 && "text-negative-ink",
           )}
         >
@@ -412,11 +412,11 @@ export default function OverviewPage() {
       {/* Monthly cash flow + savings rate: dark ink card (they're related) */}
       <Card
         className={cn(
-          "col-span-6 gap-0 border-0 bg-sidebar p-5 text-sidebar-accent-foreground shadow-card ring-0 animate-fu lg:col-span-3",
+          "col-span-6 gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground shadow-card ring-0 animate-fu lg:col-span-3",
         )}
       >
         <span className="text-xs font-medium text-sidebar-foreground">{tr("monthlyCashFlow")}</span>
-        <p className="mt-2.5 font-mono text-2xl font-semibold tabular-nums text-primary">
+        <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-primary">
           {monthlySavings >= 0 ? "+" : ""}
           <MoneyAmount value={monthlySavings} currency={currency} />
         </p>
@@ -426,9 +426,9 @@ export default function OverviewPage() {
       {/* Income vs expenses — the row height is driven by the category card on
           the right; the chart is absolutely positioned so it adds no intrinsic
           height and simply fills whatever height that gives. */}
-      <Card className={cn("col-span-12 flex flex-col gap-0 p-5 animate-fu lg:col-span-7")}>
+      <Card className={cn("col-span-12 flex flex-col gap-0 p-4 animate-fu lg:col-span-7")}>
         <p className="font-display text-base font-semibold">{tr("incomeVsExpenses")}</p>
-        <div className="relative mt-4 min-h-[240px] flex-1 sm:min-h-[260px]">
+        <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[220px]">
           <div className="absolute inset-0">
             <CashFlowChart
               data={series}
@@ -442,7 +442,7 @@ export default function OverviewPage() {
 
       {/* Expenses by category */}
       <CategoryBreakdownCard
-        className="col-span-12 p-5 animate-fu lg:col-span-5"
+        className="col-span-12 p-4 animate-fu lg:col-span-5"
         title={tr("expensesByCategory")}
         subtitle={tr("thisMonthLabel")}
         items={expenseByCategory}
@@ -460,7 +460,7 @@ export default function OverviewPage() {
       />
 
       {/* Recent expenses & income */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-6")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-6")}>
         <div className="flex items-center justify-between">
           <p className="font-display text-base font-semibold">{tr("recentMovements")}</p>
           <Link href="/transactions" className="text-sm font-semibold text-positive">
@@ -503,7 +503,7 @@ export default function OverviewPage() {
       </Card>
 
       {/* Recent investment movements */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-6")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-6")}>
         <div className="flex items-center justify-between">
           <p className="font-display text-base font-semibold">{tr("recentInvestments")}</p>
           <Link href="/investments" className="text-sm font-semibold text-positive">

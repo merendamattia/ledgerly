@@ -10,7 +10,7 @@ import { formatFixed, monthLabel } from "@/lib/format";
  */
 export function PensionUnitChart({
   data,
-  className = "h-[240px] w-full sm:h-[280px]",
+  className = "h-[200px] w-full sm:h-[240px]",
 }: {
   data: { date: string; price: number }[]; // oldest first
   className?: string;

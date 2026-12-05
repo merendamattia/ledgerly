@@ -152,12 +152,12 @@ export function RebalanceCard({
   );
 
   const cellHead =
-    "whitespace-nowrap px-0.5 pb-2.5 text-right text-[10px] font-semibold tracking-wide text-muted-foreground uppercase sm:px-2.5 sm:text-[11px] sm:tracking-wider";
+    "whitespace-nowrap px-0.5 pb-2.5 text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:px-2.5 sm:tracking-wider";
   const cell =
-    "whitespace-nowrap border-t px-0.5 py-3 text-right font-mono text-[11px] tabular-nums sm:px-2.5 sm:text-xs";
+    "whitespace-nowrap border-t px-0.5 py-3 text-right font-mono text-xs tabular-nums sm:px-2.5";
 
   return (
-    <Card className={cn("gap-0 p-5 animate-fu", className)}>
+    <Card className={cn("gap-0 p-4 animate-fu", className)}>
       <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-display text-base font-semibold">{tr("title")}</p>
@@ -213,19 +213,19 @@ export function RebalanceCard({
                   <td className={cn(cell, "px-0 text-left font-sans")}>
                     <span className="flex min-w-0 items-center gap-2 text-left sm:gap-2.5">
                       <span
-                        className="flex size-6 shrink-0 items-center justify-center rounded-lg font-display text-[10px] font-semibold text-white sm:size-7"
+                        className="flex size-6 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-white sm:size-7"
                         style={{ background: TILE_COLORS[i % TILE_COLORS.length] }}
                       >
                         {r.name.slice(0, 2).toUpperCase()}
                       </span>
                       <span className="min-w-0">
                         <span
-                          className="block max-w-[92px] truncate text-xs font-medium sm:max-w-[190px] sm:text-[13px]"
+                          className="block max-w-[92px] truncate text-xs font-medium sm:max-w-[190px] sm:text-sm"
                           title={r.name}
                         >
                           {truncate(r.name, 20)}
                         </span>
-                        <span className="block max-w-[92px] truncate font-mono text-[10px] text-muted-foreground tabular-nums sm:max-w-[190px] sm:text-[10.5px]">
+                        <span className="block max-w-[92px] truncate font-mono text-xs text-muted-foreground tabular-nums sm:max-w-[190px]">
                           {r.detail}
                         </span>
                       </span>
@@ -264,7 +264,7 @@ export function RebalanceCard({
                     {r.action ? (
                       <span
                         className={cn(
-                          "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider sm:px-2 sm:text-[10.5px]",
+                          "rounded-md px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider sm:px-2",
                           r.action === "SELL"
                             ? "bg-negative/10 text-negative-ink"
                             : "bg-positive/10 text-positive",
@@ -279,7 +279,7 @@ export function RebalanceCard({
                 </tr>
               ))}
               <tr>
-                <td className={cn(cell, "border-t-2 border-foreground/20 px-0 text-left font-display text-[13px] font-bold")}>
+                <td className={cn(cell, "border-t-2 border-foreground/20 px-0 text-left font-display text-sm font-bold")}>
                   {tr("total")}
                 </td>
                 <td className={cn(cell, "border-t-2 border-foreground/20 font-bold")}>
@@ -303,7 +303,7 @@ export function RebalanceCard({
       )}
 
       {totals.target > 0 && Math.round(totals.target * 10) !== 1000 ? (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {tr("targetsSum", { pct: totals.target.toFixed(1) })}
         </p>
       ) : null}
@@ -397,7 +397,7 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
           />
         </EChartsPieChart>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[10px] text-muted-foreground">{tr("current")}</span>
+          <span className="text-xs text-muted-foreground">{tr("current")}</span>
           <MoneyAmount
             value={total}
             currency={currency}
@@ -405,7 +405,7 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
           />
         </div>
       </div>
-      <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] content-center items-center gap-x-2 gap-y-2.5 text-[11px] sm:w-auto sm:shrink sm:gap-x-3 sm:text-xs">
+      <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] content-center items-center gap-x-2 gap-y-2.5 text-xs sm:w-auto sm:shrink sm:gap-x-3">
         {data.map((d) => {
           const row = rows.find((r) => r.key === d.key);
           return (
@@ -525,7 +525,7 @@ function RebalanceDetailDialog({
         <div className="grid grid-cols-3 gap-2.5">
           {stats.map((s) => (
             <div key={s.label} className="rounded-lg border bg-card px-3 py-2.5">
-              <p className="text-[10.5px] font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {s.label}
               </p>
               <p className={cn("mt-1 font-mono text-sm font-semibold tabular-nums", s.tone)}>
@@ -558,7 +558,7 @@ function RebalanceDetailDialog({
               <LabelList
                 dataKey="value"
                 position="right"
-                className="fill-foreground font-mono text-[11px] tabular-nums"
+                className="fill-foreground font-mono text-xs tabular-nums"
                 formatter={(v: ReactNode) => privateText(formatMoney(Number(v), currency))}
               />
             </Bar>
@@ -618,13 +618,13 @@ function RebalancePlanDialog({
             >
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex items-center gap-1.5">
-                  <span className="rounded bg-negative/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-negative-ink">
+                  <span className="rounded bg-negative/10 px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider text-negative-ink">
                     {te("sell").toUpperCase()}
                   </span>
                   <span className="min-w-0 truncate font-medium">{t.from}</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="rounded bg-positive/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-positive">
+                  <span className="rounded bg-positive/10 px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider text-positive">
                     {te("buy").toUpperCase()}
                   </span>
                   <span className="min-w-0 truncate font-medium">{t.to}</span>
@@ -778,7 +778,7 @@ function RebalanceGroupDialog({
                     >
                       <span
                         className={cn(
-                          "flex size-4 shrink-0 items-center justify-center rounded border text-[10px] text-primary-foreground",
+                          "flex size-4 shrink-0 items-center justify-center rounded border text-xs text-primary-foreground",
                           checked && "border-foreground bg-foreground",
                         )}
                       >

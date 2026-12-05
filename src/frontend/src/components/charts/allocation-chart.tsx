@@ -94,7 +94,7 @@ export function AllocationChart({
           dataKey="value"
           nameKey="key"
           isLoading={isLoading}
-          className="aspect-square h-[176px] bg-transparent p-0 sm:h-[200px] sm:p-0"
+          className="aspect-square h-[160px] bg-transparent p-0 sm:h-[176px] sm:p-0"
         >
           <EChartsPieChart.Tooltip
             roundness="xl"

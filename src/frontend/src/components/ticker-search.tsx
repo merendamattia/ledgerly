@@ -174,14 +174,14 @@ export function TickerSearch({
                     <span className="truncate text-sm font-semibold">{c.symbol}</span>
                     <span
                       className={cn(
-                        "rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                        "rounded px-1.5 py-0.5 text-xs font-semibold",
                         TYPE_TINT[c.type] ?? "bg-muted text-muted-foreground",
                       )}
                     >
                       {tickerTypes[c.type] ?? c.type}
                     </span>
                     {c.exchange ? (
-                      <span className="truncate text-[11px] text-muted-foreground">{c.exchange}</span>
+                      <span className="truncate text-xs text-muted-foreground">{c.exchange}</span>
                     ) : null}
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-muted-foreground">

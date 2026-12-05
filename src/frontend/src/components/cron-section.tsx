@@ -82,7 +82,7 @@ function RunRow({ run }: { run: CronRun }) {
             <>
               <dt className="col-span-2 mt-1 text-muted-foreground">{t("log")}</dt>
               <dd className="col-span-2">
-                <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2.5 font-mono text-[11px] leading-relaxed">
+                <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2.5 font-mono text-xs leading-relaxed">
                   {run.log}
                 </pre>
               </dd>

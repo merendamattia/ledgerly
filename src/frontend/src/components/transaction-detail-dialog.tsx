@@ -235,7 +235,7 @@ function DetailContent({
               {tx.recurringExpenseId ? (
                 <span
                   title={t("recurring")}
-                  className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground"
+                  className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
                 >
                   <Repeat className="size-3" />
                   {t("recurring")}

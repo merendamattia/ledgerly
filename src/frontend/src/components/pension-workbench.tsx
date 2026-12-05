@@ -113,7 +113,7 @@ function FundChartCard({ fund }: { fund: PensionFund }) {
   const first = valued[0]?.value;
   const last = valued.at(-1)?.value ?? fund.summary.value;
   return (
-    <Card className="col-span-12 gap-0 p-5 animate-fu xl:col-span-6">
+    <Card className="col-span-12 gap-0 p-4 animate-fu xl:col-span-6">
       <ChartHeader
         title={t("chartTitle")}
         figure={last == null ? "—" : <MoneyAmount value={last} currency={fund.currency} />}
@@ -132,7 +132,7 @@ function FundChartCard({ fund }: { fund: PensionFund }) {
         <PeriodFilter value={period} onChange={setPeriod} maxLabel={inv("max")} />
       </ChartHeader>
       {/* The chart fills whatever height the row gets from the unit-value card beside it. */}
-      <div className="relative mt-4 min-h-[260px] flex-1 sm:min-h-[300px]">
+      <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[240px]">
         {data.length >= 2 ? (
           <div className="absolute inset-0">
             <PensionChart data={data} currency={fund.currency} className="aspect-auto h-full w-full" />
@@ -163,7 +163,7 @@ function ChartHeader({
     <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted-foreground">{title}</p>
-        <p className="mt-1.5 font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{figure}</p>
+        <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{figure}</p>
         {performance ? <div className="mt-2">{performance}</div> : null}
       </div>
       <div className="shrink-0">{children}</div>
@@ -238,9 +238,9 @@ function FundKpis({ fund }: { fund: PensionFund }) {
 /** Compact KPI tile matching the Overview row: label, figure, one short note. */
 function Kpi({ label, children }: { label: string; children: [ReactNode, ReactNode] }) {
   return (
-    <Card className="col-span-6 gap-0 p-5 animate-fu xl:col-span-3">
+    <Card className="col-span-6 gap-0 p-4 animate-fu xl:col-span-3">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-2.5 font-mono text-2xl font-semibold tabular-nums">{children[0]}</p>
+      <p className="mt-1 font-mono text-xl font-semibold tabular-nums">{children[0]}</p>
       {children[1]}
     </Card>
   );
@@ -292,7 +292,7 @@ function ValuationsCard({ fund }: { fund: PensionFund }) {
     },
   ];
   return (
-    <Card className="col-span-12 flex flex-col gap-3 p-5 animate-fu xl:col-span-6">
+    <Card className="col-span-12 flex flex-col gap-3 p-4 animate-fu xl:col-span-6">
       <SectionHeader
         title={t("valuationsTitle")}
         subtitle={t("valuationsSubtitle")}
@@ -347,7 +347,7 @@ function ContributionsCard({ fund }: { fund: PensionFund }) {
     },
   ];
   return (
-    <Card className="col-span-12 flex flex-col gap-3 p-5 animate-fu">
+    <Card className="col-span-12 flex flex-col gap-3 p-4 animate-fu">
       <SectionHeader
         title={t("contributionsTitle")}
         subtitle={t("contributionsSubtitle")}
@@ -769,7 +769,7 @@ function UnitPriceCard({ fund }: { fund: PensionFund }) {
     { label: t("sinceStartReturn"), value: stats.sincePct },
   ];
   return (
-    <Card className="col-span-12 gap-0 p-5 animate-fu xl:col-span-6">
+    <Card className="col-span-12 gap-0 p-4 animate-fu xl:col-span-6">
       <ChartHeader
         title={t("unitTitle")}
         figure={last == null ? "—" : unitValue(last)}
@@ -789,11 +789,11 @@ function UnitPriceCard({ fund }: { fund: PensionFund }) {
       </ChartHeader>
       {stats.latest ? (
         <>
-          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-y border-border py-2.5 sm:grid-cols-4">
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-y border-border py-2 sm:grid-cols-4">
             {metrics.map((m) => (
               <div key={m.label}>
                 <dt className="truncate text-xs text-muted-foreground">{m.label}</dt>
-                <dd className="mt-0.5 text-base font-semibold">
+                <dd className="text-sm font-semibold">
                   <Pct value={m.value} />
                 </dd>
               </div>
@@ -801,7 +801,7 @@ function UnitPriceCard({ fund }: { fund: PensionFund }) {
           </dl>
           <div className="mt-3">
             {history.length >= 2 ? (
-              <PensionUnitChart data={history} className="h-[240px] w-full sm:h-[260px]" />
+              <PensionUnitChart data={history} className="h-[200px] w-full sm:h-[220px]" />
             ) : (
               <p className="py-10 text-center text-sm text-muted-foreground">{t("unitNotEnoughHistory")}</p>
             )}
@@ -846,7 +846,7 @@ function UnitPricesCard({ fund }: { fund: PensionFund }) {
     },
   ];
   return (
-    <Card className="col-span-12 flex flex-col gap-3 p-5 animate-fu xl:col-span-6">
+    <Card className="col-span-12 flex flex-col gap-3 p-4 animate-fu xl:col-span-6">
       <SectionHeader
         title={t("unitPricesTitle")}
         subtitle={t("unitPricesSubtitle", { count: fund.unitPrices.length })}

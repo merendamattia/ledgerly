@@ -129,36 +129,36 @@ export default function InvestmentsPage() {
 
   if (searchParams.get("view") === "pension") {
     return (
-      <div className="grid grid-cols-12 gap-4 md:gap-5">
+      <div className="grid grid-cols-12 gap-3 md:gap-4">
         <PensionWorkbench />
       </div>
     );
   }
   if (searchParams.get("view") === "accounts") {
     return (
-      <div className="grid grid-cols-12 gap-4 md:gap-5">
+      <div className="grid grid-cols-12 gap-3 md:gap-4">
         <AccountsLedger currency={currency} />
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-12 gap-4 md:gap-5">
+    <div className="grid grid-cols-12 gap-3 md:gap-4">
       {/* Portfolio hero */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-8")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-8")}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-muted-foreground">{t("portfolioValue")}</p>
             <div className="mt-1.5 flex items-start gap-2.5">
               {isLoading ? (
-                <span className="font-mono text-4xl font-semibold tracking-tight tabular-nums">
+                <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums">
                   …
                 </span>
               ) : (
                 <MoneyAmount
                   value={stats.value}
                   currency={currency}
-                  className="font-mono text-4xl font-semibold tracking-tight"
+                  className="font-mono text-3xl font-semibold tracking-tight"
                 />
               )}
               <Tooltip>
@@ -211,7 +211,7 @@ export default function InvestmentsPage() {
       </Card>
 
       {/* Allocation by class — beside the chart */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-4")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-4")}>
         <p className="font-display text-base font-semibold">{t("allocation")}</p>
         <div className="mt-4">
           <AllocationChart
@@ -228,7 +228,7 @@ export default function InvestmentsPage() {
       <PillarsCard holdings={holdings} currency={currency} className="col-span-12 lg:col-span-6" />
 
       {/* Positions table */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu")}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <p className="font-display text-base font-semibold">{t("positions")}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -256,7 +256,7 @@ export default function InvestmentsPage() {
           <div className="md:min-w-[860px]">
             <div
               className={cn(
-                "hidden items-center border-b px-2 py-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase md:grid",
+                "hidden items-center border-b px-2 py-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid",
                 POS_COLS,
               )}
             >
@@ -339,7 +339,7 @@ function PositionRow({
   const { tickerTypes } = useLocaleLabels();
   const tile = (
     <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg font-display text-[11px] font-semibold text-white"
+      className="flex size-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-white"
       style={{ background: CLASS_COLOR[h.type] ?? "var(--chart-3)" }}
     >
       {h.symbol.slice(0, 2).toUpperCase()}
@@ -382,11 +382,11 @@ function PositionRow({
             currency={currency}
             colored
             signed
-            className="block font-mono text-[13px] font-semibold"
+            className="block font-mono text-sm font-semibold"
           />
           <span
             className={cn(
-              "block font-mono text-[11px] tabular-nums",
+              "block font-mono text-xs tabular-nums",
               h.gainPct >= 0 ? "text-positive" : "text-negative-ink",
             )}
           >

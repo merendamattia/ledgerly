@@ -97,7 +97,7 @@ export function CashFlowSankey({
 
   return (
     <div className={className}>
-      <p className="mb-2 text-right text-[11px] text-muted-foreground sm:hidden">
+      <p className="mb-2 text-right text-xs text-muted-foreground sm:hidden">
         {t("swipe")}
       </p>
       <div className="-mx-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/25">

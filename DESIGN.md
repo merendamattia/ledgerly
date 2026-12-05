@@ -1,166 +1,246 @@
 ---
-name: Ledgerly — The Floating Ledger
-description: A light, adaptive finance console — accounting precision inside calm floating navigation and focused data surfaces.
+name: Ledgerly — The Quiet Ledger
+description: A light, neutral finance console — ledger precision, one green voice, color only where money means something.
 colors:
-  background: "#F4F2EA"      # warm paper canvas
-  foreground: "#1A1B14"      # near-black ink text
-  card: "#FFFFFF"
-  card-foreground: "#15160F"
-  popover: "#FFFFFF"
-  popover-foreground: "#15160F"
-  primary: "#C7F046"         # lime accent — primary CTAs, active nav, brand
-  primary-foreground: "#15160F"
-  positive: "#1C7A4D"        # growth green — income, gains, money in
-  positive-foreground: "#FFFFFF"
-  negative: "#DB5A3C"        # coral — chart/fill for expenses, losses, money out
-  negative-ink: "#B94731"    # AA text tone derived from the same coral
-  negative-foreground: "#FFFFFF"
-  destructive: "#DB5A3C"
-  destructive-ink: "#B94731"
-  accent: "#EEF6DC"          # soft lime tint — subtle highlights
-  accent-foreground: "#55750F"
-  accent-gold: "#EBA23C"     # amber — attention / secondary highlight
-  muted: "#F0EEE4"           # bar tracks, fills
-  muted-foreground: "#69695D" # adjusted within the neutral family for WCAG AA
-  border: "#DFDCCF"          # hairline rules
-  input: "#D8D5C8"
-  ring: "#1C7A4D"            # accessible green focus ring
-  sidebar: "#15160F"         # ink sidebar
-  sidebar-foreground: "#A7A99A"
-  sidebar-primary: "#C7F046"
-  sidebar-primary-foreground: "#15160F"
-  chart-1: "#1C7A4D"         # categorical ramp (green / lime / blue / violet / amber / coral)
-  chart-2: "#B9E84A"
-  chart-3: "#3A72C4"
-  chart-4: "#7B5BD6"
-  chart-5: "#EBA23C"
-  chart-6: "#DB5A3C"
+  background: "oklch(0.9702 0 0)"          # cool neutral canvas
+  foreground: "oklch(0.2046 0 0)"          # near-black text
+  card: "oklch(1 0 0)"
+  card-foreground: "oklch(0.2046 0 0)"
+  popover: "oklch(1 0 0)"
+  primary: "oklch(0.5568 0.1355 155.812)"  # Supabase green — CTAs, active nav, focus
+  primary-foreground: "oklch(1 0 0)"
+  secondary: "oklch(0.9551 0 0)"
+  muted: "oklch(0.9551 0 0)"
+  muted-foreground: "oklch(0.5103 0 0)"
+  accent: "oklch(0.9461 0 0)"
+  border: "oklch(0.8975 0 0)"
+  input: "oklch(0.8576 0 0)"
+  ring: "oklch(0.5568 0.1355 155.812)"
+  positive: "oklch(0.5 0.12 155.8)"        # money in, gains
+  negative: "oklch(0.5523 0.1927 32.7272)" # money out, losses (fills, charts)
+  negative-ink: "oklch(0.49 0.17 32.7)"    # AA text tone of negative
+  destructive: "oklch(0.5523 0.1927 32.7272)"
+  accent-gold: "oklch(0.7686 0.1647 70.0804)"
+  sidebar: "oklch(0.9851 0 0)"
+  sidebar-foreground: "oklch(0.4386 0 0)"
+  sidebar-accent: "oklch(0.9302 0 0)"
+  chart-1: "oklch(0.8348 0.1302 160.908)"  # mint
+  chart-2: "oklch(0.6231 0.188 259.8145)"  # blue
+  chart-3: "oklch(0.6056 0.2189 292.7172)" # violet
+  chart-4: "oklch(0.7686 0.1647 70.0804)"  # amber
+  chart-5: "oklch(0.6959 0.1491 162.4796)" # teal-green
+  chart-6: "oklch(0.5523 0.1927 32.7272)"  # coral
 typography:
-  display:
-    fontFamily: "Space Grotesk, sans-serif"   # headings, page titles, logo
+  headline:
+    fontFamily: "Outfit Variable, system-ui, sans-serif"
+    fontSize: "1.25rem"
     fontWeight: 600
-    letterSpacing: "-0.02em"
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "Outfit Variable, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 600
   body:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"  # UI text, labels, body
+    fontFamily: "Outfit Variable, system-ui, sans-serif"
+    fontSize: "0.875rem"
     fontWeight: 400
-  mono:
-    fontFamily: "JetBrains Mono, monospace"    # ALL figures — tabular-nums
-    fontWeight: 600
+    letterSpacing: "0.025em"
+  label:
+    fontFamily: "Outfit Variable, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 500
+  figure:
+    fontFamily: "JetBrains Mono Variable, monospace"
+    fontWeight: 500
+    fontFeature: "tnum, lnum"
 rounded:
-  button: "0.75rem"
-  card: "1rem"
+  sm: "0.3rem"
+  md: "0.4rem"
+  lg: "0.5rem"
+  card: "0.7rem"
   pill: "9999px"
-elevation:
-  card: "0 1px 2px rgba(20,20,15,.06), 0 6px 8px -8px rgba(20,20,15,.24)"   # .shadow-card
-theme: light-only
-
+spacing:
+  row: "8px"
+  group: "16px"
+  section: "24px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    rounded: "{rounded.lg}"
+    height: "40px"
+  button-outline:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.lg}"
+    height: "40px"
+  button-row-actions:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted-foreground}"
+    rounded: "{rounded.md}"
+    size: "28px"
+  card:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.card-foreground}"
+    rounded: "{rounded.card}"
+    padding: "20px"
+  input:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.lg}"
+    height: "36px"
+  sidebar-item-active:
+    backgroundColor: "{colors.sidebar-accent}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
 ---
 
-# Design System: The Floating Ledger
+# Design System: Ledgerly — The Quiet Ledger
 
-## 1. Overview
+## Overview
 
-**Creative North Star: "the floating ledger."** Ledgerly keeps the accounting ledger's tabular
-figures, hairline separators and precision, but places them inside an adaptive shell inspired by
-lightweight financial workspaces: ambient palette-colored light, one floating navigation surface,
-and quiet opaque data panels. Color remains reserved for meaning (growth, spending, allocation).
+**Creative North Star: "The Quiet Ledger"**
 
-**Light theme only.** There is no dark mode — the warm-paper canvas is the single voice.
+Ledgerly is an operating console for one person's money. The surface is neutral grey and white so
+that the only color on screen is color that means something: green for the primary action and for
+money in, coral for money out, and a categorical ramp for charts and ledger sections. Figures carry
+the identity: every amount is set in a tabular mono face, so columns align like a paper ledger.
 
-**Key characteristics**
-- Warm paper canvas (`#F4F2EA`) with lime and green ambient light. The shell changes by device:
-  a floating top navigation on desktop and a thumb-reachable ink dock on phone.
-- **Lime** (`#C7F046`) is the brand accent: primary CTAs, the active nav item, the logo tile.
-- Every figure is **JetBrains Mono, tabular-nums** so columns align like a ledger.
-- White cards with a **hairline border** + compact shadow; 16px radius.
-- Charts are protagonists: area charts, donuts, grouped bars, category progress — all on one
-  coherent **categorical ramp**, with short fade-up / grow entrance animations.
+The theme is the tweakcn "Better Light Theme Supabase" (neutral greys, Supabase green, Outfit,
+0.5rem radius). The shell is a collapsible shadcn sidebar with a sticky page header; content sits in
+flat cards and shadcn tables. Density is compact: one control per job, row actions behind a ⋯ menu,
+filters as ReUI chips.
 
-## 2. Color
+**Key Characteristics:**
+- Neutral canvas, white cards with a hairline border and one small shadow.
+- One accent (Supabase green) for CTAs, the active nav item and focus rings.
+- Every money figure in JetBrains Mono with tabular numerals.
+- Color is meaning: income green, expense coral, sections and series from `chart-1…6`.
+- Light theme in use; `.dark` tokens exist but nothing switches to them yet.
 
-Color carries meaning, never decoration.
+## Colors
 
-- **Lime `#C7F046`** — brand / primary actions / active navigation (ink text on lime).
-- **Growth green `#1C7A4D`** — income, gains, positive deltas, money in.
-- **Coral `#DB5A3C`** — expenses, losses, negative deltas, money out.
-- **Ink `#15160F`** — the bottom-nav bar and "spotlight" dark cards (e.g. savings rate, net flow),
-  where lime numerals pop.
-- **Categorical ramp** (`chart-1…6`: green, lime, blue, violet, amber, coral) for allocation
-  donuts, category breakdowns and any multi-series chart.
+Achromatic neutrals carry the structure; chroma is reserved for meaning.
 
-Income is always green and expense always coral, consistently across amounts, KPI cards and charts.
-Small coral/error text on light surfaces uses `negative-ink` / `destructive-ink`; the original
-coral stays unchanged for charts, backgrounds and AA text on ink surfaces.
+### Primary
+- **Supabase Green** (`primary`): primary buttons, active sidebar item marker, focus ring, links.
 
-## 3. Typography
+### Secondary
+- **Ledger Green** (`positive`): income, gains, positive deltas.
+- **Coral** (`negative` / `negative-ink`): expenses, losses, debts. Use `negative-ink` for text on
+  light surfaces; plain `negative` for fills and chart series.
+- **Amber** (`accent-gold`): attention states and secondary highlights.
 
-Three families, each with one job:
-- **Space Grotesk** (`--font-display`) — headings, page titles, the logo. Tight tracking.
-- **Hanken Grotesk** (`--font-sans`) — UI text, labels, body copy.
-- **JetBrains Mono** (`--font-mono`) — every monetary figure and metric, `tabular-nums`.
+### Tertiary
+- **Categorical ramp** (`chart-1…6`: mint, blue, violet, amber, teal-green, coral): chart series,
+  allocation donuts and the tinted section rows of the accounts ledger.
 
-Fonts load from the installed local font packages through `next/font/local` in `src/app/layout.tsx`. Headings (`h1–h3`) get the display
-family automatically in `globals.css`.
+### Neutral
+- **Canvas** (`background`): page background.
+- **Paper** (`card`, `popover`): cards, dialogs, menus.
+- **Hairline** (`border`, `input`): separators and field strokes.
+- **Muted Ink** (`muted-foreground`): secondary text, meta, row-action icons.
 
-## 4. Layout & shell
+### Named Rules
+**The Meaning-Only Rule.** A color that is not neutral must answer "what does this mean?": an
+action, a direction of money, a category. Decoration stays grey.
 
-Mobile-first, with no left sidebar.
+**The Ink Rule.** Small coral text always uses `negative-ink` / `destructive-ink` (AA on white);
+never write raw hex in components, use tokens or `var(--chart-n)`.
 
-- **Desktop (`lg+`):** a sticky, floating white topbar inside the same `max-w-[100rem]` frame as
-  page content. Primary sections are visible in the center; secondary routes and sign-out live in
-  **More**. Search, period, view switches and creation actions remain contextual on the right.
-- **Phone/tablet (`<lg`):** the compact floating topbar shows route identity and contextual tools;
-  the fixed ink dock keeps four primary tabs plus **More** within thumb reach. Secondary routes and
-  sign-out open in a bottom sheet. Safe-area padding is mandatory.
-- **Content:** responsive 12-column analytical grids where useful; admin screens use a readable
-  vertical flow. The page frame uses 12px phone gutters and grows to 32px on wide screens.
-- **320px rule:** controls may wrap into a second header row, but the page must never introduce
-  accidental horizontal scrolling. Wide financial tables own their explicit horizontal scroller.
+**The Section Tint Rule.** Ledger section rows use a 15–20% tint of their categorical color plus a
+solid dot: Liquidity `chart-2`, Credits `chart-4`, Other assets `chart-3`, Debts `negative`.
 
-## 5. Components
+## Typography
 
-- **Cards** — opaque `bg-card`, hairline `border`, `.shadow-card`, 16px radius. Titles use the display
-  font at 16px/600. "Spotlight" variants use the ink `bg-sidebar` with lime figures.
-- **Buttons** — primary = lime fill + ink text, compact inset edge, 40px default height. Outline and
-  ghost variants keep the same geometry; icon controls keep an accessible 40px target by default.
-- **Inputs/selects** — white, 40px tall, visible hover border and green focus ring. Native date
-  inputs stay native. All phone text inputs remain at least 16px to prevent iOS zoom.
-- **Dialogs** — bottom sheets on phone, centered dialogs from `sm` upward. Every dialog and sheet
-  retains a programmatic title and safe-area padding.
-- **Filter chips** (Transactions) — active = ink fill + paper text; inactive = white + hairline border.
-- **Badges** — category pills are **tinted per category** (soft bg + saturated text) from the
-  palette in `category-badge.tsx`; leading icon tiles reuse the same tints.
-- **Tables / ledger rows** — CSS-grid rows, hairline separators, mono right-aligned amounts
-  (green/coral by sign), tinted category badge, mono date column.
-- **Charts** — use the official EvilCharts ECharts components for pie, dotted/stacked area, bar and
-  Sankey views. Install or adapt chart components only from <https://evilcharts.com/docs>, retain
-  only the registry files imported by the app, and source series colors from the CSS tokens
-  (`var(--chart-n)`, `var(--positive)`, `var(--negative)`). Money axes use compact formatting.
-- **Progress bars** — `bg-muted` track + colored fill with the `.animate-grow` entrance.
+**Display / Body Font:** Outfit Variable (with system-ui)
+**Figure Font:** JetBrains Mono Variable (with monospace)
 
-### The Select Label Rule
-Every select trigger must show a **human-readable label**, never the stored key (no raw `EXPENSE`,
-`12m`, ids). Base UI's `<SelectValue>` renders the raw value unless the `<Select>` root gets an
-`items` map — always pass `items` (a `Record<value,label>` such as `DIRECTION_LABELS`, or a
-`{ value, label }[]` for dynamic lists). Shared maps live in `src/lib/format.ts`.
+**Character:** a single geometric sans for every word, a single mono for every number. Two faces,
+two jobs.
 
-## 6. Motion
+### Hierarchy
+- **Headline** (600, 1.25rem): the page `h1` in the sticky header.
+- **Title** (600, 1rem): card and dialog titles.
+- **Body** (400, 0.875rem, 0.025em tracking): UI text, table cells, descriptions.
+- **Label** (500, 0.75rem): meta, field help, counts.
+- **Figure** (mono, tabular-nums): every amount, percentage and quantity.
 
-Short and purposeful: `.animate-fu` is a 240ms fade/8px rise; `.animate-grow` is a 350ms bar reveal.
-Navigation and controls use 150–200ms state transitions. Nothing loops, and the global
-`prefers-reduced-motion` rule collapses all animation and transition durations.
+### Named Rules
+**The Tabular Rule.** Any number a user might compare with another number is mono and tabular.
 
-## 7. Do's and Don'ts
+## Layout
 
-**Do**
-- Use the tokens (`bg-card`, `text-positive`, `var(--chart-3)`) — never hardcode palette hex in pages.
-- Keep all figures in `font-mono` + `tabular-nums`.
-- Reserve lime for brand/primary and ink dark cards for "spotlight" metrics.
-- Pair every color with a textual label.
+- **Shell:** shadcn `Sidebar collapsible="icon"`. Below `md` it is a sheet opened from the header;
+  on tablet it starts as an icon rail; on desktop it is expanded. State persists in `sidebar_state`.
+- **Header:** sticky, owns the page `h1`, subtitle, page-level controls (period chip, contextual
+  **+ Add**) and the notifications bell at the far right. Pages never render their own title.
+- **Content:** gaps of 8px inside a row, 16px between groups, 24px between sections. Analytical
+  pages use responsive grids; lists are one card holding one table.
+- **320px rule:** controls wrap, the page never scrolls sideways; wide tables own their own
+  horizontal scroller.
 
-**Don't**
-- Add a dark mode or `dark:` variants — the app is light-only.
-- Decorate with color that carries no meaning.
-- Use wide ghost-card shadows. Static surfaces use one compact `.shadow-card`; backdrop blur belongs
-  only to the floating navigation and authentication frame.
-- Mix in a fourth typeface; the three families above are the whole system.
+## Elevation & Depth
+
+Flat with one shadow. Cards and popovers use `shadow-sm` (`0 1px 5.5px rgb(0 0 0 / .1)`, the
+`.shadow-card` utility) plus a hairline border. Depth between regions comes from the grey canvas
+against white cards, not from stacked shadows.
+
+**The One Shadow Rule.** There is exactly one static shadow. No glows, no large ambient shadows,
+no blur outside overlays.
+
+## Shapes
+
+Gently rounded: controls at 0.5rem, cards at 0.7rem (`--card-radius`), chips, badges and dots fully
+round. Borders are 1px hairlines.
+
+## Components
+
+### Buttons
+- **Shape:** 0.5rem radius, 40px default height; `sm`, `xs`, `icon-sm` (36px) for dense rows.
+- **Primary:** green fill, white text, one per region.
+- **Outline / Ghost:** for secondary actions ("+ Account", "+ Debt") and toolbars.
+- **States:** 200ms color transition, focus ring `ring/50`, 1px press offset.
+
+### Row actions
+- One ghost ⋯ button per row (`row-actions.tsx`) opening **Edit** and **Delete**; delete always goes
+  through a destructive confirm dialog. Clicking the row's name opens Edit too.
+
+### Cards / Containers
+- White, hairline border at 80%, `shadow-card`, 0.7rem radius, 20px padding (16px for `size="sm"`).
+
+### Inputs / Fields
+- White, `input` stroke, 0.5rem radius, green focus ring. Currency is always a select
+  (`currency-select.tsx`: EUR / USD), dates are native date inputs, phone text inputs ≥ 16px.
+- **The Select Label Rule.** A select trigger shows a human label, never the stored key: always
+  pass `items` to the Base UI `<Select>` root.
+
+### Filters
+- One ReUI `Filters` bar per list; each filter is a chip with an icon to clear it. No loose selects.
+
+### Navigation
+- Sidebar items: muted text, active item on `sidebar-accent` with full-strength text. Wealth views
+  are a submenu.
+
+### Accounts ledger (signature)
+- One card, one shadcn table, no header row: tinted section rows (dot, name, subtotal), then
+  account and debt rows with name, note and a mono amount (debts negative in `negative-ink`).
+  Values change only through the edit dialog, whose date becomes that day's snapshot.
+
+### Charts
+- Recharts (shadcn Chart) and ECharts; series colors from `var(--chart-n)`, `var(--positive)`,
+  `var(--negative)`. One compact menu (`chart-menu.tsx`) per chart card; no chip rows on charts.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** use tokens (`bg-card`, `text-negative-ink`, `var(--chart-3)`), never raw hex.
+- **Do** set every figure in `font-mono` with `tabular-nums`.
+- **Do** keep one action control per row: the ⋯ menu.
+- **Do** pair every color with a text label.
+
+### Don't:
+- **Don't** add free-text currency fields; use `CurrencySelect`.
+- **Don't** put editable boxes around values in lists; edit via ⋯ → Edit.
+- **Don't** add `dark:` variants until a theme switch exists.
+- **Don't** add a third typeface or a second static shadow.

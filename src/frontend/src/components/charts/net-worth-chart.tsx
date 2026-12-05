@@ -20,7 +20,7 @@ import {
 export function NetWorthChart({
   data,
   currency,
-  className = "h-[240px] w-full sm:h-[280px]",
+  className = "h-[200px] w-full sm:h-[240px]",
   valueLabel,
   isLoading = false,
 }: {

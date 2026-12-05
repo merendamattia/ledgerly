@@ -99,7 +99,7 @@ export function CashflowMatrixTable({
   /** Header cells, one per column, with a year-summary tint. */
   const head = (
     <thead>
-      <tr className="bg-card text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <tr className="bg-card text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         <th className={cn(CAT, "z-30 border-b border-r border-border bg-card")}>{t("category")}</th>
         {columns.map((c, i) => (
           <th
@@ -122,7 +122,7 @@ export function CashflowMatrixTable({
   const bandRow = (label: string, tone: string) => (
     <tr>
       <td colSpan={1 + columns.length} className={cn("border-y border-border p-0", tone)}>
-        <div className="sticky left-0 inline-flex items-center px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide">
+        <div className="sticky left-0 inline-flex items-center px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">
           {label}
         </div>
       </td>
@@ -157,7 +157,7 @@ export function CashflowMatrixTable({
   return (
     <Card className="animate-fu overflow-hidden p-0">
       <div className="border-b border-border px-6 py-5">
-        <div className="font-display text-[17px] font-semibold tracking-tight">{t("cashflowMatrix")}</div>
+        <div className="font-display text-base font-semibold tracking-tight">{t("cashflowMatrix")}</div>
         <div className="mt-0.5 text-sm text-muted-foreground">
           {t("cashflowMatrixDescription", { currency: baseCurrency })}
         </div>

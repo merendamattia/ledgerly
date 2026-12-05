@@ -200,7 +200,7 @@ function AiInterpretation({ data }: { data: AnalysisData }) {
               {analysisSections.map(({ heading, text }) => (
                 <section
                   key={heading}
-                  className="min-w-0 py-4 first:pt-0 last:pb-0 lg:px-5 lg:py-0 lg:first:pl-0 lg:last:pr-0"
+                  className="min-w-0 py-4 first:pt-0 last:pb-0 lg:px-4 lg:py-0 lg:first:pl-0 lg:last:pr-0"
                 >
                   <h3 className="mb-2 text-sm font-semibold">{heading}</h3>
                   <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
@@ -482,7 +482,7 @@ export default function AnalysisPage() {
         </Alert>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2">
         <ForecastSection
           className="lg:col-span-2"
           title={t("netWorthTitle")}

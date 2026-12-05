@@ -74,18 +74,18 @@ export function CashflowMatrixView() {
     <div className="flex flex-col gap-6">
       {/* Summary ribbon */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="gap-0 border-0 bg-sidebar p-5 text-sidebar-accent-foreground">
+        <Card className="gap-0 border-0 bg-sidebar p-4 text-sidebar-accent-foreground">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium tracking-wide text-sidebar-foreground">
               {t("thisMonth")}
             </span>
-            <span className="rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+            <span className="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-primary">
               {t("balance")}
             </span>
           </div>
           <div
             className={cn(
-              "mt-2.5 font-mono text-2xl font-semibold tracking-tight",
+              "mt-1 font-mono text-xl font-semibold tracking-tight",
               lastBalance != null && lastBalance < 0 ? "text-negative" : "text-primary",
             )}
           >
@@ -96,13 +96,13 @@ export function CashflowMatrixView() {
           </div>
         </Card>
 
-        <Card className="gap-0 p-5">
+        <Card className="gap-0 p-4">
           <span className="text-xs font-medium tracking-wide text-muted-foreground">
             {t("savingsRate12m")}
           </span>
           <div
             className={cn(
-              "mt-2.5 font-mono text-2xl font-semibold tracking-tight",
+              "mt-1 font-mono text-xl font-semibold tracking-tight",
               savings12 != null && savings12 < 0 ? "text-negative-ink" : "text-positive",
             )}
           >
@@ -116,12 +116,12 @@ export function CashflowMatrixView() {
           </div>
         </Card>
 
-        <Card className="gap-0 p-5">
+        <Card className="gap-0 p-4">
           <span className="text-xs font-medium tracking-wide text-muted-foreground">
             {t("categoriesTracked")}
           </span>
           <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-semibold tracking-tight tabular-nums">
+            <span className="font-mono text-xl font-semibold tracking-tight tabular-nums">
               {categoryCount ?? "—"}
             </span>
             <span className="text-xs text-muted-foreground">{t("categoriesHint")}</span>
@@ -133,7 +133,7 @@ export function CashflowMatrixView() {
           ) : null}
         </Card>
 
-        <Card className="justify-center gap-2 p-5">
+        <Card className="justify-center gap-2 p-4">
           <span className="text-xs font-medium tracking-wide text-muted-foreground">{t("actions")}</span>
           <Button
             variant="outline"
