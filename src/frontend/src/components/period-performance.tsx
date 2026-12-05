@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -13,8 +13,9 @@ function signedMoney(value: number, currency: string): string {
 }
 
 /**
- * Inline period change set beside a chart's figure: arrow, percent and amount in
- * the direction's color, then the period in muted text. No pill, one line.
+ * The change over the chart's period, read as one sentence:
+ * "↗ +25.828 € (+292,64%) da inizio anno". Amount and percent take the
+ * direction's color; the period is written out in muted words.
  */
 export function PeriodPerformance({
   pct,
@@ -32,25 +33,17 @@ export function PeriodPerformance({
   amountText?: string;
   className?: string;
 }) {
-  const t = useTranslations("common");
-  const isNegative = pct < 0;
-  const Icon = isNegative ? ArrowDownRight : ArrowUpRight;
+  const t = useTranslations("periods.since");
+  const isNegative = amount < 0 || (amount === 0 && pct < 0);
+  const Icon = isNegative ? TrendingDown : TrendingUp;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap",
-        isNegative ? "text-negative-ink" : "text-positive",
-        className,
-      )}
-    >
-      <Icon className="size-4 shrink-0" aria-hidden />
-      <span className="font-mono tabular-nums">{formatPercent(pct)}</span>
-      <span className="font-mono tabular-nums opacity-80">
-        <PrivateNumber text={amountText ?? signedMoney(amount, currency)} />
+    <p className={cn("flex flex-wrap items-center gap-x-1.5 text-sm", className)}>
+      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isNegative ? "text-negative-ink" : "text-positive")}>
+        <Icon className="size-4 shrink-0" aria-hidden />
+        <PrivateNumber text={amountText ?? signedMoney(amount, currency)} className="tabular-nums" />
+        <span className="font-medium tabular-nums">({formatPercent(pct)})</span>
       </span>
-      <span className="text-xs font-medium text-muted-foreground">
-        {period === "Max" ? t("sinceStart") : period}
-      </span>
-    </span>
+      <span className="text-muted-foreground">{t(period as "1M")}</span>
+    </p>
   );
 }

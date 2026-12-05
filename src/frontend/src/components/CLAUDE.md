@@ -23,9 +23,9 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - Filtering = one ReUI `Filters` bar per list (`reui/filters`), every filter a chip with an icon X to
   clear; labels from `use-filter-labels.ts`. Fields with one operator open straight on their value
   (local patch in `reui/filters/filters.tsx`). No header search, no loose selects or tag buttons.
-- `chart-header.tsx` — every chart card header: muted title, `text-2xl` mono figure with the inline
-  `PeriodPerformance` (arrow · % · amount · period, no pill) on one baseline, actions top-right
-  (`PrivacyToggle` from `privacy-mode.tsx`, `ChartMenu`). Area series use the `gradient` fill, the main
+- `chart-header.tsx` — every chart card header: muted title + `ChartMenu` on one row, the `text-3xl` mono
+  figure, then `PeriodPerformance` as a sentence ("↗ +25.828 € (+292,64%) da inizio anno"). The privacy
+  eye (`PrivacyToggle`, `privacy-mode.tsx`) sits in the app header beside the bell. Area series use the `gradient` fill, the main
   series is `var(--primary)`, legends sit top-left.
 - `chart-menu.tsx` — the one control on a chart card: a small ghost button ("YTD · Total") opening radio
   groups (period, view, flow). Charts carry no chip rows or segmented switches.

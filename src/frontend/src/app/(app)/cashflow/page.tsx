@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, CalendarRange } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
@@ -10,7 +10,7 @@ import { BalanceCard } from "@/components/cashflow/balance-card";
 import { ComparisonCard } from "@/components/cashflow/comparison-card";
 import { AccumulatedCard } from "@/components/cashflow/accumulated-card";
 import { CategoryBreakdown } from "@/components/cashflow/category-breakdown";
-import { periodOptions, resolvePeriod, trailingRange, ytdRange, type Period } from "@/components/cashflow/periods";
+import { resolvePeriod, trailingRange, ytdRange, type Period } from "@/components/cashflow/periods";
 import { FilterChoice } from "@/components/filter-choice";
 import { formatMonthYear } from "@/lib/format";
 import { useExpenses, type Transaction } from "@/hooks/use-expenses";
@@ -67,22 +67,25 @@ function monthBuckets(tx: Transaction[]) {
   return [...buckets.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
 
+/** `yyyy-mm` period value of the month holding `d`. */
+const monthValue = (d: Date): Period => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` as Period;
+
 /** Renders the cashflow analytics page for the selected period. */
 export default function CashFlowPage() {
   const t = useTranslations("cashflow");
   const tf = useTranslations("filters");
-  const [period, setPeriod] = useState<Period>("this-month");
-  const named = (value: string, fallback: string) =>
-    value === "this-year" ? t("thisYear") : value === "12m" ? t("last12Months") : fallback;
-  // Presets first, then every month of the last three years after the two presets cover.
+  const [period, setPeriod] = useState<Period>(() => monthValue(new Date()));
+  // Ranges first (each with the range icon), then every month newest first:
+  // one list that reads top to bottom, no month repeated between presets.
   const periodChoices = [
-    ...periodOptions().map((option) => ({ value: option.value, label: named(option.value, option.label) })),
-    ...Array.from({ length: 34 }, (_, i) => {
+    { value: "12m" as Period, label: t("last12Months"), icon: <CalendarRange /> },
+    { value: "this-year" as Period, label: t("thisYear"), icon: <CalendarRange /> },
+    { value: "last-year" as Period, label: resolvePeriod("last-year").label, icon: <CalendarRange /> },
+    ...Array.from({ length: 36 }, (_, i) => {
       const d = new Date();
       d.setDate(1);
-      d.setMonth(d.getMonth() - i - 2);
-      const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` as Period;
-      return { value, label: formatMonthYear(d) };
+      d.setMonth(d.getMonth() - i);
+      return { value: monthValue(d), label: formatMonthYear(d) };
     }),
   ];
   const settings = useSettings();
@@ -150,7 +153,7 @@ export default function CashFlowPage() {
   }, [accumulated.data, rp.from]);
 
   return (
-    <div className="flex flex-col gap-4 animate-fu md:gap-5">
+    <div className="flex flex-col gap-3 animate-fu md:gap-4">
       <FilterChoice
         id="period"
         label={tf("period")}

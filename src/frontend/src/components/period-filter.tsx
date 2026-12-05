@@ -39,17 +39,23 @@ export function sparseWindow<T extends { date: string }>(points: T[], period: st
   return window.length >= 2 ? window : points;
 }
 
-/** The chart-menu section for the 1M · 3M · YTD · 1Y · Max window. */
+/** Period names in words ("Da inizio anno"), keyed by period value. */
+export function usePeriodLabels(): Record<Period, string> {
+  const t = useTranslations("periods.label");
+  return Object.fromEntries(PERIODS.map((p) => [p.value, t(p.value)])) as Record<Period, string>;
+}
+
+/** The chart-menu section for the period window, with each period in words. */
 export function periodSection(
   value: string,
   onChange: (period: Period) => void,
   label: string,
-  maxLabel: string,
+  labels: Record<Period, string>,
 ): ChartMenuSection {
   return {
     label,
     value,
-    options: PERIODS.map((p) => ({ value: p.value, label: p.value === "Max" ? maxLabel : p.label })),
+    options: PERIODS.map((p) => ({ value: p.value, label: labels[p.value] })),
     onChange: (next) => onChange(next as Period),
   };
 }
@@ -58,14 +64,13 @@ export function periodSection(
 export function PeriodFilter({
   value,
   onChange,
-  maxLabel,
   className,
 }: {
   value: string;
   onChange: (period: Period) => void;
-  maxLabel: string;
   className?: string;
 }) {
   const t = useTranslations("filters");
-  return <ChartMenu sections={[periodSection(value, onChange, t("period"), maxLabel)]} className={className} />;
+  const labels = usePeriodLabels();
+  return <ChartMenu sections={[periodSection(value, onChange, t("period"), labels)]} className={className} />;
 }

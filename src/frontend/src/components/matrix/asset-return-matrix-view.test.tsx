@@ -1,10 +1,14 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PrivacyModeProvider } from "../privacy-mode";
 import { queryKeys } from "@/lib/query-keys";
 import type { AssetReturnMatrix } from "@/hooks/use-asset-return-matrix";
-import { AssetReturnMatrixView } from "./asset-return-matrix-view";
+
+// The view only needs translation keys here; the real next-intl provider pulls a
+// second React copy into Bun's test runtime.
+mock.module("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+const { AssetReturnMatrixView } = await import("./asset-return-matrix-view");
 
 test("every year pins opaque asset and ticker cells above scrolling values", () => {
   const data: AssetReturnMatrix = {

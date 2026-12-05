@@ -13,6 +13,7 @@ import {
 export interface FilterChoiceOption<T extends string> {
   value: T;
   label: string;
+  icon?: ReactNode;
 }
 
 /**
@@ -46,7 +47,7 @@ export function FilterChoice<T extends string>({
     type: "select",
     searchable: options.length > 8,
     operators: [{ value: "is", label: operatorLabels.is }],
-    options: options.map((option) => ({ value: option.value, label: option.label })),
+    options: options.map((option) => ({ value: option.value, label: option.label, icon: option.icon })),
   };
   const rule = createFilterRule({ id, path: [id], operator: "is", value });
   return (

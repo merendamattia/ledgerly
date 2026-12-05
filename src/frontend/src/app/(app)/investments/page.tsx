@@ -12,7 +12,6 @@ import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
 import { PeriodPerformance } from "@/components/period-performance";
 import { ChartHeader } from "@/components/chart-header";
-import { PrivacyToggle } from "@/components/privacy-mode";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
 import { PeriodFilter, periodCutoff } from "@/components/period-filter";
 import { AllocationChart } from "@/components/charts/allocation-chart";
@@ -157,8 +156,7 @@ export default function InvestmentsPage() {
             </>
           }
         >
-          <PrivacyToggle />
-          <PeriodFilter value={period} onChange={setPeriod} maxLabel={t("max")} />
+          <PeriodFilter value={period} onChange={setPeriod} />
         </ChartHeader>
         <div className="mt-3">
           {series.length >= 2 || history.isLoading ? (

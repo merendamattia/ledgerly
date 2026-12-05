@@ -12,9 +12,8 @@ import { CategoryBreakdownCard } from "@/components/category-breakdown";
 import { DayGroupedList } from "@/components/day-grouped-list";
 import { PeriodPerformance } from "@/components/period-performance";
 import { ChartHeader } from "@/components/chart-header";
-import { PrivacyToggle } from "@/components/privacy-mode";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
-import { periodCutoff, periodSection } from "@/components/period-filter";
+import { periodCutoff, periodSection, usePeriodLabels } from "@/components/period-filter";
 import { ChartMenu } from "@/components/chart-menu";
 import { NetWorthCompositionChart } from "@/components/charts/net-worth-composition-chart";
 import { AllocationChart } from "@/components/charts/allocation-chart";
@@ -135,6 +134,7 @@ export default function OverviewPage() {
   const tr = useTranslations("overviewPage");
   const { investmentSides } = useLocaleLabels();
   const tf = useTranslations("filters");
+  const periodLabels = usePeriodLabels();
   const chartModes: { value: ChartMode; label: string }[] = [
     { value: "total", label: tr("total") },
     { value: "composition", label: tr("composition") },
@@ -286,10 +286,9 @@ export default function OverviewPage() {
             ) : null
           }
         >
-          <PrivacyToggle />
         <ChartMenu
           sections={[
-            periodSection(period, setPeriod, tf("period"), tr("max")),
+            periodSection(period, setPeriod, tf("period"), periodLabels),
             {
               label: tf("view"),
               value: chartMode,

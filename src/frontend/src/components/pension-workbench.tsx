@@ -106,7 +106,6 @@ export function PensionWorkbench() {
 /** Cumulative contributions by source topped by the return, with a period filter. */
 function FundChartCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
-  const inv = useTranslations("investmentsPage");
   const [period, setPeriod] = useState<string>("Max");
   const data = sparseWindow(fund.series, period);
   const valued = data.filter((p) => p.value != null);
@@ -128,7 +127,7 @@ function FundChartCard({ fund }: { fund: PensionFund }) {
           ) : null
         }
       >
-        <PeriodFilter value={period} onChange={setPeriod} maxLabel={inv("max")} />
+        <PeriodFilter value={period} onChange={setPeriod} />
       </ChartHeader>
       {/* The chart fills whatever height the row gets from the unit-value card beside it. */}
       <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[240px]">
@@ -727,7 +726,6 @@ function Pct({ value }: { value: number | null }) {
 /** Compartment performance from the public month-end unit values. */
 function UnitPriceCard({ fund }: { fund: PensionFund }) {
   const t = useTranslations("pensionPage");
-  const inv = useTranslations("investmentsPage");
   const [period, setPeriod] = useState<string>("Max");
   const stats = fund.unitStats;
   const history = sparseWindow([...fund.unitPrices].reverse(), period); // oldest first
@@ -756,7 +754,7 @@ function UnitPriceCard({ fund }: { fund: PensionFund }) {
           ) : null
         }
       >
-        {stats.latest ? <PeriodFilter value={period} onChange={setPeriod} maxLabel={inv("max")} /> : null}
+        {stats.latest ? <PeriodFilter value={period} onChange={setPeriod} /> : null}
       </ChartHeader>
       {stats.latest ? (
         <>

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import type { AddMode } from "@/components/add-transaction-dialog";
 import { NotificationCenter } from "@/components/notification-center";
+import { PrivacyToggle } from "@/components/privacy-mode";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { Messages } from "@/i18n/config";
@@ -96,6 +97,7 @@ export function AppHeader() {
             ) : null}
           </>
         ) : null}
+        <PrivacyToggle />
         <NotificationCenter />
     </header>
   );

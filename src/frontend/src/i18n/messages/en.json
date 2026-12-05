@@ -14,8 +14,7 @@
     "edit": "Edit",
     "actionsFor": "Actions for {name}",
     "deleteTitle": "Delete {name}?",
-    "currency": "Currency",
-    "sinceStart": "since start"
+    "currency": "Currency"
   },
   "auth": {
     "invalidCredentials": "Invalid credentials",
@@ -1143,6 +1142,22 @@
       "commodities": "Commodities",
       "noAssets": "No assets yet.",
       "total": "Total"
+    }
+  },
+  "periods": {
+    "label": {
+      "1M": "1M",
+      "3M": "3M",
+      "YTD": "YTD",
+      "1Y": "1Y",
+      "Max": "Max"
+    },
+    "since": {
+      "1M": "in the last month",
+      "3M": "in the last 3 months",
+      "YTD": "this year",
+      "1Y": "in the last 12 months",
+      "Max": "all time"
     }
   }
 }

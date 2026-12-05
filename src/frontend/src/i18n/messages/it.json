@@ -13,8 +13,7 @@
     "edit": "Modifica",
     "actionsFor": "Azioni per {name}",
     "deleteTitle": "Eliminare {name}?",
-    "currency": "Valuta",
-    "sinceStart": "dall'inizio"
+    "currency": "Valuta"
   },
   "auth": {
     "invalidCredentials": "Credenziali non valide",
@@ -1142,6 +1141,22 @@
       "commodities": "Materie prime",
       "noAssets": "Nessuna attività.",
       "total": "Totale"
+    }
+  },
+  "periods": {
+    "label": {
+      "1M": "1M",
+      "3M": "3M",
+      "YTD": "YTD",
+      "1Y": "1Y",
+      "Max": "Max"
+    },
+    "since": {
+      "1M": "nell'ultimo mese",
+      "3M": "negli ultimi 3 mesi",
+      "YTD": "da inizio anno",
+      "1Y": "negli ultimi 12 mesi",
+      "Max": "da sempre"
     }
   }
 }
