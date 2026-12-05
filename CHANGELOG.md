@@ -1,3 +1,19 @@
+# [2.7.0](https://github.com/merendamattia/ledgerly/compare/v2.6.0...v2.7.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* keep chart legends clear of axis labels and align pension fields ([b76f850](https://github.com/merendamattia/ledgerly/commit/b76f850fa2d0ee78f6534486a48acf0409884ade))
+* stack pension contribution amounts in the dialog ([7ad896a](https://github.com/merendamattia/ledgerly/commit/7ad896ac53ef6fa5e29a44c52d2134be533f3680))
+
+
+### Features
+
+* compact pension view with period filters and capped lists ([d9aa580](https://github.com/merendamattia/ledgerly/commit/d9aa58050b4677c736df37459fb82c2db5ca4bbd))
+* mark pension value to the latest unit price ([5b466cb](https://github.com/merendamattia/ledgerly/commit/5b466cbf9e7eef979ba21cf3776bdf3dba4846e1))
+* track pension compartment unit values and returns ([836b7e6](https://github.com/merendamattia/ledgerly/commit/836b7e66d154b57e31eeb5370baffc2d78e473a6)), closes [#86](https://github.com/merendamattia/ledgerly/issues/86)
+* track pension funds with manual valuations and contributions ([e4b1e3f](https://github.com/merendamattia/ledgerly/commit/e4b1e3f23fe45dc975a6a90bec7b285f489815b9)), closes [#86](https://github.com/merendamattia/ledgerly/issues/86)
+
 # [2.6.0](https://github.com/merendamattia/ledgerly/compare/v2.5.2...v2.6.0) (2026-12-05)
 
 
