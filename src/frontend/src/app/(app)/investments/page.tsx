@@ -8,6 +8,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AccountSnapshotWorkbench } from "@/components/account-snapshot-workbench";
+import { PensionWorkbench } from "@/components/pension-workbench";
 import type { SelectedTicker } from "@/components/ticker-search";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
@@ -144,6 +145,13 @@ export default function InvestmentsPage() {
   ];
   const totalValue = useMemo(() => holdings.reduce((s, h) => s + h.value, 0), [holdings]);
 
+  if (searchParams.get("view") === "pension") {
+    return (
+      <div className="grid grid-cols-12 gap-4 md:gap-5">
+        <PensionWorkbench />
+      </div>
+    );
+  }
   if (searchParams.get("view") === "accounts") {
     return (
       <div className="grid grid-cols-12 gap-4 md:gap-5">

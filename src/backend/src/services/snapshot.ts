@@ -50,6 +50,7 @@ export async function createDailySnapshot(userId: string, date: Date = new Date(
     cash: netWorth.cash,
     credits: netWorth.credits,
     otherAssets: netWorth.otherAssets,
+    pension: netWorth.pension,
     investments: netWorth.investments,
     debts: netWorth.debts,
     allocation: netWorth.allocation,

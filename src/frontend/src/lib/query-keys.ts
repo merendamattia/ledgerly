@@ -47,6 +47,7 @@ export const queryKeys = {
   rebalanceGroups: ["rebalance-groups"] as const,
   pillars: ["pillars"] as const,
   debts: ["debts"] as const,
+  pension: ["pension"] as const,
   debtSnapshots: ["debts", "snapshots"] as const,
   cashSnapshots: ["accounts", "snapshots"] as const,
   cronJobs: ["cron", "jobs"] as const,

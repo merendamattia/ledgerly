@@ -21,6 +21,7 @@ import { investmentTransactionsRoutes } from "./routes/investment-transactions.t
 import { investmentImportRoutes } from "./routes/investment-import.ts";
 import { snapshotImportRoutes } from "./routes/snapshot-import.ts";
 import { debtsRoutes } from "./routes/debts.ts";
+import { pensionRoutes } from "./routes/pension.ts";
 import { rebalanceRoutes } from "./routes/rebalance.ts";
 import { pillarsRoutes } from "./routes/pillars.ts";
 import { cronRoutes } from "./routes/cron.ts";
@@ -132,6 +133,7 @@ const routes = app
   .route("/investment-transactions", investmentTransactionsRoutes)
   .route("/snapshots/import", snapshotImportRoutes)
   .route("/debts", debtsRoutes)
+  .route("/pension", pensionRoutes)
   .route("/rebalance-groups", rebalanceRoutes)
   .route("/pillars", pillarsRoutes)
   .route("/cron", cronRoutes)

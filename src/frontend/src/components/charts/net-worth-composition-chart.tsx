@@ -15,6 +15,7 @@ const chartConfig = {
   cash: { label: "Liquidity", colors: { light: ["var(--chart-3)"] } },
   credits: { label: "Credits", colors: { light: ["var(--chart-4)"] } },
   otherAssets: { label: "Other assets", colors: { light: ["var(--chart-5)"] } },
+  pension: { label: "Pension", colors: { light: ["var(--chart-6)"] } },
 } satisfies ChartConfig;
 
 type Point = {
@@ -22,6 +23,7 @@ type Point = {
   cash: number;
   credits: number;
   otherAssets: number;
+  pension?: number;
   investments: number;
 };
 
@@ -43,6 +45,7 @@ export function NetWorthCompositionChart({
     cash: p.cash,
     credits: p.credits,
     otherAssets: p.otherAssets,
+    pension: p.pension ?? 0,
     investments: p.investments,
   }));
 
@@ -88,6 +91,12 @@ export function NetWorthCompositionChart({
       />
       <EChartsAreaChart.Area
         dataKey="otherAssets"
+        variant="dotted"
+        strokeVariant="solid"
+        strokeWidth={1.5}
+      />
+      <EChartsAreaChart.Area
+        dataKey="pension"
         variant="dotted"
         strokeVariant="solid"
         strokeWidth={1.5}
