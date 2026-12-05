@@ -20,7 +20,7 @@ export function AccumulatedCard({
   const t = useTranslations("cashflow");
   const positive = monthDelta >= 0;
   return (
-    <Card className="h-full gap-0 p-6">
+    <Card className="h-full gap-0 p-4">
       <CardHeader className="px-0">
         <CardTitle className="font-display text-sm font-semibold">{t("accumulatedSavings")}</CardTitle>
       </CardHeader>
@@ -34,8 +34,8 @@ export function AccumulatedCard({
         <span
           className={
             positive
-              ? "inline-flex w-fit items-center rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground"
-              : "inline-flex w-fit items-center rounded-full bg-negative/10 px-2.5 py-1 text-xs font-semibold text-negative-ink"
+              ? "inline-block w-fit rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground"
+              : "inline-block w-fit rounded-full bg-negative/10 px-2.5 py-1 text-xs font-semibold text-negative-ink"
           }
         >
           {positive ? "+" : ""}

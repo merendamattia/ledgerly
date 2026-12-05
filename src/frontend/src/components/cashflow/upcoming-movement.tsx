@@ -141,7 +141,7 @@ export function UpcomingMovement({
   if (items.length === 0 && !alwaysShow) return null;
 
   return (
-    <Card className={cn("gap-0 overflow-hidden p-6", className)}>
+    <Card className={cn("gap-0 overflow-hidden p-4", className)}>
       <CardHeader className="flex flex-col gap-2 px-0">
         <div className="flex items-center gap-2">
           <Calendar className="size-4 shrink-0 text-muted-foreground" />

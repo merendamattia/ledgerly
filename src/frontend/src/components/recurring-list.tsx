@@ -19,7 +19,7 @@ export function RecurringList({ currency }: { currency: string }) {
   const { data, isLoading } = useRecurringExpenses();
 
   return (
-    <Card className="gap-0 overflow-hidden p-6">
+    <Card className="gap-0 overflow-hidden p-4">
       <CardHeader className="flex flex-row items-center justify-between gap-2 px-0">
         <CardTitle className="flex items-center gap-2 font-display font-semibold">
           <Repeat className="size-4 text-muted-foreground" />

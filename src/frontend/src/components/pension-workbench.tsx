@@ -160,7 +160,7 @@ function ChartHeader({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+    <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted-foreground">{title}</p>
         <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{figure}</p>

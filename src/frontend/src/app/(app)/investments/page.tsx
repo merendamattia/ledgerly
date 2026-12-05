@@ -146,7 +146,7 @@ export default function InvestmentsPage() {
     <div className="grid grid-cols-12 gap-3 md:gap-4">
       {/* Portfolio hero */}
       <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-8")}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-muted-foreground">{t("portfolioValue")}</p>
             <div className="mt-1.5 flex items-start gap-2.5">

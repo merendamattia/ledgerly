@@ -199,7 +199,7 @@ export default function CashFlowPage() {
         {/* Flex chart: the row height is driven by the breakdown card on the
             right; the chart is absolutely positioned so it fills that height
             instead of leaving whitespace below. */}
-        <Card className="flex flex-col gap-0 p-6 lg:col-span-7">
+        <Card className="flex flex-col gap-0 p-4 lg:col-span-7">
           <CardHeader className="px-0">
             <CardTitle className="font-display font-semibold">{t("monthlyTrend")}</CardTitle>
           </CardHeader>
@@ -230,7 +230,7 @@ export default function CashFlowPage() {
           />
         </div>
 
-        <Card className="gap-0 overflow-hidden p-6 lg:col-span-12">
+        <Card className="gap-0 overflow-hidden p-4 lg:col-span-12">
           <CardHeader className="flex flex-col gap-2 px-0 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <div className="flex items-center gap-2.5">

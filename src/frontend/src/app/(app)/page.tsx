@@ -279,7 +279,7 @@ export default function OverviewPage() {
     <div className="grid grid-cols-12 gap-3 md:gap-4">
       {/* Net worth hero */}
       <Card className={cn("col-span-12 flex flex-col gap-0 p-4 animate-fu lg:col-span-8")}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-muted-foreground">{tr("netWorth")}</p>
             <div className="mt-1.5 flex items-start gap-2.5">
