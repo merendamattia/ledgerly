@@ -853,6 +853,9 @@
     "importCount": "Importa {count}"
   },
   "snapshots": {
+    "trend": "Andamento",
+    "change": "Variazione",
+    "lastSnapshot": "Ultimo snapshot",
     "lastSnapshotOn": "Ultimo snapshot il {date}",
     "title": "Conti e debiti",
     "count": "{count, plural, one {# voce} other {# voci}}",

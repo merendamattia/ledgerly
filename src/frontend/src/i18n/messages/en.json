@@ -854,6 +854,9 @@
     "importCount": "Import {count}"
   },
   "snapshots": {
+    "trend": "Trend",
+    "change": "Change",
+    "lastSnapshot": "Last snapshot",
     "lastSnapshotOn": "Last snapshot on {date}",
     "title": "Accounts and debts",
     "count": "{count, plural, one {# item} other {# items}}",

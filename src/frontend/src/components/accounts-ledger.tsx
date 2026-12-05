@@ -68,6 +68,10 @@ interface LedgerRow {
   notes: SnapshotNoteHistoryItem[];
   /** Day of the newest snapshot ("YYYY-MM-DD"), so the row says how fresh its value is. */
   updated: string | null;
+  /** Net-worth change between the two newest snapshots; null with fewer than two. */
+  change: number | null;
+  /** Snapshot values, oldest first, for the trend line. */
+  history: number[];
   account?: Account;
   debt?: Debt;
 }
@@ -89,14 +93,56 @@ function notesBy<T extends { date: string | Date; note?: string | null }>(items:
   return byOwner;
 }
 
-/** Newest snapshot day per owner. */
-function latestBy<T extends { date: string | Date }>(items: T[] | undefined, owner: (item: T) => string) {
-  const latest = new Map<string, string>();
+/** Per owner: the newest snapshot day and the change from the one before it. */
+function latestBy<T extends { date: string | Date }>(
+  items: T[] | undefined,
+  owner: (item: T) => string,
+  value: (item: T) => number,
+) {
+  const byOwner = new Map<string, { day: string; value: number }[]>();
   for (const item of items ?? []) {
     const day = (item.date instanceof Date ? item.date.toISOString() : item.date).slice(0, 10);
-    if (day > (latest.get(owner(item)) ?? "")) latest.set(owner(item), day);
+    byOwner.set(owner(item), [...(byOwner.get(owner(item)) ?? []), { day, value: value(item) }]);
+  }
+  const latest = new Map<string, { updated: string; change: number | null; history: number[] }>();
+  for (const [id, list] of byOwner) {
+    const [last, previous] = list.sort((a, b) => b.day.localeCompare(a.day));
+    latest.set(id, {
+      updated: last.day,
+      change: previous ? last.value - previous.value : null,
+      history: list.map((point) => point.value).reverse(),
+    });
   }
   return latest;
+}
+
+/** A row's snapshot history as a bare line: shape only, no amounts, so privacy mode can keep it. */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return <span className="font-mono text-xs text-muted-foreground">—</span>;
+  const min = Math.min(...values);
+  const span = Math.max(...values) - min || 1;
+  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${22 - ((v - min) / span) * 20}`).join(" ");
+  const trend = values.at(-1)! - values[0];
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 100 24"
+      preserveAspectRatio="none"
+      className={cn(
+        "ms-auto h-6 w-24",
+        trend > 0 ? "text-positive" : trend < 0 ? "text-negative" : "text-muted-foreground",
+      )}
+    >
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
 }
 
 /**
@@ -123,8 +169,9 @@ export function AccountsLedger({ currency }: { currency: string }) {
   const rows = useMemo<LedgerRow[]>(() => {
     const accountNotes = notesBy(cashSnapshots.data, (s) => s.cashAccountId);
     const debtNotes = notesBy(debtSnapshots.data, (s) => s.debtId);
-    const accountUpdated = latestBy(cashSnapshots.data, (s) => s.cashAccountId);
-    const debtUpdated = latestBy(debtSnapshots.data, (s) => s.debtId);
+    const accountUpdated = latestBy(cashSnapshots.data, (s) => s.cashAccountId, (s) => Number(s.balance));
+    // Debts count against net worth, so a growing debt is a negative change.
+    const debtUpdated = latestBy(debtSnapshots.data, (s) => s.debtId, (s) => -Number(s.amount));
     return [
       ...(accounts.data ?? [])
         .filter((a) => a.type !== "BROKER")
@@ -133,7 +180,9 @@ export function AccountsLedger({ currency }: { currency: string }) {
           return {
             key: `a:${a.id}`, section: a.category, name: a.name, type: a.type,
             note: a.note || notes[0]?.note || null, currency: a.currency, value: a.balance, notes,
-            updated: accountUpdated.get(a.id) ?? null, account: a,
+            updated: accountUpdated.get(a.id)?.updated ?? null,
+            change: accountUpdated.get(a.id)?.change ?? null,
+            history: accountUpdated.get(a.id)?.history ?? [], account: a,
           };
         }),
       ...(debts.data ?? []).map((d) => {
@@ -141,7 +190,9 @@ export function AccountsLedger({ currency }: { currency: string }) {
         return {
           key: `d:${d.id}`, section: "DEBT" as const, name: d.name, type: d.type,
           note: d.note || notes[0]?.note || null, currency: d.currency, value: -d.amount, notes,
-          updated: debtUpdated.get(d.id) ?? null, debt: d,
+          updated: debtUpdated.get(d.id)?.updated ?? null,
+          change: debtUpdated.get(d.id)?.change ?? null,
+          history: debtUpdated.get(d.id)?.history ?? [], debt: d,
         };
       }),
     ].sort((a, b) => order(a.section) - order(b.section) || compareText(a.name, b.name));
@@ -255,11 +306,13 @@ export function AccountsLedger({ currency }: { currency: string }) {
           </Empty>
         ) : (
           <Table>
-            {/* Column names stay for screen readers only; the rows speak for themselves. */}
-            <TableHeader className="sr-only">
-              <TableRow>
-                <TableHead>{t("name")}</TableHead>
-                <TableHead>{t("value")}</TableHead>
+            <TableHeader className="max-sm:sr-only">
+              <TableRow className="text-xs">
+                <TableHead className="w-2/5 ps-4">{t("name")}</TableHead>
+                <TableHead className="text-right max-md:hidden">{t("trend")}</TableHead>
+                <TableHead className="text-right">{t("lastSnapshot")}</TableHead>
+                <TableHead className="text-right max-sm:hidden">{t("change")}</TableHead>
+                <TableHead className="text-right">{t("value")}</TableHead>
                 <TableHead>
                   <span className="sr-only">{t("actions")}</span>
                 </TableHead>
@@ -274,6 +327,9 @@ export function AccountsLedger({ currency }: { currency: string }) {
                       {tf(group.labelKey)}
                       <span className="ms-1.5 font-normal text-muted-foreground">{group.rows.length}</span>
                     </TableCell>
+                    <TableCell className="max-md:hidden" />
+                    <TableCell />
+                    <TableCell className="max-sm:hidden" />
                     <TableCell className="text-right">
                       <MoneyAmount
                         value={group.rows.reduce((sum, row) => sum + row.value, 0)}
@@ -285,7 +341,7 @@ export function AccountsLedger({ currency }: { currency: string }) {
                   </TableRow>
                   {group.rows.map((row) => (
                     <TableRow key={row.key}>
-                      <TableCell className="w-full max-w-0 ps-4">
+                      <TableCell className="max-w-0 ps-4">
                         <div className="flex min-w-0 flex-col">
                           <button
                             type="button"
@@ -294,22 +350,31 @@ export function AccountsLedger({ currency }: { currency: string }) {
                           >
                             {row.name}
                           </button>
-                          {row.updated || row.note ? (
-                            <span className="truncate text-xs text-muted-foreground" title={row.note ?? undefined}>
-                              {row.updated ? (
-                                <time
-                                  dateTime={row.updated}
-                                  title={t("lastSnapshotOn", { date: formatDate(row.updated) })}
-                                  className="font-mono tabular-nums"
-                                >
-                                  {shortDate(row.updated)}
-                                </time>
-                              ) : null}
-                              {row.updated && row.note ? " · " : null}
+                          {row.note ? (
+                            <span className="truncate text-xs text-muted-foreground" title={row.note}>
                               {row.note}
                             </span>
                           ) : null}
                         </div>
+                      </TableCell>
+                      <TableCell className="max-md:hidden">
+                        <Sparkline values={row.history} />
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                        {row.updated ? (
+                          <time dateTime={row.updated} title={t("lastSnapshotOn", { date: formatDate(row.updated) })}>
+                            {shortDate(row.updated)}
+                          </time>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right text-xs whitespace-nowrap max-sm:hidden">
+                        {row.change !== null ? (
+                          <MoneyAmount value={row.change} currency={row.currency} colored signed />
+                        ) : (
+                          <span className="font-mono text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                         <MoneyAmount
