@@ -1,3 +1,4 @@
+import { titleCase } from "@/lib/format";
 export const CUSTOM_TRANSACTION_PERIOD = "custom";
 export const MAX_TRANSACTION_PAGE_SIZE = 5_000;
 
@@ -72,7 +73,7 @@ export function summarizeTransactionCategories(
   const summary: TransactionCategorySummary = { income: {}, expenses: {}, labels: {} };
   for (const row of rows) {
     const key = row.category?.id ?? "uncategorized";
-    summary.labels[key] = row.category?.name || uncategorizedLabel;
+    summary.labels[key] = row.category?.name ? titleCase(row.category.name) : uncategorizedLabel;
     const target = row.direction === "INCOME" ? summary.income : summary.expenses;
     target[key] = (target[key] ?? 0) + row.amount;
   }

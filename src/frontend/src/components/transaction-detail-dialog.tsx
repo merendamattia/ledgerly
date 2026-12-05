@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { CircleAlert, Pencil, Repeat, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,7 @@ import {
   type Transaction,
 } from "@/hooks/use-expenses";
 import { formatDate } from "@/lib/format";
+import { DatePicker } from "@/components/date-picker";
 
 /**
  * Renders a controlled detail dialog for viewing, editing, or deleting a transaction.
@@ -82,6 +84,8 @@ function DetailContent({
   defaultEditing: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("transactionDetail");
+  const tc = useTranslations("common");
   const [editing, setEditing] = useState(defaultEditing);
   const [direction, setDirection] = useState<"INCOME" | "EXPENSE">(tx.direction);
   const [categoryId, setCategoryId] = useState(tx.categoryId ?? "");
@@ -109,7 +113,7 @@ function DetailContent({
       },
       {
         onSuccess: () => {
-          toast.success("Transaction updated");
+          toast.success(t("updated"));
           setEditing(false);
         },
         onError: (err) => toast.error(err.message),
@@ -120,20 +124,20 @@ function DetailContent({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{editing ? "Edit transaction" : "Transaction"}</DialogTitle>
+        <DialogTitle>{editing ? t("editTitle") : t("title")}</DialogTitle>
         <DialogDescription>
-          {editing ? "Update the details below." : "Review or change this record."}
+          {editing ? t("editDescription") : t("viewDescription")}
         </DialogDescription>
       </DialogHeader>
 
       {!tx.category ? (
         <Alert variant="destructive">
           <CircleAlert />
-          <AlertTitle>Category missing</AlertTitle>
+          <AlertTitle>{t("categoryMissing")}</AlertTitle>
           <AlertDescription>
             {editing
-              ? "Choose a category in the Category field, then press Save."
-              : "Press Edit, choose a category in the Category field, then press Save."}
+              ? t("categoryMissingEditing")
+              : t("categoryMissingViewing")}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -141,79 +145,82 @@ function DetailContent({
       {editing ? (
         <form onSubmit={save}>
           <FieldGroup>
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="detail-direction">{t("direction")}</FieldLabel>
+                <Select
+                  value={direction}
+                  items={directions}
+                  onValueChange={(v) => {
+                    setDirection((v ?? "EXPENSE") as typeof direction);
+                    setCategoryId("");
+                  }}
+                >
+                  <SelectTrigger id="detail-direction">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="EXPENSE">{directions.EXPENSE}</SelectItem>
+                    <SelectItem value="INCOME">{directions.INCOME}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="detail-category">{t("category")}</FieldLabel>
+                <Select
+                  value={categoryId}
+                  items={categories.data?.map((c) => ({ value: c.id, label: c.name })) ?? []}
+                  onValueChange={(v) => setCategoryId(v ?? "")}
+                >
+                  <SelectTrigger id="detail-category" className="capitalize">
+                    <SelectValue placeholder={t("selectCategory")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.data?.map((c) => (
+                      <SelectItem key={c.id} value={c.id} className="capitalize">
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="detail-date">{t("date")}</FieldLabel>
+                <DatePicker
+                  id="detail-date"
+                  value={date}
+                  onChange={setDate}
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="detail-amount">{t("amount")}</FieldLabel>
+                <Input
+                  id="detail-amount"
+                  type="number"
+                  step="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
             <Field>
-              <FieldLabel htmlFor="detail-direction">Direction</FieldLabel>
-              <Select
-                value={direction}
-                items={directions}
-                onValueChange={(v) => {
-                  setDirection((v ?? "EXPENSE") as typeof direction);
-                  setCategoryId("");
-                }}
-              >
-                <SelectTrigger id="detail-direction">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="EXPENSE">{directions.EXPENSE}</SelectItem>
-                  <SelectItem value="INCOME">{directions.INCOME}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="detail-category">Category</FieldLabel>
-              <Select
-                value={categoryId}
-                items={categories.data?.map((c) => ({ value: c.id, label: c.name })) ?? []}
-                onValueChange={(v) => setCategoryId(v ?? "")}
-              >
-                <SelectTrigger id="detail-category">
-                  <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.data?.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="detail-date">Date</FieldLabel>
-              <Input
-                id="detail-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="detail-amount">Amount</FieldLabel>
-              <Input
-                id="detail-amount"
-                type="number"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="detail-note">Note</FieldLabel>
+              <FieldLabel htmlFor="detail-note">{t("note")}</FieldLabel>
               <Input id="detail-note" value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
             <Field>
-              <FieldLabel>Tags</FieldLabel>
+              <FieldLabel>{t("tags")}</FieldLabel>
               <TagInput note={note} onNoteChange={setNote} />
             </Field>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
-                Cancel
+                {tc("cancel")}
               </Button>
               <Button type="submit" disabled={update.isPending}>
-                Save
+                {tc("save")}
               </Button>
             </DialogFooter>
           </FieldGroup>
@@ -231,11 +238,10 @@ function DetailContent({
               />
               {tx.recurringExpenseId ? (
                 <span
-                  title="Recurring"
-                  className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground"
+                  className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
                 >
                   <Repeat className="size-3" />
-                  Recurring
+                  {t("recurring")}
                 </span>
               ) : null}
             </div>
@@ -243,23 +249,21 @@ function DetailContent({
           </div>
           <TagChips note={tx.note} />
           <dl className="grid grid-cols-[5rem_1fr] gap-x-6 gap-y-2.5 text-sm">
-            <dt className="text-muted-foreground">Direction</dt>
+            <dt className="text-muted-foreground">{t("direction")}</dt>
             <dd>{directions[tx.direction]}</dd>
-            <dt className="text-muted-foreground">Date</dt>
+            <dt className="text-muted-foreground">{t("date")}</dt>
             <dd>{formatDate(tx.date)}</dd>
-            <dt className="text-muted-foreground">Category</dt>
-            <dd>{tx.category?.name ?? "—"}</dd>
-            <dt className="text-muted-foreground">Note</dt>
+            <dt className="text-muted-foreground">{t("note")}</dt>
             <dd className="break-words">{tx.note || "—"}</dd>
           </dl>
           <DialogFooter>
             <ConfirmDialog
-              title="Delete transaction?"
-              confirmLabel="Delete"
+              title={t("deleteTitle")}
+              confirmLabel={tc("delete")}
               onConfirm={() =>
                 del.mutate(tx.id, {
                   onSuccess: () => {
-                    toast.success("Deleted");
+                    toast.success(t("deleted"));
                     onClose();
                   },
                   onError: (e) => toast.error(e.message),
@@ -268,13 +272,13 @@ function DetailContent({
               trigger={
                 <Button variant="outline">
                   <Trash2 data-icon="inline-start" />
-                  Delete
+                  {tc("delete")}
                 </Button>
               }
             />
             <Button onClick={() => setEditing(true)}>
               <Pencil data-icon="inline-start" />
-              Edit
+              {t("edit")}
             </Button>
           </DialogFooter>
         </div>

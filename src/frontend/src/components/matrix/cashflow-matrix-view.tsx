@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, Info } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -51,6 +52,7 @@ function downloadCsv(data: CashflowMatrix) {
 
 /** Wide cash-flow matrix: income & spending by category across monthly boundaries. */
 export function CashflowMatrixView() {
+  const t = useTranslations("matrix");
   const { data, isLoading, isError, error } = useCashflowMatrix();
 
   const base = data?.baseCurrency ?? "EUR";
@@ -69,107 +71,104 @@ export function CashflowMatrixView() {
   const categoryCount = data ? data.expense.length + data.income.length + data.investment.length : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 md:gap-4">
       {/* Summary ribbon */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="gap-0 border-0 bg-sidebar p-5 text-sidebar-accent-foreground">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
+        <Card className="col-span-2 gap-0 p-4 lg:col-span-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium tracking-wide text-sidebar-foreground">
-              This month
+            <span className="text-xs font-medium tracking-wide text-muted-foreground">
+              {t("thisMonth")}
             </span>
-            <span className="rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-              Balance
+            <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-primary">
+              {t("balance")}
             </span>
           </div>
           <div
             className={cn(
-              "mt-2.5 font-mono text-2xl font-semibold tracking-tight",
+              "mt-1 font-mono text-xl font-semibold tracking-tight",
               lastBalance != null && lastBalance < 0 ? "text-negative" : "text-primary",
             )}
           >
             {lastBalance == null ? "—" : <PrivateNumber text={formatMoney(lastBalance, base)} />}
           </div>
-          <div className="mt-1.5 text-xs text-sidebar-foreground">
-            Income minus spending and investments
+          <div className="mt-1.5 text-xs text-muted-foreground">
+            {t("balanceHint")}
           </div>
         </Card>
 
-        <Card className="gap-0 p-5">
+        <Card className="gap-0 p-4">
           <span className="text-xs font-medium tracking-wide text-muted-foreground">
-            Savings rate (12m)
+            {t("savingsRate12m")}
           </span>
           <div
             className={cn(
-              "mt-2.5 font-mono text-2xl font-semibold tracking-tight",
+              "mt-1 font-mono text-xl font-semibold tracking-tight",
               savings12 != null && savings12 < 0 ? "text-negative-ink" : "text-positive",
             )}
           >
-            {savings12 == null ? "—" : formatPercent(savings12)}
+            {savings12 == null ? "—" : <PrivateNumber text={formatPercent(savings12)} />}
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-mono font-semibold text-foreground">
               <PrivateNumber text={formatMoney(window12(saved), base)} />
             </span>
-            saved and invested over 12 months
+            {t("savedInvested12m")}
           </div>
         </Card>
 
-        <Card className="gap-0 p-5">
+        <Card className="gap-0 p-4">
           <span className="text-xs font-medium tracking-wide text-muted-foreground">
-            Categories tracked
+            {t("categoriesTracked")}
           </span>
           <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-semibold tracking-tight tabular-nums">
+            <span className="font-mono text-xl font-semibold tracking-tight tabular-nums">
               {categoryCount ?? "—"}
             </span>
-            <span className="text-xs text-muted-foreground">income + expense + investment</span>
+            <span className="text-xs text-muted-foreground">{t("categoriesHint")}</span>
           </div>
           {data && n > 0 ? (
             <div className="mt-1.5 text-xs text-muted-foreground">
-              Monthly records since {monthLabel(data.months[0])}
+              {t("recordsSince", { month: monthLabel(data.months[0]) })}
             </div>
           ) : null}
         </Card>
 
-        <Card className="justify-center gap-2 p-5">
-          <span className="text-xs font-medium tracking-wide text-muted-foreground">Actions</span>
-          <Button
-            variant="outline"
-            className="justify-start"
-            disabled={!data}
-            onClick={() => data && downloadCsv(data)}
-          >
-            <Download data-icon="inline-start" />
-            Export CSV
-          </Button>
-        </Card>
       </div>
 
       {isError ? (
         <Alert variant="destructive">
-          <AlertTitle>Cash-flow matrix unavailable</AlertTitle>
+          <AlertTitle>{t("cashflowUnavailable")}</AlertTitle>
           <AlertDescription>
-            {error instanceof Error ? error.message : "Unable to load the cash-flow matrix."}
+            {error instanceof Error ? error.message : t("cashflowLoadFailed")}
           </AlertDescription>
         </Alert>
       ) : (
-        <CashflowMatrixTable data={data} isLoading={isLoading} />
+        <CashflowMatrixTable
+          data={data}
+          isLoading={isLoading}
+          action={
+            <Button variant="outline" size="sm" disabled={!data} onClick={() => data && downloadCsv(data)}>
+              <Download data-icon="inline-start" />
+              {t("exportCsv")}
+            </Button>
+          }
+        />
       )}
 
       {!isError ? (
         <div className="flex flex-wrap items-center justify-between gap-4 px-1 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
             <Info className="size-3.5" />
-            Scroll horizontally for older months. Each year ends with its average and total.
+            {t("cashflowScrollHint")}
           </span>
           <span className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-[2px] bg-positive/30" />
-              Surplus
+              {t("surplus")}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-[2px] bg-negative/30" />
-              Deficit
+              {t("deficit")}
             </span>
           </span>
         </div>

@@ -13,7 +13,7 @@ export default function MatrixPage() {
   const [view, setView] = useState("assets");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 md:gap-4">
       <Tabs value={view} onValueChange={setView}>
         <TabsList>
           <TabsTrigger value="assets">{t("assets")}</TabsTrigger>

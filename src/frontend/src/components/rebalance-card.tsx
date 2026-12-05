@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Pencil, Trash2 } from "lucide-react";
 import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from "recharts";
 import {
@@ -14,7 +15,7 @@ import {
   EChartsPieChart,
   type ChartConfig as EvilChartConfig,
 } from "@/components/evilcharts/charts/echarts-pie-chart";
-import { formatMoney, truncate } from "@/lib/format";
+import { formatFixed, formatMoney, formatShare } from "@/lib/format";
 import { matchTrades } from "@/lib/rebalance";
 import { usePrivateNumberFormatter } from "@/components/private-number";
 import { Card } from "@/components/ui/card";
@@ -40,6 +41,7 @@ import {
 } from "@/hooks/use-rebalance";
 import type { DashboardData } from "@/hooks/use-dashboard";
 import { cn, compareText } from "@/lib/utils";
+import { Hint } from "@/components/hint";
 
 type Holding = DashboardData["netWorth"]["holdings"][number];
 
@@ -80,6 +82,8 @@ export function RebalanceCard({
   currency: string;
   className?: string;
 }) {
+  const tr = useTranslations("rebalance");
+  const te = useTranslations("enums");
   const groups = useRebalanceGroups();
   const [editing, setEditing] = useState<RebalanceGroup | null>(null);
   const [creating, setCreating] = useState<{ tickerIds: string[] } | null>(null);
@@ -105,7 +109,7 @@ export function RebalanceCard({
       out.push({
         key: g.id,
         name: g.name,
-        detail: members.map((h) => h.symbol).join(" · ") || `${g.tickerIds.length} assets`,
+        detail: members.map((h) => h.symbol).join(" · ") || tr("assetsCount", { count: g.tickerIds.length }),
         group: g,
         tickerIds: g.tickerIds,
         value,
@@ -136,7 +140,7 @@ export function RebalanceCard({
     }
 
     return out.sort((a, b) => compareText(a.name, b.name));
-  }, [groups.data, holdings, totalValue]);
+  }, [groups.data, holdings, totalValue, tr]);
 
   const totals = useMemo(
     () => ({
@@ -149,53 +153,49 @@ export function RebalanceCard({
   );
 
   const cellHead =
-    "whitespace-nowrap px-0.5 pb-2.5 text-right text-[10px] font-semibold tracking-wide text-muted-foreground uppercase sm:px-2.5 sm:text-[11px] sm:tracking-wider";
+    "whitespace-nowrap px-0.5 pb-2.5 text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:px-2.5 sm:tracking-wider";
   const cell =
-    "whitespace-nowrap border-t px-0.5 py-3 text-right font-mono text-[11px] tabular-nums sm:px-2.5 sm:text-xs";
+    "whitespace-nowrap border-t px-0.5 py-3 text-right font-mono text-xs tabular-nums sm:px-2.5";
 
   return (
-    <Card className={cn("gap-0 p-5 animate-fu", className)}>
-      <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-display text-base font-semibold">Rebalancing</p>
+    <Card className={cn("gap-0 p-4 animate-fu", className)}>
+      <div className="mb-3.5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-display text-base font-semibold">{tr("title")}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Keep the portfolio in line with the target allocation
+            {tr("subtitle")}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {rows.some((r) => r.action) ? (
-            <Button type="button" size="sm" onClick={() => setPlanOpen(true)}>
-              Rebalance now
-            </Button>
-          ) : null}
+        {/* A text action like "New group →", top right on every width: no filled button. */}
+        {rows.some((r) => r.action) ? (
           <button
             type="button"
-            onClick={() => setCreating({ tickerIds: [] })}
-            className="text-sm font-semibold text-positive"
+            onClick={() => setPlanOpen(true)}
+            className="relative mt-0.5 shrink-0 rounded-sm text-xs font-semibold whitespace-nowrap text-positive outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            New group →
+            {tr("rebalanceNow")} <span aria-hidden>→</span>
           </button>
-        </div>
+        ) : null}
       </div>
 
       {rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          No positions yet — record a buy first.
+          {tr("noPositions")}
         </p>
       ) : (
         <>
         <CurrentSplitDonut rows={rows} currency={currency} />
-        <div className="overflow-x-auto">
+        <div className="@container overflow-x-auto">
           <table className="w-full border-collapse sm:min-w-[520px]">
             <thead>
               <tr>
-                <th className={cn(cellHead, "px-0 text-left")}>Asset</th>
-                <th className={cellHead}>Target</th>
-                <th className={cellHead}>Current</th>
-                <th className={cn(cellHead, "hidden sm:table-cell")}>Value</th>
-                <th className={cn(cellHead, "hidden sm:table-cell")}>Target val.</th>
-                <th className={cellHead}>Delta</th>
-                <th className={cellHead}>Action</th>
+                <th className={cn(cellHead, "px-0 text-left")}>{tr("asset")}</th>
+                <th className={cellHead}>{tr("target")}</th>
+                <th className={cellHead}>{tr("current")}</th>
+                <th className={cn(cellHead, "hidden @3xl:table-cell")}>{tr("value")}</th>
+                <th className={cn(cellHead, "hidden @3xl:table-cell")}>{tr("targetVal")}</th>
+                <th className={cellHead}>{tr("delta")}</th>
+                <th className={cellHead}>{tr("action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -210,32 +210,31 @@ export function RebalanceCard({
                   <td className={cn(cell, "px-0 text-left font-sans")}>
                     <span className="flex min-w-0 items-center gap-2 text-left sm:gap-2.5">
                       <span
-                        className="flex size-6 shrink-0 items-center justify-center rounded-lg font-display text-[10px] font-semibold text-white sm:size-7"
+                        className="flex size-6 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-neutral-950 sm:size-7"
                         style={{ background: TILE_COLORS[i % TILE_COLORS.length] }}
                       >
                         {r.name.slice(0, 2).toUpperCase()}
                       </span>
                       <span className="min-w-0">
-                        <span
-                          className="block max-w-[92px] truncate text-xs font-medium sm:max-w-[190px] sm:text-[13px]"
-                          title={r.name}
-                        >
-                          {truncate(r.name, 20)}
-                        </span>
-                        <span className="block max-w-[92px] truncate font-mono text-[10px] text-muted-foreground tabular-nums sm:max-w-[190px] sm:text-[10.5px]">
+                        <Hint label={r.name}>
+                          <span className="block max-w-[76px] truncate @sm:max-w-[92px] text-xs font-medium sm:max-w-[190px] sm:text-sm">
+                            {r.name}
+                          </span>
+                        </Hint>
+                        <span className="block max-w-[76px] truncate @sm:max-w-[92px] font-mono text-xs text-muted-foreground tabular-nums sm:max-w-[190px]">
                           {r.detail}
                         </span>
                       </span>
                     </span>
                   </td>
                   <td className={cn(cell, "text-muted-foreground")}>
-                    {r.targetPct != null ? `${r.targetPct.toFixed(1)}%` : "—"}
+                    {r.targetPct != null ? `${formatShare(r.targetPct, 1)}` : "—"}
                   </td>
-                  <td className={cn(cell, "font-semibold")}>{r.currentPct.toFixed(1)}%</td>
-                  <td className={cn(cell, "hidden sm:table-cell")}>
+                  <td className={cn(cell, "font-semibold")}>{formatShare(r.currentPct, 1)}</td>
+                  <td className={cn(cell, "hidden @3xl:table-cell")}>
                     <MoneyAmount value={r.value} currency={currency} />
                   </td>
-                  <td className={cn(cell, "hidden text-muted-foreground sm:table-cell")}>
+                  <td className={cn(cell, "hidden text-muted-foreground @3xl:table-cell")}>
                     {r.targetValue != null ? (
                       <MoneyAmount value={r.targetValue} currency={currency} />
                     ) : (
@@ -254,20 +253,20 @@ export function RebalanceCard({
                     )}
                   >
                     {r.deltaPct != null
-                      ? `${r.deltaPct >= 0 ? "+" : ""}${r.deltaPct.toFixed(1)}%`
+                      ? `${r.deltaPct >= 0 ? "+" : ""}${formatShare(r.deltaPct, 1)}`
                       : "—"}
                   </td>
                   <td className={cell}>
                     {r.action ? (
                       <span
                         className={cn(
-                          "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider sm:px-2 sm:text-[10.5px]",
+                          "rounded-md px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider sm:px-2",
                           r.action === "SELL"
                             ? "bg-negative/10 text-negative-ink"
                             : "bg-positive/10 text-positive",
                         )}
                       >
-                        {r.action}
+                        {te(r.action === "SELL" ? "sell" : "buy").toUpperCase()}
                       </span>
                     ) : (
                       <span className="text-muted-foreground">—</span>
@@ -276,19 +275,19 @@ export function RebalanceCard({
                 </tr>
               ))}
               <tr>
-                <td className={cn(cell, "border-t-2 border-foreground/20 px-0 text-left font-display text-[13px] font-bold")}>
-                  Total
+                <td className={cn(cell, "border-t-2 border-foreground/20 px-0 text-left font-display text-sm font-bold")}>
+                  {tr("total")}
                 </td>
                 <td className={cn(cell, "border-t-2 border-foreground/20 font-bold")}>
-                  {totals.target.toFixed(1)}%
+                  {formatShare(totals.target, 1)}
                 </td>
                 <td className={cn(cell, "border-t-2 border-foreground/20 font-bold")}>
-                  {totals.current.toFixed(1)}%
+                  {formatShare(totals.current, 1)}
                 </td>
-                <td className={cn(cell, "hidden border-t-2 border-foreground/20 font-bold sm:table-cell")}>
+                <td className={cn(cell, "hidden border-t-2 border-foreground/20 font-bold @3xl:table-cell")}>
                   <MoneyAmount value={totals.value} currency={currency} />
                 </td>
-                <td className={cn(cell, "hidden border-t-2 border-foreground/20 font-bold sm:table-cell")}>
+                <td className={cn(cell, "hidden border-t-2 border-foreground/20 font-bold @3xl:table-cell")}>
                   <MoneyAmount value={totals.targetValue} currency={currency} />
                 </td>
                 <td className={cn(cell, "border-t-2 border-foreground/20")} colSpan={2} />
@@ -299,11 +298,21 @@ export function RebalanceCard({
         </>
       )}
 
-      {totals.target > 0 && Math.round(totals.target * 10) !== 1000 ? (
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          Targets add up to {totals.target.toFixed(1)}% — adjust them to reach 100%.
+      {/* Footer like the pillars card: the note on the left, the text action bottom right. */}
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          {totals.target > 0 && Math.round(totals.target * 10) !== 1000
+            ? tr("targetsSum", { pct: formatFixed(totals.target, 1) })
+            : null}
         </p>
-      ) : null}
+        <button
+          type="button"
+          onClick={() => setCreating({ tickerIds: [] })}
+          className="shrink-0 relative rounded-sm text-xs font-semibold text-positive outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {tr("newGroup")}
+        </button>
+      </div>
 
       {creating ? (
         <RebalanceGroupDialog
@@ -359,6 +368,7 @@ export function RebalanceCard({
  * row tiles, with a small current-vs-target legend beside it.
  */
 function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }) {
+  const tr = useTranslations("rebalance");
   const { privateText } = usePrivateNumberFormatter();
   const data = rows
     .filter((r) => r.value > 0)
@@ -371,8 +381,11 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
 
   // flex-1 + h-full let the donut absorb the card's spare height (the pillars
   // card usually sets the row height), so the table stays pinned at the bottom.
+  // Side by side only when the CARD is wide enough (container query, not the viewport): in a
+  // half-width column the legend stacks under the donut and names keep their full width.
   return (
-    <div className="mb-3 flex flex-1 flex-col items-center justify-center gap-4 py-1 sm:flex-row sm:gap-x-10">
+    <div className="@container mb-3 flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-1 @lg:flex-row @lg:gap-x-10">
       <div className="relative size-[150px] shrink-0 sm:size-[180px]">
         <EChartsPieChart
           config={chartConfig}
@@ -392,34 +405,35 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
             cornerRadius={6}
           />
         </EChartsPieChart>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[10px] text-muted-foreground">Current</span>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+          <span className="text-xs leading-none text-muted-foreground">{tr("current")}</span>
           <MoneyAmount
             value={total}
             currency={currency}
-            className="block max-w-20 truncate text-center font-mono text-xs font-semibold sm:max-w-28 sm:text-sm"
+            className="block max-w-20 truncate text-center text-xs leading-tight font-semibold tracking-tighter sm:max-w-28 sm:text-sm"
           />
         </div>
       </div>
-      <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] content-center items-center gap-x-2 gap-y-2.5 text-[11px] sm:w-auto sm:shrink sm:gap-x-3 sm:text-xs">
+      <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] content-center items-center gap-x-2 gap-y-2.5 text-xs sm:gap-x-3 @lg:w-auto @lg:shrink">
         {data.map((d) => {
           const row = rows.find((r) => r.key === d.key);
           return (
             <Fragment key={d.key}>
               <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: d.fill }} />
-              <span className="truncate sm:max-w-[150px]" title={d.name}>
-                {truncate(d.name, 20)}
-              </span>
+              <Hint label={d.name}>
+                <span className="truncate">{d.name}</span>
+              </Hint>
               <span className="text-right font-mono font-semibold tabular-nums">
-                {total > 0 ? ((d.value / total) * 100).toFixed(1) : "0.0"}%
+                {formatShare(total > 0 ? (d.value / total) * 100 : 0, 1)}
               </span>
               <span className="text-right font-mono text-muted-foreground tabular-nums">
-                {row?.targetPct != null ? `→ ${row.targetPct.toFixed(1)}%` : "—"}
+                {row?.targetPct != null ? `→ ${formatShare(row.targetPct, 1)}` : "—"}
               </span>
             </Fragment>
           );
         })}
       </div>
+    </div>
     </div>
   );
 }
@@ -442,27 +456,28 @@ function RebalanceDetailDialog({
   onOpenChange: (open: boolean) => void;
   onEdit: () => void;
 }) {
+  const tr = useTranslations("rebalance");
   const { privateText } = usePrivateNumberFormatter();
   const target = row.targetValue ?? row.value;
   const trade = target - row.value; // > 0 → buy, < 0 → sell
   const onTarget = Math.abs(trade) < 1;
 
-  const chartConfig = { value: { label: "Value", color: "var(--chart-1)" } } satisfies ChartConfig;
+  const chartConfig = { value: { label: tr("value"), color: "var(--chart-1)" } } satisfies ChartConfig;
   const chartData = [
-    { label: "Current", value: row.value, fill: "var(--chart-1)" },
-    { label: "Target", value: target, fill: "var(--chart-3)" },
+    { label: tr("current"), value: row.value, fill: "var(--chart-1)" },
+    { label: tr("target"), value: target, fill: "var(--chart-3)" },
   ];
 
   const stats: { label: string; node: ReactNode; tone?: string }[] = [
-    { label: "Current", node: `${row.currentPct.toFixed(1)}%` },
-    { label: "Target", node: row.targetPct != null ? `${row.targetPct.toFixed(1)}%` : "—" },
-    { label: "Current value", node: <MoneyAmount value={row.value} currency={currency} /> },
-    { label: "Target value", node: <MoneyAmount value={target} currency={currency} /> },
+    { label: tr("current"), node: `${formatShare(row.currentPct, 1)}` },
+    { label: tr("target"), node: row.targetPct != null ? `${formatShare(row.targetPct, 1)}` : "—" },
+    { label: tr("currentValue"), node: <MoneyAmount value={row.value} currency={currency} /> },
+    { label: tr("targetValue"), node: <MoneyAmount value={target} currency={currency} /> },
     {
-      label: "Delta",
+      label: tr("delta"),
       node:
         row.deltaPct != null
-          ? `${row.deltaPct >= 0 ? "+" : ""}${row.deltaPct.toFixed(1)}%`
+          ? `${row.deltaPct >= 0 ? "+" : ""}${formatShare(row.deltaPct, 1)}`
           : "—",
       tone:
         row.deltaPct == null
@@ -472,9 +487,9 @@ function RebalanceDetailDialog({
             : "text-negative-ink",
     },
     {
-      label: "To trade",
+      label: tr("toTrade"),
       node: onTarget ? (
-        "On target"
+        tr("onTarget")
       ) : (
         <MoneyAmount value={Math.abs(trade)} currency={currency} />
       ),
@@ -503,14 +518,16 @@ function RebalanceDetailDialog({
           )}
         >
           {onTarget ? (
-            "This position is on target — no action needed."
+            tr("onTargetMessage")
           ) : (
             <>
-              To reach the target, {trade > 0 ? "buy" : "sell"}{" "}
-              <span className="font-mono font-semibold tabular-nums">
-                <MoneyAmount value={Math.abs(trade)} currency={currency} />
-              </span>
-              .
+              {tr.rich(trade > 0 ? "reachBuy" : "reachSell", {
+                amount: () => (
+                  <span className="font-mono font-semibold tabular-nums">
+                    <MoneyAmount value={Math.abs(trade)} currency={currency} />
+                  </span>
+                ),
+              })}
             </>
           )}
         </div>
@@ -518,7 +535,7 @@ function RebalanceDetailDialog({
         <div className="grid grid-cols-3 gap-2.5">
           {stats.map((s) => (
             <div key={s.label} className="rounded-lg border bg-card px-3 py-2.5">
-              <p className="text-[10.5px] font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {s.label}
               </p>
               <p className={cn("mt-1 font-mono text-sm font-semibold tabular-nums", s.tone)}>
@@ -551,7 +568,7 @@ function RebalanceDetailDialog({
               <LabelList
                 dataKey="value"
                 position="right"
-                className="fill-foreground font-mono text-[11px] tabular-nums"
+                className="fill-foreground font-mono text-xs tabular-nums"
                 formatter={(v: ReactNode) => privateText(formatMoney(Number(v), currency))}
               />
             </Bar>
@@ -561,7 +578,7 @@ function RebalanceDetailDialog({
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onEdit}>
             <Pencil data-icon="inline-start" />
-            Edit
+            {tr("edit")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -585,6 +602,8 @@ function RebalancePlanDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tr = useTranslations("rebalance");
+  const te = useTranslations("enums");
   const sells = rows
     .filter((r) => r.action === "SELL")
     .map((r) => ({ key: r.key, name: r.name, amount: r.value - (r.targetValue ?? r.value) }));
@@ -597,11 +616,8 @@ function RebalancePlanDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Rebalance now</DialogTitle>
-          <DialogDescription>
-            Each move sells an over-weighted position and puts the proceeds straight into an
-            under-weighted one.
-          </DialogDescription>
+          <DialogTitle>{tr("rebalanceNow")}</DialogTitle>
+          <DialogDescription>{tr("planDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-2.5">
@@ -612,14 +628,14 @@ function RebalancePlanDialog({
             >
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex items-center gap-1.5">
-                  <span className="rounded bg-negative/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-negative-ink">
-                    SELL
+                  <span className="rounded bg-negative/10 px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider text-negative-ink">
+                    {te("sell").toUpperCase()}
                   </span>
                   <span className="min-w-0 truncate font-medium">{t.from}</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="rounded bg-positive/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-positive">
-                    BUY
+                  <span className="rounded bg-positive/10 px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider text-positive">
+                    {te("buy").toUpperCase()}
                   </span>
                   <span className="min-w-0 truncate font-medium">{t.to}</span>
                 </span>
@@ -635,23 +651,25 @@ function RebalancePlanDialog({
               <span className="font-mono font-semibold tabular-nums">
                 <MoneyAmount value={freeCash} currency={currency} />
               </span>{" "}
-              left over as free cash to allocate.
+              {tr("freeCash")}
             </p>
           ) : null}
           {needCash > 0.5 ? (
             <p className="text-xs text-muted-foreground">
-              Add{" "}
-              <span className="font-mono font-semibold tabular-nums">
-                <MoneyAmount value={needCash} currency={currency} />
-              </span>{" "}
-              in new cash to fully fund the buys.
+              {tr.rich("needCash", {
+                amount: () => (
+                  <span className="font-mono font-semibold tabular-nums">
+                    <MoneyAmount value={needCash} currency={currency} />
+                  </span>
+                ),
+              })}
             </p>
           ) : null}
         </div>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Done
+            {tr("done")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -676,6 +694,7 @@ function RebalanceGroupDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tr = useTranslations("rebalance");
   const editing = group != null;
   const single = initialTickerIds.length === 1 && !editing;
   const initialName = single
@@ -722,7 +741,7 @@ function RebalanceGroupDialog({
     };
     const opts = {
       onSuccess: () => {
-        toast.success(editing ? "Group updated" : "Target set");
+        toast.success(editing ? tr("groupUpdated") : tr("targetSet"));
         onOpenChange(false);
       },
       onError: (err: Error) => toast.error(err.message),
@@ -735,26 +754,23 @@ function RebalanceGroupDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit rebalance group" : "New rebalance group"}</DialogTitle>
-          <DialogDescription>
-            Group one or more assets, then set the target weight and the delta that triggers a
-            buy/sell action.
-          </DialogDescription>
+          <DialogTitle>{editing ? tr("editGroup") : tr("newGroupTitle")}</DialogTitle>
+          <DialogDescription>{tr("groupDescription")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="rb-name">Name</FieldLabel>
+              <FieldLabel htmlFor="rb-name">{tr("name")}</FieldLabel>
               <Input
                 id="rb-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. World ETFs"
+                placeholder={tr("namePlaceholder")}
                 required
               />
             </Field>
             <Field>
-              <FieldLabel>Assets</FieldLabel>
+              <FieldLabel>{tr("assets")}</FieldLabel>
               <div className="flex max-h-44 flex-col overflow-auto rounded-lg border">
                 {uniqueHoldings.map((h) => {
                   const checked = tickerIds.includes(h.tickerId);
@@ -772,7 +788,7 @@ function RebalanceGroupDialog({
                     >
                       <span
                         className={cn(
-                          "flex size-4 shrink-0 items-center justify-center rounded border text-[10px] text-primary-foreground",
+                          "flex size-4 shrink-0 items-center justify-center rounded border border-muted-foreground/60 text-xs text-background",
                           checked && "border-foreground bg-foreground",
                         )}
                       >
@@ -788,14 +804,14 @@ function RebalanceGroupDialog({
               </div>
               <FieldDescription>
                 {tickerIds.length > 1
-                  ? "These assets are summed and rebalanced as one."
-                  : "Pick more than one asset to treat them as a single position."}
-                {takenElsewhere.size > 0 ? " Assets in another group are disabled." : ""}
+                  ? tr("assetsSummed")
+                  : tr("assetsPickMore")}
+                {takenElsewhere.size > 0 ? ` ${tr("assetsTaken")}` : ""}
               </FieldDescription>
             </Field>
             <div className="grid grid-cols-2 gap-3.5">
               <Field>
-                <FieldLabel htmlFor="rb-target">Target %</FieldLabel>
+                <FieldLabel htmlFor="rb-target">{tr("targetPct")}</FieldLabel>
                 <Input
                   id="rb-target"
                   type="number"
@@ -808,7 +824,7 @@ function RebalanceGroupDialog({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="rb-threshold">Action threshold %</FieldLabel>
+                <FieldLabel htmlFor="rb-threshold">{tr("thresholdPct")}</FieldLabel>
                 <Input
                   id="rb-threshold"
                   type="number"
@@ -822,19 +838,18 @@ function RebalanceGroupDialog({
               </Field>
             </div>
             <FieldDescription>
-              Buy/sell shows once the current weight drifts from the target by at least the
-              threshold.
+              {tr("thresholdHint")}
             </FieldDescription>
             <DialogFooter className="flex-row items-center justify-between sm:justify-between">
               {editing ? (
                 <ConfirmDialog
-                  title="Remove target?"
-                  description={`"${group.name}" goes back to an unconfigured row.`}
-                  confirmLabel="Remove"
+                  title={tr("removeTitle")}
+                  description={tr("removeDescription", { name: group.name })}
+                  confirmLabel={tr("remove")}
                   onConfirm={() =>
                     del.mutate(group.id, {
                       onSuccess: () => {
-                        toast.success("Group removed");
+                        toast.success(tr("groupRemoved"));
                         onOpenChange(false);
                       },
                       onError: (e) => toast.error(e.message),
@@ -843,7 +858,7 @@ function RebalanceGroupDialog({
                   trigger={
                     <Button type="button" variant="ghost" className="text-negative-ink">
                       <Trash2 data-icon="inline-start" />
-                      Remove
+                      {tr("remove")}
                     </Button>
                   }
                 />
@@ -851,7 +866,7 @@ function RebalanceGroupDialog({
                 <span />
               )}
               <Button type="submit" disabled={pending || tickerIds.length === 0}>
-                {editing ? "Save changes" : "Create"}
+                {editing ? tr("saveChanges") : tr("create")}
               </Button>
             </DialogFooter>
           </FieldGroup>

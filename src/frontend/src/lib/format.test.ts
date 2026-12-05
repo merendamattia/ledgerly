@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import {
   axisBounds,
   compactMoney,
@@ -6,14 +6,23 @@ import {
   formatMoney,
   formatMonthYear,
   formatNumber,
+  titleCase,
   setFormatLocale,
+  toDate,
 } from "./format";
+
+// A failed assertion must not leave the next test in Italian.
+afterEach(() => setFormatLocale("en"));
 
 test("formatMoney trims cents for large amounts and keeps small cents", () => {
   expect(formatMoney(1234.56, "EUR")).toBe("€1,235");
   expect(formatMoney(12.34, "EUR")).toBe("€12.34");
   expect(formatMoney(1000, "EUR")).toBe("€1,000"); // exactly 1000 → no cents
   expect(formatMoney(999.5, "EUR")).toBe("€999.50"); // below 1000 → cents kept
+  expect(formatMoney(89, "EUR")).toBe("€89"); // whole amount → no ",00"
+  expect(formatMoney(0.004, "EUR")).toBe("€0"); // rounds to a whole cent count
+  expect(formatMoney(-0, "EUR")).toBe("€0"); // never "-€0"
+  expect(formatMoney(-0.001, "EUR")).toBe("€0");
 });
 
 test("axisBounds pads both ends by a step and rounds to that step", () => {
@@ -48,9 +57,29 @@ test("compactMoney uses compact currency labels for chart axes", () => {
 
 test("money, numbers and dates follow the active application locale", () => {
   setFormatLocale("it");
-  expect(formatMoney(12345.67, "EUR")).toBe("12.346\u00a0€");
+  expect(formatMoney(12345.67, "EUR")).toBe("12.346\u202f€");
   expect(formatNumber(12345.67, 2)).toBe("12.345,67");
   expect(formatDate("2026-06-14")).toBe("14 giu 2026");
   expect(formatMonthYear("2026-06-01")).toBe("giugno 2026");
   setFormatLocale("en");
+});
+
+test("titleCase capitalizes each word of a stored category name", () => {
+  expect(titleCase("affitti attivi")).toBe("Affitti Attivi");
+  expect(titleCase("ETF")).toBe("ETF");
+  expect(titleCase("èlite")).toBe("Èlite");
+});
+
+test("a YYYY-MM-DD string is that calendar day in any time zone", () => {
+  const originalTz = process.env.TZ;
+  try {
+    for (const zone of ["America/Los_Angeles", "UTC", "Pacific/Auckland"]) {
+      process.env.TZ = zone;
+      const day = toDate("2026-06-14");
+      expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([2026, 5, 14]);
+    }
+  } finally {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  }
 });

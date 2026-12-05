@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PrivateNumber } from "@/components/private-number";
@@ -19,7 +21,7 @@ type Column =
   | { kind: "avg" | "year"; year: number; indices: number[]; label: string };
 
 /** Builds the interleaved column layout: each year's months, its average, its total. */
-function buildColumns(months: string[]): Column[] {
+function buildColumns(months: string[], avgLabel: string): Column[] {
   const byYear = new Map<number, number[]>();
   months.forEach((m, index) => {
     const year = Number(m.slice(0, 4));
@@ -30,7 +32,7 @@ function buildColumns(months: string[]): Column[] {
     for (const index of indices) {
       columns.push({ kind: "month", year, index, label: monthLabel(months[index]) });
     }
-    columns.push({ kind: "avg", year, indices, label: "Avg" });
+    columns.push({ kind: "avg", year, indices, label: avgLabel });
     columns.push({ kind: "year", year, indices, label: String(year) });
   }
   return columns;
@@ -64,21 +66,25 @@ function Amount({ value }: { value: number }) {
 export function CashflowMatrixTable({
   data,
   isLoading,
+  action,
 }: {
   data?: CashflowMatrix;
   isLoading: boolean;
+  /** Sits at the right of the table header (the CSV export). */
+  action?: ReactNode;
 }) {
+  const t = useTranslations("matrix");
   if (isLoading) return <Skeleton className="h-[28rem] w-full rounded-[var(--card-radius)]" />;
   if (!data || data.months.length === 0) {
     return (
       <Card className="p-8 text-center text-sm text-muted-foreground">
-        No transactions yet. Record income, expenses and investments to build your cash-flow history.
+        {t("cashflowEmpty")}
       </Card>
     );
   }
 
   const { months, expense, income, investment, baseCurrency } = data;
-  const columns = buildColumns(months);
+  const columns = buildColumns(months, t("avg"));
   const n = months.length;
 
   const expenseTotal = totalsOf(expense, n);
@@ -97,8 +103,8 @@ export function CashflowMatrixTable({
   /** Header cells, one per column, with a year-summary tint. */
   const head = (
     <thead>
-      <tr className="bg-card text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-        <th className={cn(CAT, "z-30 border-b border-r border-border bg-card")}>Category</th>
+      <tr className="bg-card text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <th className={cn(CAT, "z-30 border-b border-r border-border bg-card")}>{t("category")}</th>
         {columns.map((c, i) => (
           <th
             key={i}
@@ -120,7 +126,7 @@ export function CashflowMatrixTable({
   const bandRow = (label: string, tone: string) => (
     <tr>
       <td colSpan={1 + columns.length} className={cn("border-y border-border p-0", tone)}>
-        <div className="sticky left-0 inline-flex items-center px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide">
+        <div className="sticky left-0 inline-flex items-center px-4 py-2.5 text-xs font-semibold uppercase tracking-wide">
           {label}
         </div>
       </td>
@@ -130,7 +136,7 @@ export function CashflowMatrixTable({
   /** A category row: label + one numeric cell per column. */
   const categoryRow = (row: CashflowMatrix["expense"][number]) => (
     <tr key={row.id} className="border-t border-border hover:bg-muted/30">
-      <td className={cn(CAT, "border-r border-border bg-card font-medium")}>{row.label}</td>
+      <td className={cn(CAT, "border-r border-border bg-card font-medium capitalize")}>{row.label}</td>
       {columns.map((c, i) => (
         <td key={i} className={cn(MONTH, isSummary(c) && SUMMARY)}>
           <Amount value={cellValue(row.values, c)} />
@@ -154,33 +160,36 @@ export function CashflowMatrixTable({
 
   return (
     <Card className="animate-fu overflow-hidden p-0">
-      <div className="border-b border-border px-6 py-5">
-        <div className="font-display text-[17px] font-semibold tracking-tight">Cash-flow matrix</div>
-        <div className="mt-0.5 text-sm text-muted-foreground">
-          Every category&apos;s income, spending and investing per month, with yearly averages and totals ({baseCurrency})
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="min-w-0">
+          <div className="font-display text-base font-semibold tracking-tight">{t("cashflowMatrix")}</div>
+          <div className="mt-0.5 text-sm text-muted-foreground">
+            {t("cashflowMatrixDescription", { currency: baseCurrency })}
+          </div>
         </div>
+        {action}
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
           {head}
           <tbody>
-            {bandRow("Expenses", "bg-negative/12 text-negative-ink")}
+            {bandRow(t("expenses"), "bg-negative/12 text-negative-ink")}
             {expense.map(categoryRow)}
-            {totalRow("Total expenses", expenseTotal, "text-negative-ink")}
+            {totalRow(t("totalExpenses"), expenseTotal, "text-negative-ink")}
 
-            {bandRow("Income", "bg-positive/12 text-positive")}
+            {bandRow(t("income"), "bg-positive/12 text-positive")}
             {income.map(categoryRow)}
-            {totalRow("Total income", incomeTotal, "text-positive")}
+            {totalRow(t("totalIncome"), incomeTotal, "text-positive")}
 
-            {bandRow("Investments", "bg-accent-gold/12 text-accent-gold")}
+            {bandRow(t("investments"), "bg-accent-gold/12 text-accent-gold")}
             {investment.map(categoryRow)}
-            {totalRow("Total investments", investmentTotal, "text-accent-gold")}
+            {totalRow(t("totalInvestments"), investmentTotal, "text-accent-gold")}
 
-            {bandRow("Balance", "bg-sidebar text-sidebar-accent-foreground")}
+            {bandRow(t("balance"), "bg-sidebar text-sidebar-accent-foreground")}
             {/* Balance total row (ink, like the net-worth row on the asset matrix). */}
             <tr className="font-semibold text-sidebar-accent-foreground">
-              <td className={cn(CAT, "border-t-2 border-sidebar bg-sidebar")}>Balance</td>
+              <td className={cn(CAT, "border-t-2 border-sidebar bg-sidebar")}>{t("balance")}</td>
               {columns.map((c, i) => {
                 const v = cellValue(balance, c);
                 return (
@@ -202,11 +211,12 @@ export function CashflowMatrixTable({
             {/* Savings-rate row (heatmap, like P/L on the asset matrix). */}
             <tr className="border-t border-border text-xs italic">
               <td className={cn(CAT, "border-r border-border bg-card font-medium not-italic")}>
-                Savings rate
+                {t("savingsRate")}
               </td>
               {columns.map((c, i) => {
                 const v = savingsRate(c);
-                const intensity = v == null ? null : (6 + Math.min(1, Math.abs(v) / 60) * 30).toFixed(1);
+                // Tint strength follows the size of the change, capped at 26%.
+                const intensity = v == null ? null : (6 + Math.min(1, Math.abs(v) / 60) * 20).toFixed(1);
                 const tint =
                   v == null
                     ? undefined
@@ -218,10 +228,11 @@ export function CashflowMatrixTable({
                     className={cn(
                       MONTH,
                       "font-mono font-semibold not-italic",
-                      v == null ? "text-muted-foreground" : v < 0 ? "text-negative-ink" : "text-positive",
+                      // The tint carries the sign; the figure stays foreground for contrast.
+                      v == null ? "text-muted-foreground" : "text-foreground",
                     )}
                   >
-                    {v == null ? "—" : formatPercent(v)}
+                    {v == null ? "—" : <PrivateNumber text={formatPercent(v)} />}
                   </td>
                 );
               })}

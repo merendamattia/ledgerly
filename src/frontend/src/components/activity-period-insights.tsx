@@ -11,22 +11,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  SEGMENTED_CONTROL_ACTIVE_CLASS,
-  SEGMENTED_CONTROL_CLASS,
-  SEGMENTED_CONTROL_EQUAL_WIDTH_CLASS,
-  SEGMENTED_CONTROL_EQUAL_WIDTH_ITEM_CLASS,
-  SEGMENTED_CONTROL_INACTIVE_CLASS,
-  SEGMENTED_CONTROL_ITEM_CLASS,
-} from "@/components/segmented-control";
+import { ChartMenu } from "@/components/chart-menu";
 import {
   summarizeTransactionCategories,
   type TransactionCategoryRow,
 } from "@/lib/transaction-period";
-import { cn } from "@/lib/utils";
 
 const INCOME_COLORS = ["#155e3b", "#1c7a4d", "#3d9668", "#69ad88", "#96c8ad", "#c0dfcf"];
-const EXPENSE_COLORS = ["#8f3025", "#b94731", "#db5a3c", "#e8765b", "#ee9b87", "#f4c1b5"];
+const EXPENSE_COLORS = ["#8f3025", "#b94731", "#db5a3c", "var(--negative)", "#ee9b87", "#f4c1b5"];
 type CategoryMode = "expenses" | "income";
 
 /** Shows filtered totals and category composition for Activity. */
@@ -47,17 +39,17 @@ export function ActivityPeriodInsights({
   const [mode, setMode] = useState<CategoryMode>("expenses");
   const categories = summarizeTransactionCategories(rows, tr("uncategorized"));
   const metrics = [
-    { label: tr("income"), value: summary?.income, color: "#9fd356", signed: true },
+    { label: tr("income"), value: summary?.income, color: "var(--positive)", signed: true },
     {
       label: tr("expenses"),
       value: summary ? -summary.expenses : undefined,
-      color: "#e8765b",
+      color: "var(--negative)",
       signed: false,
     },
     {
       label: tr("net"),
       value: summary?.net,
-      color: summary && summary.net < 0 ? "#e8765b" : "var(--primary)",
+      color: summary && summary.net < 0 ? "var(--negative)" : "var(--primary)",
       signed: true,
     },
   ];
@@ -65,19 +57,19 @@ export function ActivityPeriodInsights({
 
   return (
     <div className="grid min-w-0 gap-5">
-      <Card className="gap-0 border-0 bg-sidebar py-0 text-sidebar-accent-foreground ring-0">
-        <CardHeader className="gap-0 border-b border-sidebar-border py-5">
-          <CardTitle className="text-sidebar-accent-foreground">
+      <Card className="gap-0 py-0">
+        <CardHeader className="gap-0 border-b border-border py-5">
+          <CardTitle>
             {tr("activityInsights")}
           </CardTitle>
-          <CardDescription className="mt-1 text-xs text-sidebar-foreground">
+          <CardDescription className="mt-1 text-xs text-muted-foreground">
             {periodLabel}
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-3 divide-x divide-sidebar-border px-0 py-5">
+        <CardContent className="grid grid-cols-3 divide-x divide-border px-0 py-5">
           {metrics.map((metric) => (
             <div key={metric.label} className="min-w-0 px-3 sm:px-6">
-              <div className="flex min-w-0 items-center gap-1.5 text-[10px] text-sidebar-foreground sm:text-xs">
+              <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="size-2 shrink-0 rounded-[3px]" style={{ background: metric.color }} />
                 <span className="truncate">{metric.label}</span>
               </div>
@@ -141,6 +133,7 @@ function CategoryInsightCard({
   isLoading: boolean;
   colors: readonly string[];
 }) {
+  const tf = useTranslations("filters");
   const tr = useTranslations("transactionsPage");
 
   return (
@@ -150,31 +143,20 @@ function CategoryInsightCard({
           <CardTitle>{title}</CardTitle>
           <CardDescription className="mt-1">{periodLabel}</CardDescription>
         </div>
-        <div
-          className={cn(
-            SEGMENTED_CONTROL_CLASS,
-            SEGMENTED_CONTROL_EQUAL_WIDTH_CLASS,
-            "shrink-0",
-          )}
-        >
-          {(["expenses", "income"] as CategoryMode[]).map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={mode === option}
-              onClick={() => onModeChange(option)}
-              className={cn(
-                SEGMENTED_CONTROL_ITEM_CLASS,
-                SEGMENTED_CONTROL_EQUAL_WIDTH_ITEM_CLASS,
-                mode === option
-                  ? SEGMENTED_CONTROL_ACTIVE_CLASS
-                  : SEGMENTED_CONTROL_INACTIVE_CLASS,
-              )}
-            >
-              {option === "expenses" ? tr("expenses") : tr("income")}
-            </button>
-          ))}
-        </div>
+        <ChartMenu
+          className="shrink-0"
+          sections={[
+            {
+              label: tf("type"),
+              value: mode,
+              options: [
+                { value: "expenses", label: tr("expenses") },
+                { value: "income", label: tr("income") },
+              ],
+              onChange: (next) => onModeChange(next as typeof mode),
+            },
+          ]}
+        />
       </CardHeader>
       <CardContent>
         <AllocationChart

@@ -12,6 +12,8 @@ const laterMemberId = `isolation-later-${suffix}`;
 const adminEmail = `isolation-admin-${suffix}@example.com`;
 const memberEmail = `isolation-member-${suffix}@example.com`;
 const laterMemberEmail = `isolation-later-${suffix}@example.com`;
+// Only the settings-update cases write to this member, so the provisioning snapshot checks stay valid.
+const editorId = `isolation-editor-${suffix}`;
 let transactionId = "";
 let adminCategoryId = "";
 
@@ -21,6 +23,7 @@ beforeAll(async () => {
       { id: adminId, name: "Isolation Admin", email: adminEmail, role: "admin" },
       { id: memberId, name: "Isolation Member", email: memberEmail, role: "user" },
       { id: laterMemberId, name: "Later Member", email: laterMemberEmail, role: "user" },
+      { id: editorId, name: "Editor Member", email: `${editorId}@example.com`, role: "user" },
     ],
   });
   await prisma.settings.create({ data: { userId: adminId, baseCurrency: "USD", locale: "it" } });
@@ -46,10 +49,11 @@ beforeAll(async () => {
   await settingsRepository.acknowledgeRelease(adminId, "1.1.1");
   await categoryRepository.update(adminId, adminCategoryId, { emoji: "🪙" });
   await provisionUser(laterMemberId, adminId);
+  await provisionUser(editorId, adminId);
 });
 
 afterAll(async () => {
-  await prisma.user.deleteMany({ where: { id: { in: [adminId, memberId, laterMemberId] } } });
+  await prisma.user.deleteMany({ where: { id: { in: [adminId, memberId, laterMemberId, editorId] } } });
 });
 
 test("personal reads and writes stay inside the authenticated owner boundary", async () => {
@@ -93,17 +97,17 @@ test("provisioning copies a settings snapshot and later defaults remain independ
 });
 
 test("locale updates remain isolated between users", async () => {
-  await settingsRepository.update(memberId, { locale: "it" });
+  await settingsRepository.update(editorId, { locale: "it" });
 
-  expect((await settingsRepository.get(memberId)).locale).toBe("it");
+  expect((await settingsRepository.get(editorId)).locale).toBe("it");
   expect((await settingsRepository.get(adminId)).locale).toBe("it");
   expect((await settingsRepository.get(laterMemberId)).locale).toBeNull();
 });
 
 test("release acknowledgements remain isolated between existing users", async () => {
-  await settingsRepository.acknowledgeRelease(memberId, "1.1.2");
+  await settingsRepository.acknowledgeRelease(editorId, "1.1.2");
 
-  expect((await settingsRepository.get(memberId)).lastSeenReleaseVersion).toBe("1.1.2");
+  expect((await settingsRepository.get(editorId)).lastSeenReleaseVersion).toBe("1.1.2");
   expect((await settingsRepository.get(adminId)).lastSeenReleaseVersion).toBe("1.1.1");
   expect((await settingsRepository.get(laterMemberId)).lastSeenReleaseVersion).toBeNull();
 });

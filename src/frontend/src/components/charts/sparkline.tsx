@@ -31,6 +31,7 @@ export function Sparkline({
 
   return (
     <svg
+      aria-hidden // decorative: the figure beside it carries the value
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
       className={className}

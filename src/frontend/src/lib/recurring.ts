@@ -64,11 +64,3 @@ export function occurrencesBetween(rule: OccurrenceRule, from: Date, to: Date): 
     return ms >= f && ms <= t;
   });
 }
-
-const UNIT_SINGULAR: Record<RecurInterval, string> = { DAY: "day", WEEK: "week", MONTH: "month" };
-
-/** Human cadence label, e.g. "Every 30 days", "Every week", "Every 2 months". */
-export function cadenceLabel(unit: RecurInterval, count: number): string {
-  const noun = UNIT_SINGULAR[unit];
-  return count === 1 ? `Every ${noun}` : `Every ${count} ${noun}s`;
-}

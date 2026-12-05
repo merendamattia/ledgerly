@@ -8,7 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
+  --font-display: var(--font-sans);
   --font-mono: var(--font-mono);
   --color-chart-6: var(--chart-6);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -28,6 +28,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-ink: var(--destructive-ink);
   --color-positive: var(--positive);
   --color-positive-foreground: var(--positive-foreground);
@@ -57,99 +58,105 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Theme: tweakcn "Better Light Theme Supabase"
+   (https://tweakcn.com/themes/cmmdxhg6d000804l5f6xlcbh3): neutral greys, Supabase
+   green primary, Outfit type, 0.5rem radius. Ledgerly-only tokens (positive,
+   negative, accent-gold, chart-6, *-ink) are derived from the same palette. */
 :root {
-  /* "Modern ledger": warm paper canvas, ink sidebar, lime accent, growth green
-     and coral signals, a categorical ramp for charts. Light theme only. */
-  --background: #f4f2ea;
-  --foreground: #1a1b14;
-  --card: #ffffff;
-  --card-foreground: #15160f;
-  --popover: #ffffff;
-  --popover-foreground: #15160f;
-  --primary: #c7f046;
-  --primary-foreground: #15160f;
-  --secondary: #eceadf;
-  --secondary-foreground: #3a3b30;
-  --muted: #f0eee4;
-  --muted-foreground: #69695d;
-  --accent: #eef6dc;
-  --accent-foreground: #55750f;
-  --destructive: #db5a3c;
-  --destructive-ink: #b94731;
-  --positive: #1c7a4d;
-  --positive-foreground: #ffffff;
-  --negative: #db5a3c;
-  --negative-ink: #b94731;
-  --negative-foreground: #ffffff;
-  --accent-gold: #eba23c;
-  --accent-gold-foreground: #15160f;
-  --border: #dfdccf;
-  --input: #d8d5c8;
-  --ring: #1c7a4d;
-  --chart-1: #1c7a4d;
-  --chart-2: #b9e84a;
-  --chart-3: #3a72c4;
-  --chart-4: #7b5bd6;
-  --chart-5: #eba23c;
-  --chart-6: #db5a3c;
-  --radius: 0.75rem;
-  /* One card identity (DESIGN.md 16px) and one control height so buttons,
-     inputs and selects share a baseline. */
-  --card-radius: 1rem;
-  --control-h: 2.5rem;
-  --sidebar: #15160f;
-  --sidebar-foreground: #a7a99a;
-  --sidebar-primary: #c7f046;
-  --sidebar-primary-foreground: #15160f;
-  --sidebar-accent: #2c2d22;
-  --sidebar-accent-foreground: #f4f2ea;
-  --sidebar-border: #2c2d22;
-  --sidebar-ring: #c7f046;
+  --background: oklch(0.9702 0 0);
+  --foreground: oklch(0.2046 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2046 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2046 0 0);
+  --primary: oklch(0.5 0.13 155.8);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.9551 0 0);
+  --secondary-foreground: oklch(0.2046 0 0);
+  --muted: oklch(0.9551 0 0);
+  --muted-foreground: oklch(0.5103 0 0);
+  --accent: oklch(0.9461 0 0);
+  --accent-foreground: oklch(0.2046 0 0);
+  --destructive: oklch(0.5523 0.1927 32.7272);
+  --destructive-foreground: oklch(0.9934 0.0032 17.2118);
+  --destructive-ink: oklch(0.49 0.17 32.7);
+  --positive: oklch(0.5 0.12 155.8);
+  --positive-foreground: oklch(1 0 0);
+  --negative: oklch(0.5523 0.1927 32.7272);
+  --negative-ink: oklch(0.49 0.17 32.7);
+  --negative-foreground: oklch(1 0 0);
+  --accent-gold: oklch(0.7686 0.1647 70.0804);
+  --accent-gold-foreground: oklch(0.2046 0 0);
+  --border: oklch(0.8975 0 0);
+  --input: oklch(0.78 0 0);
+  --ring: oklch(0.5 0.13 155.8);
+  --chart-1: oklch(0.8348 0.1302 160.908);
+  --chart-2: oklch(0.6231 0.188 259.8145);
+  --chart-3: oklch(0.6056 0.2189 292.7172);
+  --chart-4: oklch(0.7686 0.1647 70.0804);
+  --chart-5: oklch(0.6959 0.1491 162.4796);
+  --chart-6: oklch(0.5523 0.1927 32.7272);
+  --radius: 0.5rem;
+  --card-radius: var(--radius-xl);
+  --control-h: 2.25rem;
+  --sidebar: oklch(0.9851 0 0);
+  --sidebar-foreground: oklch(0.4386 0 0);
+  --sidebar-primary: oklch(0.5 0.13 155.8);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.9302 0 0);
+  --sidebar-accent-foreground: oklch(0.2046 0 0);
+  --sidebar-border: oklch(0.8975 0 0);
+  --sidebar-ring: oklch(0.5 0.13 155.8);
+  --shadow-sm: 0px 1px 5.5px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --tracking-normal: 0.025em;
 }
 
-/* Light theme only: keep the same tokens under .dark so any stray dark scope
-   stays on the paper palette. */
+/* Dark tokens (Settings → Appearance), from the same theme but re-stepped so
+   each layer is lighter than the one it sits on: background 0.165 < card 0.205
+   < popover 0.235 < muted 0.27 < border 0.32 < input edge 0.40. Fields get a
+   raised fill (input/30) so they never read as black holes inside a dialog. */
 .dark {
-  --background: #f4f2ea;
-  --foreground: #1a1b14;
-  --card: #ffffff;
-  --card-foreground: #15160f;
-  --popover: #ffffff;
-  --popover-foreground: #15160f;
-  --primary: #c7f046;
-  --primary-foreground: #15160f;
-  --secondary: #eceadf;
-  --secondary-foreground: #3a3b30;
-  --muted: #f0eee4;
-  --muted-foreground: #69695d;
-  --accent: #eef6dc;
-  --accent-foreground: #55750f;
-  --destructive: #db5a3c;
-  --destructive-ink: #b94731;
-  --positive: #1c7a4d;
-  --positive-foreground: #ffffff;
-  --negative: #db5a3c;
-  --negative-ink: #b94731;
-  --negative-foreground: #ffffff;
-  --accent-gold: #eba23c;
-  --accent-gold-foreground: #15160f;
-  --border: #dfdccf;
-  --input: #d8d5c8;
-  --ring: #1c7a4d;
-  --chart-1: #1c7a4d;
-  --chart-2: #b9e84a;
-  --chart-3: #3a72c4;
-  --chart-4: #7b5bd6;
-  --chart-5: #eba23c;
-  --chart-6: #db5a3c;
-  --sidebar: #15160f;
-  --sidebar-foreground: #a7a99a;
-  --sidebar-primary: #c7f046;
-  --sidebar-primary-foreground: #15160f;
-  --sidebar-accent: #2c2d22;
-  --sidebar-accent-foreground: #f4f2ea;
-  --sidebar-border: #2c2d22;
-  --sidebar-ring: #c7f046;
+  --background: oklch(0.165 0 0);
+  --foreground: oklch(0.9288 0.0126 255.5078);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.9288 0.0126 255.5078);
+  --popover: oklch(0.235 0 0);
+  --popover-foreground: oklch(0.9288 0.0126 255.5078);
+  --primary: oklch(0.72 0.15 155.8);
+  --primary-foreground: oklch(0.165 0 0);
+  --secondary: oklch(0.27 0 0);
+  --secondary-foreground: oklch(0.9851 0 0);
+  --muted: oklch(0.27 0 0);
+  --muted-foreground: oklch(0.7122 0 0);
+  --accent: oklch(0.3 0 0);
+  --accent-foreground: oklch(0.9851 0 0);
+  --destructive: oklch(0.3123 0.0852 29.7877);
+  --destructive-foreground: oklch(0.9368 0.0045 34.3092);
+  --destructive-ink: oklch(0.7 0.15 32.7);
+  --positive: oklch(0.8003 0.1821 151.711);
+  --positive-foreground: oklch(0.165 0 0);
+  --negative: oklch(0.7 0.15 32.7);
+  --negative-ink: oklch(0.7 0.15 32.7);
+  --negative-foreground: oklch(0.165 0 0);
+  --accent-gold: oklch(0.8369 0.1644 84.4286);
+  --accent-gold-foreground: oklch(0.165 0 0);
+  --border: oklch(0.32 0 0);
+  --input: oklch(0.4 0 0);
+  --ring: oklch(0.72 0.15 155.8);
+  --chart-1: oklch(0.8003 0.1821 151.711);
+  --chart-2: oklch(0.7137 0.1434 254.624);
+  --chart-3: oklch(0.709 0.1592 293.5412);
+  --chart-4: oklch(0.8369 0.1644 84.4286);
+  --chart-5: oklch(0.7845 0.1325 181.912);
+  --chart-6: oklch(0.7 0.15 32.7);
+  --sidebar: oklch(0.165 0 0);
+  --sidebar-foreground: oklch(0.72 0 0);
+  --sidebar-primary: oklch(0.72 0.15 155.8);
+  --sidebar-primary-foreground: oklch(0.165 0 0);
+  --sidebar-accent: oklch(0.27 0 0);
+  --sidebar-accent-foreground: oklch(0.9851 0 0);
+  --sidebar-border: oklch(0.32 0 0);
+  --sidebar-ring: oklch(0.72 0.15 155.8);
 }
 
 @layer base {
@@ -160,12 +167,6 @@
     @apply bg-background text-foreground;
     min-height: 100svh;
     overflow-x: clip;
-    /* The reference's ambient light, translated to Ledgerly's existing palette. */
-    background-image:
-      radial-gradient(circle at 86% -12%, rgba(199, 240, 70, 0.2), transparent 34rem),
-      radial-gradient(circle at -8% 68%, rgba(28, 122, 77, 0.1), transparent 32rem),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 28rem);
-    background-attachment: fixed;
     font-variant-numeric: tabular-nums lining-nums;
   }
   html {
@@ -181,11 +182,24 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* On touch screens every compact button keeps a 44px hit area without changing its look:
+     an invisible ::after grows it to 44px on each axis that is smaller (utilities still win). */
+  @media (pointer: coarse) {
+    /* `.group\/button` marks every Button, also when a trigger renders it (its data-slot changes). */
+    :where(.group\/button) {
+      position: relative;
+    }
+    :where(.group\/button)::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2)) min(0px, calc((100% - 44px) / 2));
+    }
+  }
 }
 
 ::selection {
-  background: #c7f046;
-  color: #15160f;
+  background: color-mix(in oklch, var(--primary) 25%, transparent);
+  color: var(--foreground);
 }
 
 @keyframes fu {
@@ -217,9 +231,7 @@
 
 /* Compact elevation: enough to separate floating surfaces without ghost cards. */
 @utility shadow-card {
-  box-shadow:
-    0 1px 2px rgba(20, 20, 15, 0.06),
-    0 6px 8px -8px rgba(20, 20, 15, 0.24);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Respect the iOS home-indicator inset for the fixed mobile bottom nav. */

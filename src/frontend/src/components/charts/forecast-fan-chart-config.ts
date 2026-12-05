@@ -3,17 +3,6 @@ import type { ForecastChartRow } from "@/lib/analysis-view";
 
 const GAP = "-" as const;
 
-export function forecastLegendLabels(
-  actualLabel: string,
-  medianLabel: string,
-  meanLabel: string,
-  historicalOverlayLabel?: string,
-): string[] {
-  return [actualLabel, historicalOverlayLabel, medianLabel, meanLabel].filter(
-    (label): label is string => Boolean(label),
-  );
-}
-
 /** Visible line series shared by every forecast fan chart. */
 export function buildForecastLineSeries({
   rows,

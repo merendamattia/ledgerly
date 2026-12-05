@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar, Repeat } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { CategoryIcon } from "@/components/category-badge";
 import { MoneyAmount } from "@/components/money-amount";
@@ -94,6 +95,7 @@ export function UpcomingMovement({
   alwaysShow?: boolean;
   onTransactionClick?: (transaction: Transaction) => void;
 }) {
+  const t = useTranslations("upcomingMovement");
   const upcomingRange = upcomingWindow();
   const recurring = useRecurringExpenses();
   const futureTransactions = useExpenses({
@@ -139,19 +141,19 @@ export function UpcomingMovement({
   if (items.length === 0 && !alwaysShow) return null;
 
   return (
-    <Card className={cn("gap-0 overflow-hidden p-6", className)}>
+    <Card className={cn("gap-0 overflow-hidden p-4", className)}>
       <CardHeader className="flex flex-col gap-2 px-0">
         <div className="flex items-center gap-2">
           <Calendar className="size-4 shrink-0 text-muted-foreground" />
-          <CardTitle className="font-display font-semibold">Upcoming movement</CardTitle>
+          <CardTitle className="font-display font-semibold">{t("title")}</CardTitle>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
-            Next 10 days
+          <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+            {t("next10")}
           </span>
           {items.length > 0 ? (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              Net
+              {t("net")}
               <MoneyAmount
                 value={net}
                 currency={currency}
@@ -166,7 +168,7 @@ export function UpcomingMovement({
 
       {items.length === 0 ? (
         <p className="mt-4 py-6 text-center text-sm text-muted-foreground">
-          No upcoming movements.
+          {t("empty")}
         </p>
       ) : (
         <ul className="mt-4 flex flex-col divide-y">
@@ -190,6 +192,7 @@ export function UpcomingMovement({
 }
 
 function RecurringRow({ item, currency }: { item: RecurringUpcoming; currency: string }) {
+  const t = useTranslations("upcomingMovement");
   return (
     <RecurringExpenseDialog
       rule={item.rule}
@@ -205,8 +208,8 @@ function RecurringRow({ item, currency }: { item: RecurringUpcoming; currency: s
           />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-center gap-1.5 truncate text-sm font-medium capitalize">
-              {item.rule.category?.name || "Recurring"}
-              <Repeat className="size-3.5 shrink-0 text-muted-foreground" aria-label="Recurring" />
+              {item.rule.category?.name || t("recurring")}
+              <Repeat className="size-3.5 shrink-0 text-muted-foreground" aria-label={t("recurring")} />
             </span>
             {item.rule.note ? (
               <span className="truncate text-xs text-foreground/70">{item.rule.note}</span>
@@ -237,6 +240,7 @@ function TransactionRow({
   currency: string;
   onClick?: (transaction: Transaction) => void;
 }) {
+  const t = useTranslations("upcomingMovement");
   return (
     <button
       type="button"
@@ -250,7 +254,7 @@ function TransactionRow({
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium capitalize">
-          {item.transaction.category?.name || "Transaction"}
+          {item.transaction.category?.name || t("transaction")}
         </span>
         {item.transaction.note ? (
           <span className="truncate text-xs text-foreground/70">{item.transaction.note}</span>

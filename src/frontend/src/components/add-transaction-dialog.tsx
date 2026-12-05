@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, type ComponentType, type ReactElement } from "react";
+import { useEffect, useState, type ComponentType, type ReactElement } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Plus, Check, Wallet, ArrowDownLeft, ArrowUpRight, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CurrencySelect } from "@/components/currency-select";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -28,6 +30,7 @@ import { useAccounts, useCreateAccount, type Account } from "@/hooks/use-account
 import { useIsMobile } from "@/hooks/use-mobile";
 import { todayISO, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DatePicker } from "@/components/date-picker";
 
 type Kind = "INCOME" | "EXPENSE" | "INVESTMENT";
 
@@ -59,6 +62,25 @@ function FormShell({
   );
 }
 
+/**
+ * Wraps a movement form shown inside a Dialog: fields and the sticky save bar
+ * run edge to edge, and the bar sits on the dialog's real bottom edge (sticky
+ * respects the dialog's padding, so it is pulled down by that padding).
+ */
+export const EMBEDDED_FORM_CLASS = cn(
+  "-mx-4 -mb-[calc(1rem+env(safe-area-inset-bottom))] flex min-h-0 flex-col sm:-mb-4",
+  "[&_[data-slot=field-group]]:px-4 [&_[data-slot=field-group]]:pt-0",
+  "[&_.sticky]:bottom-[calc(-1rem-env(safe-area-inset-bottom))] [&_.sticky]:bg-popover/95 [&_.sticky]:px-4 [&_.sticky]:pb-[calc(1rem+env(safe-area-inset-bottom))]",
+  "sm:[&_.sticky]:-bottom-4 sm:[&_.sticky]:pb-4",
+);
+
+/** A pickable tile (category, account): a clear primary edge and tint when chosen. */
+const choiceTile = (selected: boolean) =>
+  cn(
+    "flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+    selected ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
+  );
+
 /** Renders the pill-style segmented control used by transaction forms. */
 function Segment<T extends string>({
   options,
@@ -78,10 +100,11 @@ function Segment<T extends string>({
             key={o.value}
             type="button"
             onClick={() => onChange(o.value)}
+            aria-pressed={active}
             className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-semibold transition-colors",
+              "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition-colors",
               active
-                ? "bg-card text-foreground shadow-sm"
+                ? "bg-card text-foreground shadow-sm ring-1 ring-border dark:bg-input/60"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -94,10 +117,10 @@ function Segment<T extends string>({
   );
 }
 
-const KIND_OPTIONS: { value: Kind; label: string; icon: ComponentType<{ className?: string }> }[] = [
-  { value: "EXPENSE", label: "Expense", icon: ArrowUpRight },
-  { value: "INCOME", label: "Income", icon: ArrowDownLeft },
-  { value: "INVESTMENT", label: "Investment", icon: TrendingUp },
+const KIND_OPTIONS: { value: Kind; label: "expense" | "income" | "investment"; icon: ComponentType<{ className?: string }> }[] = [
+  { value: "EXPENSE", label: "expense", icon: ArrowUpRight },
+  { value: "INCOME", label: "income", icon: ArrowDownLeft },
+  { value: "INVESTMENT", label: "investment", icon: TrendingUp },
 ];
 
 /** Renders selectable category chips scoped to the current movement kind. */
@@ -112,10 +135,11 @@ export function CategoryPicker({
   value: string;
   onChange: (id: string) => void;
 }) {
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading categories…</p>;
+  const t = useTranslations("transactionForm");
+  if (isLoading) return <p className="text-sm text-muted-foreground">{t("loadingCategories")}</p>;
   if (categories.length === 0)
     return (
-      <p className="text-sm text-muted-foreground">No categories yet — add some in Settings.</p>
+      <p className="text-sm text-muted-foreground">{t("noCategories")}</p>
     );
   return (
     <div className="grid grid-cols-2 gap-2">
@@ -126,16 +150,12 @@ export function CategoryPicker({
             key={c.id}
             type="button"
             onClick={() => onChange(selected ? "" : c.id)}
-            className={cn(
-              "flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors",
-              selected
-                ? "border-foreground/30 bg-card shadow-sm"
-                : "border-transparent bg-secondary/60 hover:bg-secondary",
-            )}
+            aria-pressed={selected}
+            className={choiceTile(selected)}
           >
             <CategoryIcon name={c.name} emoji={c.emoji} />
             <span className="min-w-0 flex-1 truncate text-sm font-medium capitalize">{c.name}</span>
-            {selected ? <Check className="size-4 shrink-0 text-foreground" /> : null}
+            {selected ? <Check className="size-4 shrink-0 text-primary" /> : null}
           </button>
         );
       })}
@@ -151,6 +171,8 @@ function AccountPicker({
   value: string;
   onChange: (id: string) => void;
 }) {
+  const t = useTranslations("transactionForm");
+  const tc = useTranslations("common");
   const accounts = useAccounts();
   const createAccount = useCreateAccount();
   const [showNew, setShowNew] = useState(false);
@@ -160,6 +182,11 @@ function AccountPicker({
   // Investment movements settle against a broker account only — never a liquid
   // wallet, a credit or another asset. Scope the picker to brokers.
   const rows = (accounts.data ?? []).filter((a: Account) => a.type === "BROKER");
+  // One broker account: it's the only possible answer, so pick it.
+  const only = rows.length === 1 ? rows[0].id : null;
+  useEffect(() => {
+    if (only && !value) onChange(only);
+  }, [only, value, onChange]);
 
   /** Creates and selects a new broker account from the inline picker form. */
   async function add() {
@@ -182,7 +209,8 @@ function AccountPicker({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2">
+    // Account names run longer than category names: one per row on phones.
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-2">
       {rows.map((a: Account) => {
         const selected = value === a.id;
         return (
@@ -190,12 +218,8 @@ function AccountPicker({
             key={a.id}
             type="button"
             onClick={() => onChange(a.id)}
-            className={cn(
-              "flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors",
-              selected
-                ? "border-foreground/30 bg-card shadow-sm"
-                : "border-transparent bg-secondary/60 hover:bg-secondary",
-            )}
+            aria-pressed={selected}
+            className={choiceTile(selected)}
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-accent text-accent-foreground">
               <Wallet className="size-4" />
@@ -204,17 +228,17 @@ function AccountPicker({
               <span className="block truncate text-sm font-medium">{a.name}</span>
               <span className="block truncate text-xs text-muted-foreground">{a.currency}</span>
             </span>
-            {selected ? <Check className="size-4 shrink-0 text-foreground" /> : null}
+            {selected ? <Check className="size-4 shrink-0 text-primary" /> : null}
           </button>
         );
       })}
 
       {showNew ? (
-        <div className="col-span-2 flex flex-col gap-2 rounded-xl border bg-card p-3">
+        <div className="col-span-full flex flex-col gap-2 rounded-xl border bg-card p-3">
           <div className="flex gap-2">
             <Input
               autoFocus
-              placeholder="Account name"
+              placeholder={t("accountName")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
@@ -224,17 +248,11 @@ function AccountPicker({
                 }
               }}
             />
-            <Input
-              className="w-20 shrink-0 text-center uppercase"
-              placeholder="EUR"
-              maxLength={3}
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-            />
+            <CurrencySelect className="w-32 shrink-0" value={currency} onValueChange={setCurrency} aria-label={tc("currency")} />
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setShowNew(false)}>
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button
               type="button"
@@ -242,19 +260,15 @@ function AccountPicker({
               onClick={() => void add()}
               disabled={createAccount.isPending || !name.trim()}
             >
-              {createAccount.isPending ? "Adding…" : "Add account"}
+              {createAccount.isPending ? t("adding") : t("addAccount")}
             </Button>
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setShowNew(true)}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-secondary/40 p-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-secondary"
-        >
-          <Plus className="size-4" />
-          New account
-        </button>
+        <Button type="button" variant="ghost" size="sm" className="col-span-full w-fit text-primary" onClick={() => setShowNew(true)}>
+          <Plus data-icon="inline-start" />
+          {t("newAccount")}
+        </Button>
       )}
     </div>
   );
@@ -265,15 +279,6 @@ function AccountPicker({
 // - "cashflow"   Expenses & Cash Flow: income / expense only.
 // - "investment" Assets & Investments: investment movement only.
 export type AddMode = "full" | "cashflow" | "investment";
-
-const SHEET_META: Record<AddMode, { title: string; description: string }> = {
-  full: { title: "New transaction", description: "Record an income, expense or investment." },
-  cashflow: { title: "New transaction", description: "Record an income or an expense." },
-  investment: {
-    title: "New investment movement",
-    description: "Record a buy or sell.",
-  },
-};
 
 /**
  * Renders the shared add drawer for income, expense, and investment movements.
@@ -289,6 +294,9 @@ export function AddTransactionDialog({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const t = useTranslations("transactionForm");
+  const tc = useTranslations("common");
+  const tr = useTranslations("recurringFields");
   const isMobile = useIsMobile();
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -308,8 +316,9 @@ export function AddTransactionDialog({
   const categories = useCategories(kind === "INVESTMENT" ? "EXPENSE" : kind);
   const create = useCreateTransaction();
   const createRecurring = useCreateRecurringExpense();
-  const meta = SHEET_META[mode];
-  const kindOptions = mode === "full" ? KIND_OPTIONS : KIND_OPTIONS.filter((o) => o.value !== "INVESTMENT");
+  const kindOptions = (
+    mode === "full" ? KIND_OPTIONS : KIND_OPTIONS.filter((o) => o.value !== "INVESTMENT")
+  ).map((o) => ({ ...o, label: t(o.label) }));
 
   function setOpen(value: boolean) {
     if (openProp === undefined) setOpenState(value);
@@ -324,7 +333,7 @@ export function AddTransactionDialog({
     if (recurring) {
       const err = validateRecurring(endMode, maxOccurrences, endDate);
       if (err) {
-        toast.error(err);
+        toast.error(tr(err));
         return;
       }
       createRecurring.mutate(
@@ -342,7 +351,7 @@ export function AddTransactionDialog({
         },
         {
           onSuccess: () => {
-            toast.success("Recurring created");
+            toast.success(t("recurringCreated"));
             setOpen(false);
             setAmount("");
             setNote("");
@@ -364,7 +373,7 @@ export function AddTransactionDialog({
       },
       {
         onSuccess: () => {
-          toast.success("Transaction saved");
+          toast.success(t("transactionSaved"));
           setOpen(false);
           setAmount("");
           setNote("");
@@ -382,7 +391,7 @@ export function AddTransactionDialog({
             trigger ?? (
             <Button>
               <Plus data-icon="inline-start" />
-              Add transaction
+              {t("addTransaction")}
             </Button>
             )
           }
@@ -390,13 +399,13 @@ export function AddTransactionDialog({
       ) : null}
       <SheetContent
         side={isMobile ? "bottom" : "right"}
-        className="flex w-full flex-col gap-0 p-0 data-[side=bottom]:h-[92dvh] data-[side=right]:w-[88%] sm:max-w-xl"
+        className="flex w-full flex-col gap-0 p-0 data-[side=bottom]:max-h-[92dvh] data-[side=right]:w-[88%] data-[side=right]:sm:max-w-xl"
       >
-        <SheetHeader className="border-b p-6">
-          <SheetTitle className="font-display text-xl font-semibold tracking-tight">
-            {meta.title}
+        <SheetHeader className="border-b px-6 py-4">
+          <SheetTitle className="font-display text-lg font-semibold tracking-tight">
+            {t(`sheet.${mode}Title`)}
           </SheetTitle>
-          <SheetDescription>{meta.description}</SheetDescription>
+          <SheetDescription>{t(`sheet.${mode}Description`)}</SheetDescription>
         </SheetHeader>
         {mode === "investment" ? (
           <InvestmentCreate onDone={() => setOpen(false)} />
@@ -404,7 +413,7 @@ export function AddTransactionDialog({
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="border-b px-6 py-4">
               <Field>
-                <FieldLabel>Type</FieldLabel>
+                <FieldLabel>{t("type")}</FieldLabel>
                 <Segment
                   options={kindOptions}
                   value={kind}
@@ -420,11 +429,11 @@ export function AddTransactionDialog({
             ) : (
               <FormShell
                 onSubmit={submit}
-                submitLabel={recurring ? "Create recurring" : "Save"}
+                submitLabel={recurring ? t("createRecurring") : tc("save")}
                 submitting={create.isPending || createRecurring.isPending}
               >
                 <Field>
-                  <FieldLabel>Category</FieldLabel>
+                  <FieldLabel>{t("category")}</FieldLabel>
                   <CategoryPicker
                     categories={categories.data ?? []}
                     isLoading={categories.isLoading}
@@ -434,22 +443,21 @@ export function AddTransactionDialog({
                 </Field>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field>
-                    <FieldLabel htmlFor="date">Date</FieldLabel>
-                    <Input
+                    <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
+                    <DatePicker
                       id="date"
-                      type="date"
                       value={date}
-                      onChange={(e) => setDate(e.target.value)}
+                      onChange={setDate}
                       required
                     />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="amount">Amount</FieldLabel>
+                    <FieldLabel htmlFor="amount">{t("amount")}</FieldLabel>
                     <Input
                       id="amount"
                       type="number"
                       step="0.01"
-                      placeholder="0.00"
+                      placeholder="0"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                       required
@@ -457,19 +465,19 @@ export function AddTransactionDialog({
                   </Field>
                 </div>
                 <Field>
-                  <FieldLabel htmlFor="note">Note</FieldLabel>
+                  <FieldLabel htmlFor="note">{t("note")}</FieldLabel>
                   <Textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} />
                 </Field>
                 <Field>
-                  <FieldLabel>Tags</FieldLabel>
+                  <FieldLabel>{t("tags")}</FieldLabel>
                   <TagInput note={note} onNoteChange={setNote} />
                 </Field>
                 <Field>
-                  <FieldLabel>Recurring</FieldLabel>
+                  <FieldLabel>{t("recurring")}</FieldLabel>
                   <Segment
                     options={[
-                      { value: "no", label: "One-off" },
-                      { value: "yes", label: "Recurring" },
+                      { value: "no", label: t("oneOff") },
+                      { value: "yes", label: t("recurring") },
                     ]}
                     value={recurring ? "yes" : "no"}
                     onChange={(v) => setRecurring(v === "yes")}
@@ -509,30 +517,31 @@ export function AddMovementSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useTranslations("transactionForm");
   const isMobile = useIsMobile();
   const create = useCreateInvestmentTx();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={isMobile ? "bottom" : "right"}
-        className="flex w-full flex-col gap-0 p-0 data-[side=bottom]:h-[92dvh] data-[side=right]:w-[88%] sm:max-w-xl"
+        className="flex w-full flex-col gap-0 p-0 data-[side=bottom]:max-h-[92dvh] data-[side=right]:w-[88%] data-[side=right]:sm:max-w-xl"
       >
-        <SheetHeader className="border-b p-6">
-          <SheetTitle className="font-display text-xl font-semibold tracking-tight">
-            New investment movement
+        <SheetHeader className="border-b px-6 py-4">
+          <SheetTitle className="font-display text-lg font-semibold tracking-tight">
+            {t("sheet.investmentTitle")}
           </SheetTitle>
-          <SheetDescription>Record a buy or sell for {ticker.symbol}.</SheetDescription>
+          <SheetDescription>{t("recordBuySellFor", { symbol: ticker.symbol })}</SheetDescription>
         </SheetHeader>
         <InvestmentMovementForm
           lockedTicker={ticker}
           submitting={create.isPending}
-          submitLabel="Save movement"
+          submitLabel={t("saveMovement")}
           onSubmit={(tickerId, values) =>
             create.mutate(
               { tickerId, ...values },
               {
                 onSuccess: () => {
-                  toast.success("Movement recorded");
+                  toast.success(t("movementRecorded"));
                   onOpenChange(false);
                 },
                 onError: (err) => toast.error(err.message),
@@ -547,17 +556,18 @@ export function AddMovementSheet({
 
 /** Wires the shared investment movement form to the create mutation. */
 function InvestmentCreate({ onDone }: { onDone: () => void }) {
+  const t = useTranslations("transactionForm");
   const create = useCreateInvestmentTx();
   return (
     <InvestmentMovementForm
       submitting={create.isPending}
-      submitLabel="Save movement"
+      submitLabel={t("saveMovement")}
       onSubmit={(tickerId, values) =>
         create.mutate(
           { tickerId, ...values },
           {
             onSuccess: () => {
-              toast.success("Movement recorded");
+              toast.success(t("movementRecorded"));
               onDone();
             },
             onError: (err) => toast.error(err.message),
@@ -586,7 +596,7 @@ export function InvestmentMovementForm({
   initial,
   onSubmit,
   submitting,
-  submitLabel = "Save",
+  submitLabel,
 }: {
   lockedTicker?: SelectedTicker;
   initial?: {
@@ -602,6 +612,9 @@ export function InvestmentMovementForm({
   submitting: boolean;
   submitLabel?: string;
 }) {
+  const t = useTranslations("transactionForm");
+  const tc = useTranslations("common");
+  const te = useTranslations("enums");
   const [ticker, setTicker] = useState<SelectedTicker | null>(lockedTicker ?? null);
   const [side, setSide] = useState<"BUY" | "SELL">(initial?.side ?? "BUY");
   const [date, setDate] = useState(initial?.date ?? todayISO());
@@ -615,11 +628,11 @@ export function InvestmentMovementForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!ticker) {
-      toast.error("Pick an asset first");
+      toast.error(t("pickAsset"));
       return;
     }
     if (!cashAccountId) {
-      toast.error("Pick an account");
+      toast.error(t("pickAccount"));
       return;
     }
     onSubmit(ticker.tickerId, {
@@ -642,12 +655,12 @@ export function InvestmentMovementForm({
   return (
     <FormShell
       onSubmit={submit}
-      submitLabel={submitLabel}
+      submitLabel={submitLabel ?? tc("save")}
       submitting={submitting}
       canSubmit={!!ticker}
     >
       <Field>
-        <FieldLabel>Asset</FieldLabel>
+        <FieldLabel>{t("asset")}</FieldLabel>
         {lockedTicker ? (
           <div className="flex items-center gap-3 rounded-lg border bg-accent/40 px-3 py-2.5">
             <span className="flex size-8 items-center justify-center rounded-md bg-primary font-display text-xs font-semibold text-primary-foreground">
@@ -671,16 +684,16 @@ export function InvestmentMovementForm({
       </Field>
 
       <Field>
-        <FieldLabel>Account</FieldLabel>
+        <FieldLabel>{t("account")}</FieldLabel>
         <AccountPicker value={cashAccountId} onChange={setCashAccountId} />
       </Field>
 
       <Field>
-        <FieldLabel>Side</FieldLabel>
+        <FieldLabel>{t("side")}</FieldLabel>
         <Segment
           options={[
-            { value: "BUY", label: "↗ Buy" },
-            { value: "SELL", label: "↘ Sell" },
+            { value: "BUY", label: `↗ ${te("buy")}` },
+            { value: "SELL", label: `↘ ${te("sell")}` },
           ]}
           value={side}
           onChange={setSide}
@@ -689,24 +702,24 @@ export function InvestmentMovementForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field>
-          <FieldLabel htmlFor="quantity">Quantity</FieldLabel>
+          <FieldLabel htmlFor="quantity">{t("quantity")}</FieldLabel>
           <Input
             id="quantity"
             type="number"
             step="any"
-            placeholder="0.00"
+            placeholder="0"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
             required
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="price">Price</FieldLabel>
+          <FieldLabel htmlFor="price">{t("price")}</FieldLabel>
           <Input
             id="price"
             type="number"
             step="any"
-            placeholder="0.00"
+            placeholder="0"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             required
@@ -716,7 +729,7 @@ export function InvestmentMovementForm({
 
       {total !== null ? (
         <div className="flex items-center justify-between rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
-          <span className="text-xs font-medium text-muted-foreground">Total operation</span>
+          <span className="text-xs font-medium text-muted-foreground">{t("totalOperation")}</span>
           <span className="font-mono text-sm font-semibold tabular-nums">
             {formatMoney(total, priceCurrency)}
           </span>
@@ -725,24 +738,23 @@ export function InvestmentMovementForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field>
-          <FieldLabel htmlFor="date">Date</FieldLabel>
-          <Input
+          <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
+          <DatePicker
             id="date"
-            type="date"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={setDate}
             required
           />
         </Field>
         <Field>
           <FieldLabel htmlFor="fee">
-            Fee <span className="font-normal text-muted-foreground">(optional)</span>
+            {t("fee")} <span className="font-normal text-muted-foreground">({t("optional")})</span>
           </FieldLabel>
           <Input
             id="fee"
             type="number"
             step="0.01"
-            placeholder="0.00"
+            placeholder="0"
             value={fee}
             onChange={(e) => setFee(e.target.value)}
           />
@@ -750,7 +762,7 @@ export function InvestmentMovementForm({
       </div>
 
       <Field>
-        <FieldLabel htmlFor="inv-note">Note</FieldLabel>
+        <FieldLabel htmlFor="inv-note">{t("note")}</FieldLabel>
         <Textarea id="inv-note" value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
     </FormShell>

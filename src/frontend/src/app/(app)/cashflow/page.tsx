@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { CalendarDays, CalendarFold, CalendarRange } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
@@ -9,8 +10,11 @@ import { BalanceCard } from "@/components/cashflow/balance-card";
 import { ComparisonCard } from "@/components/cashflow/comparison-card";
 import { AccumulatedCard } from "@/components/cashflow/accumulated-card";
 import { CategoryBreakdown } from "@/components/cashflow/category-breakdown";
-import { useCashflowPeriod } from "@/components/cashflow/period-context";
-import { resolvePeriod, trailingRange, ytdRange } from "@/components/cashflow/periods";
+import { quartersSoFar, resolvePeriod, trailingRange, ytdRange, type Period } from "@/components/cashflow/periods";
+import { ChartMenu } from "@/components/chart-menu";
+import { FilterChoice } from "@/components/filter-choice";
+import { MonthPicker } from "@/components/month-picker";
+import { useCashflowMatrix } from "@/hooks/use-cashflow-matrix";
 import { useExpenses, type Transaction } from "@/hooks/use-expenses";
 import { useSettings } from "@/hooks/use-settings";
 
@@ -65,20 +69,42 @@ function monthBuckets(tx: Transaction[]) {
   return [...buckets.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
 
+/** `yyyy-mm` period value of the month holding `d`. */
+const monthValue = (d: Date): Period => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` as Period;
+
 /** Renders the cashflow analytics page for the selected period. */
 export default function CashFlowPage() {
   const t = useTranslations("cashflow");
-  const { period } = useCashflowPeriod();
+  const tf = useTranslations("filters");
+  const [period, setPeriod] = useState<Period>(() => monthValue(new Date()));
+  // The month the "Month" choice returns to: the last one picked, this month at first.
+  const [month, setMonth] = useState<Period>(() => monthValue(new Date()));
+  const isMonth = /^\d{4}-\d{2}$/.test(period);
+  // Months with data start at the first transaction; the matrix already knows it.
+  // ponytail: reuses the cash-flow matrix query, a /expenses/bounds endpoint if it ever weighs.
+  const firstMonth = useCashflowMatrix().data?.months[0]?.slice(0, 7);
+  // By kind, each with its own icon: one month (picked beside the chip), rolling ranges and
+  // calendar years, then this year's quarters up to the current one.
+  const periodChoices = [
+    { value: "month" as const, label: t("month"), icon: <CalendarDays /> },
+    { value: "12m" as const, label: t("last12Months"), icon: <CalendarRange /> },
+    { value: "this-year" as const, label: t("thisYear"), icon: <CalendarRange /> },
+    { value: "last-year" as const, label: t("lastYear"), icon: <CalendarRange /> },
+    ...quartersSoFar().map((q) => ({ value: q, label: resolvePeriod(q).label, icon: <CalendarFold /> })),
+  ];
   const settings = useSettings();
   const currency = settings.data?.baseCurrency ?? "EUR";
 
   const rp = useMemo(() => {
     const resolved = resolvePeriod(period);
     if (period === "this-year") return { ...resolved, label: t("thisYear") };
+    if (period === "last-year") return { ...resolved, label: t("lastYear") };
     if (period === "12m") return { ...resolved, label: t("last12Months"), prevLabel: t("previous12Months") };
     return resolved;
   }, [period, t]);
-  const trailing = useMemo(() => trailingRange(rp.to, 12), [rp.to]);
+  // Monthly trend window, chosen from the chart's own menu; 6 months by default.
+  const [trendMonths, setTrendMonths] = useState(6);
+  const trailing = useMemo(() => trailingRange(rp.to, trendMonths), [rp.to, trendMonths]);
   const ytd = useMemo(() => ytdRange(), []);
 
   const current = useExpenses({ from: rp.from, to: rp.to, limit: 5000 });
@@ -124,18 +150,40 @@ export default function CashFlowPage() {
       return acc;
     }, []);
     const total = series.length ? series[series.length - 1] : 0;
-    const thisMonth = rp.from.slice(0, 7);
+    // The card is always year-to-date, so "this month" is the calendar month, not the picked period.
+    const thisMonth = ytd.to.slice(0, 7);
     const monthDelta = (months.find((m) => m.month === thisMonth) ?? { income: 0, expense: 0 }) as {
       income: number;
       expense: number;
       investment?: number;
     };
     return { total, series, monthDelta: monthDelta.income - monthDelta.expense };
-  }, [accumulated.data, rp.from]);
+  }, [accumulated.data, ytd.to]);
 
   return (
-    <div className="flex flex-col gap-4 animate-fu md:gap-5">
-      <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-12">
+    <div className="flex flex-col gap-3 animate-fu md:gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterChoice
+          id="period"
+          label={tf("period")}
+          icon={<CalendarDays />}
+          value={isMonth ? "month" : period}
+          onValueChange={(next) => setPeriod(next === "month" ? month : next)}
+          options={periodChoices}
+        />
+        {isMonth ? (
+          <MonthPicker
+            value={period}
+            min={firstMonth}
+            max={monthValue(new Date())}
+            onChange={(next) => {
+              setMonth(next as Period);
+              setPeriod(next as Period);
+            }}
+          />
+        ) : null}
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <BalanceCard
             subtitle={t("netSavingsPeriod", { period: rp.label })}
@@ -175,14 +223,27 @@ export default function CashFlowPage() {
         {/* Flex chart: the row height is driven by the breakdown card on the
             right; the chart is absolutely positioned so it fills that height
             instead of leaving whitespace below. */}
-        <Card className="flex flex-col gap-0 p-6 lg:col-span-7">
-          <CardHeader className="px-0">
+        <Card className="flex flex-col gap-0 p-4 lg:col-span-7">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 px-0">
             <CardTitle className="font-display font-semibold">{t("monthlyTrend")}</CardTitle>
+            <ChartMenu
+              sections={[
+                {
+                  label: tf("period"),
+                  value: String(trendMonths),
+                  options: [6, 12, 18, 24].map((count) => ({
+                    value: String(count),
+                    label: t("lastMonths", { count }),
+                  })),
+                  onChange: (next) => setTrendMonths(Number(next)),
+                },
+              ]}
+            />
           </CardHeader>
           {trendSeries.length === 0 && !trend.isLoading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{t("noData")}</p>
           ) : (
-            <div className="relative mt-4 min-h-[240px] flex-1 sm:min-h-[280px]">
+            <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[240px]">
               <div className="absolute inset-0">
                 <CashFlowChart
                   data={trendSeries}
@@ -206,7 +267,7 @@ export default function CashFlowPage() {
           />
         </div>
 
-        <Card className="gap-0 overflow-hidden p-6 lg:col-span-12">
+        <Card className="gap-0 overflow-hidden p-4 lg:col-span-12">
           <CardHeader className="flex flex-col gap-2 px-0 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <div className="flex items-center gap-2.5">
@@ -219,24 +280,6 @@ export default function CashFlowPage() {
                 {t("description")}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[3px] bg-positive" />
-                {t("inflow")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[3px] bg-primary" />
-                {t("netSavings")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[3px] bg-accent-gold" />
-                {t("investments")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[3px] bg-negative" />
-                {t("spending")}
-              </span>
-            </div>
           </CardHeader>
           <div className="mt-4">
             <CashFlowSankey
@@ -247,6 +290,7 @@ export default function CashFlowPage() {
               expenses={expenseCats.map((c) => ({ label: c.name, value: c.value }))}
               currency={currency}
               isLoading={current.isLoading}
+              fileName={`ledgerly-cash-flow-${rp.from}_${rp.to}`}
             />
           </div>
         </Card>

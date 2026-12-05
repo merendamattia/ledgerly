@@ -10,7 +10,7 @@ import { formatFixed, monthLabel } from "@/lib/format";
  */
 export function PensionUnitChart({
   data,
-  className = "h-[240px] w-full sm:h-[280px]",
+  className = "h-[200px] w-full sm:h-[240px]",
 }: {
   data: { date: string; price: number }[]; // oldest first
   className?: string;
@@ -20,7 +20,7 @@ export function PensionUnitChart({
 
   return (
     <EChartsAreaChart
-      config={{ price: { label: t("unitValue"), colors: { light: ["var(--chart-3)"] } } }}
+      config={{ price: { label: t("unitValue"), colors: { light: ["var(--primary)"] } } }}
       data={points}
       xDataKey="date"
       className={className}
@@ -31,7 +31,7 @@ export function PensionUnitChart({
       <EChartsAreaChart.XAxis dataKey="date" hideDots />
       <EChartsAreaChart.YAxis hideDots tickFormatter={(v) => formatFixed(Number(v), 1)} />
       <EChartsAreaChart.Tooltip roundness="xl" valueFormatter={(value) => formatFixed(value, 3)} />
-      <EChartsAreaChart.Area dataKey="price" variant="dotted" strokeVariant="solid" strokeWidth={2}>
+      <EChartsAreaChart.Area dataKey="price" variant="gradient" strokeVariant="solid" strokeWidth={2}>
         <EChartsAreaChart.ActiveDot variant="border" />
       </EChartsAreaChart.Area>
     </EChartsAreaChart>

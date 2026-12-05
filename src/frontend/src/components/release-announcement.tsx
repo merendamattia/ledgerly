@@ -28,6 +28,15 @@ function formatReleaseDate(date: string, locale: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+// semantic-release writes changelog headings in English; show the known ones
+// in the UI language and pass anything else through.
+const SECTION_KEYS = {
+  Features: "features",
+  "Bug Fixes": "bugFixes",
+  "Performance Improvements": "performance",
+  Reverts: "reverts",
+} as const;
+
 /** Announces the latest built release once per authenticated user. */
 export function ReleaseAnnouncement() {
   const t = useTranslations("release");
@@ -97,7 +106,9 @@ export function ReleaseAnnouncement() {
           {releaseInfo.sections.map((section) => (
             <section key={section.title} className="flex flex-col gap-2.5">
               <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                {section.title}
+                {section.title in SECTION_KEYS
+                  ? t(`sections.${SECTION_KEYS[section.title as keyof typeof SECTION_KEYS]}`)
+                  : section.title}
               </h3>
               <ul className="flex list-disc flex-col gap-2 pl-5 marker:text-positive">
                 {section.items.map((item) => (

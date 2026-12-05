@@ -1,6 +1,7 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
+import { ChartMenu, type ChartMenuSection } from "@/components/chart-menu";
 
 export const PERIODS = [
   { value: "1M", label: "1M" },
@@ -38,34 +39,38 @@ export function sparseWindow<T extends { date: string }>(points: T[], period: st
   return window.length >= 2 ? window : points;
 }
 
-/** Compact 1M · 3M · YTD · 1Y · Max pill switch used above Wealth charts. */
+/** Period names in words ("Da inizio anno"), keyed by period value. */
+export function usePeriodLabels(): Record<Period, string> {
+  const t = useTranslations("periods.label");
+  return Object.fromEntries(PERIODS.map((p) => [p.value, t(p.value)])) as Record<Period, string>;
+}
+
+/** The chart-menu section for the period window, with each period in words. */
+export function periodSection(
+  value: string,
+  onChange: (period: Period) => void,
+  label: string,
+  labels: Record<Period, string>,
+): ChartMenuSection {
+  return {
+    label,
+    value,
+    options: PERIODS.map((p) => ({ value: p.value, label: labels[p.value] })),
+    onChange: (next) => onChange(next as Period),
+  };
+}
+
+/** Period menu for a chart card header (Wealth, Pension). */
 export function PeriodFilter({
   value,
   onChange,
-  maxLabel,
   className,
 }: {
   value: string;
   onChange: (period: Period) => void;
-  maxLabel: string;
   className?: string;
 }) {
-  return (
-    <div className={cn("grid grid-cols-5 gap-0.5 rounded-lg bg-muted p-0.5 sm:flex", className)}>
-      {PERIODS.map((p) => (
-        <button
-          key={p.value}
-          type="button"
-          aria-pressed={value === p.value}
-          onClick={() => onChange(p.value)}
-          className={cn(
-            "min-w-0 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors sm:px-2",
-            value === p.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {p.value === "Max" ? maxLabel : p.label}
-        </button>
-      ))}
-    </div>
-  );
+  const t = useTranslations("filters");
+  const labels = usePeriodLabels();
+  return <ChartMenu sections={[periodSection(value, onChange, t("period"), labels)]} className={className} />;
 }

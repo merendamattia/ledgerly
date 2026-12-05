@@ -1,26 +1,31 @@
-# Backend image. Build context must be the REPO ROOT (bun workspace).
+# Backend image (API + worker). Build context must be the REPO ROOT (bun workspace).
 #   docker build -f src/backend/Dockerfile -t ledgerly-backend .
-FROM oven/bun:1.3 AS deps
+FROM oven/bun:1.3-slim AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY src/backend/package.json ./src/backend/package.json
 COPY src/frontend/package.json ./src/frontend/package.json
-RUN bun install --frozen-lockfile
+# Backend runtime deps only: no devDependencies, no frontend workspace, and no
+# peer installs (better-auth's optional Next/React peers alone add ~370 MB).
+RUN bun install --frozen-lockfile --production --omit peer --filter ledgerly-backend
+# prisma-client-js generates into the installed @prisma/client, so generate here
+# and ship the node_modules that already contain the client.
+COPY src/backend/prisma ./src/backend/prisma
+COPY src/backend/prisma.config.ts ./src/backend/prisma.config.ts
+RUN cd src/backend && bun run db:generate
 
-FROM oven/bun:1.3 AS runtime
+FROM oven/bun:1.3-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-COPY package.json bun.lock ./
 COPY src/backend ./src/backend
 # Push notifications reuse the canonical localized catalogs from the frontend.
 COPY src/frontend/src/i18n ./src/frontend/src/i18n
-# bun installs workspace deps into the workspace folder (no root hoisting), so the
-# backend's node_modules live under src/backend. Copy it AFTER the source so the
-# host COPY (node_modules is dockerignored) doesn't shadow it.
+# Copied AFTER the source: node_modules is dockerignored, so the source COPY
+# never shadows it.
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/src/backend/node_modules ./src/backend/node_modules
 WORKDIR /app/src/backend
-RUN bunx prisma generate
+USER bun
 EXPOSE 3001
 # Apply migrations, run the idempotent seed, then start the server.
-CMD ["sh", "-c", "bunx prisma migrate deploy && bun run db:seed && bun start"]
+CMD ["sh", "-c", "bun run db:deploy && bun run db:seed && bun run start"]

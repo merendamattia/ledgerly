@@ -1,3 +1,4 @@
+import { keepWhileLimitGrows } from "@/hooks/use-expenses";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { InferRequestType, InferResponseType } from "hono/client";
 import { api, unwrap } from "@/lib/api-client";
@@ -120,6 +121,7 @@ export function useInvestmentTransactions(
   return useQuery({
     queryKey: queryKeys.investmentTransactions(filters),
     enabled: options.enabled ?? true,
+    placeholderData: keepWhileLimitGrows(filters),
     queryFn: async () =>
       unwrap<InvestmentTransaction[]>(
         await api["investment-transactions"].$get({ query }),

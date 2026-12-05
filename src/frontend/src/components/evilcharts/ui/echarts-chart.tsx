@@ -138,6 +138,21 @@ export type ResolvedColors = {
   };
 };
 
+// Canvas text can't read CSS variables: resolve the app's sans and mono families
+// from the DOM so axis labels and node names use the UI fonts, not Arial.
+export function chartFonts(el: HTMLElement): { sans: string; mono: string } {
+  const computed = getComputedStyle(el);
+  return {
+    sans: computed.fontFamily,
+    mono: computed.getPropertyValue("--font-mono").trim() || "monospace",
+  };
+}
+
+/** ECharts init theme: the UI sans family as the default for every text. */
+export function chartTheme(el: HTMLElement) {
+  return { textStyle: { fontFamily: chartFonts(el).sans } };
+}
+
 // Reads the injected CSS vars + theme tokens from the live DOM. Series slots come
 // from `getComputedStyle` on the container; tokens are read off a throwaway probe
 // carrying the matching Tailwind class (robust to the var naming a theme uses).

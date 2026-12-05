@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { bumpCacheGeneration } from "./core/responseCache.ts";
 import Redis from "ioredis";
 import type { AppleWalletJobData } from "./core/appleWalletQueue.ts";
 import type {
@@ -69,7 +70,10 @@ const financialRecovered = await recoverFinancialJobs();
 const recoveryTimer = setInterval(() => void recoverQueuedImports(), 30_000);
 const financialRecoveryTimer = setInterval(() => void recoverFinancialJobs(), 30_000);
 
-walletWorker.on("completed", (job, result) => logger.info("Apple Wallet import processed", { jobId: job.id, result }));
+walletWorker.on("completed", (job, result) => {
+  logger.info("Apple Wallet import processed", { jobId: job.id, result });
+  void bumpCacheGeneration();
+});
 walletWorker.on("failed", (job, error) => {
   logger.warn("Apple Wallet import attempt failed", {
     jobId: job?.id,
@@ -77,14 +81,15 @@ walletWorker.on("failed", (job, error) => {
     error: error instanceof Error ? error.message : String(error),
   });
   if (job?.id && job.failedReason.includes("job stalled more than allowable limit")) {
-    void appleWalletImportRepository.failStalled(job.data.importId);
+    void appleWalletImportRepository.failStalled(job.data.importId).finally(bumpCacheGeneration);
   }
 });
 walletWorker.on("error", (error) => logger.error("Apple Wallet worker error", { error: String(error) }));
 
-forecastWorker.on("completed", (job, result) =>
-  logger.info("Financial forecast processed", { jobId: job.id, userId: job.data.userId, result }),
-);
+forecastWorker.on("completed", (job, result) => {
+  logger.info("Financial forecast processed", { jobId: job.id, userId: job.data.userId, result });
+  void bumpCacheGeneration();
+});
 forecastWorker.on("failed", (job, error) => {
   logger.warn("Financial forecast attempt failed", {
     jobId: job?.id,
@@ -96,24 +101,23 @@ forecastWorker.on("failed", (job, error) => {
     (job.failedReason.includes("job stalled more than allowable limit") ||
       job.attemptsMade >= (job.opts.attempts ?? 1));
   if (terminal) {
-    void financialForecastRepository.failGeneration(
-      job.data.userId,
-      job.data.generationId,
-      error.message,
-    );
+    void financialForecastRepository
+      .failGeneration(job.data.userId, job.data.generationId, error.message)
+      .finally(bumpCacheGeneration);
   }
 });
 forecastWorker.on("error", (error) =>
   logger.error("Financial forecast worker error", { error: String(error) }),
 );
 
-interpretationWorker.on("completed", (job, result) =>
+interpretationWorker.on("completed", (job, result) => {
   logger.info("Financial interpretation processed", {
     jobId: job.id,
     snapshotId: job.data.snapshotId,
     result,
-  }),
-);
+  });
+  void bumpCacheGeneration();
+});
 interpretationWorker.on("failed", (job, error) => {
   logger.warn("Financial interpretation attempt failed", {
     jobId: job?.id,
@@ -125,11 +129,9 @@ interpretationWorker.on("failed", (job, error) => {
     (job.failedReason.includes("job stalled more than allowable limit") ||
       job.attemptsMade >= (job.opts.attempts ?? 1));
   if (terminal) {
-    void financialForecastRepository.failAnalysis(
-      job.data.snapshotId,
-      job.data.queueJobId,
-      error.message,
-    );
+    void financialForecastRepository
+      .failAnalysis(job.data.snapshotId, job.data.queueJobId, error.message)
+      .finally(bumpCacheGeneration);
   }
 });
 interpretationWorker.on("error", (error) =>

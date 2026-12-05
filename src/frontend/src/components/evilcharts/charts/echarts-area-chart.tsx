@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  chartTheme,
   DEFAULT_ECHARTS_RENDERER,
   buildChartCss,
   flattenColor,
@@ -57,6 +58,7 @@ import type { ComposeOption, ImagePatternObject } from "echarts/core";
 import { LineChart, type LineSeriesOption } from "echarts/charts";
 import { motion, useReducedMotion } from "motion/react";
 import * as echarts from "echarts/core";
+import { ChartDataTable, formatCell } from "@/components/evilcharts/ui/chart-data-table";
 
 // Re-export the shared types that were previously declared inline here, so
 // existing consumers/examples keep importing them from the chart module.
@@ -792,7 +794,9 @@ function buildChartLayout({ legendSlot, xAxisSlot, showBrush, brushHeight }: Opt
   return {
     grid: {
       left: 8,
-      right: 8,
+      // ledgerly: ECharts' label estimate leaves the last x label ~10px past the
+      // canvas on phones ("21 nov '2"); this inset gives it room.
+      right: 20,
       top: legendTop ? 42 : 16,
       // ECharts only keeps x labels inside the canvas, not inside this inset, so
       // a bottom legend must also clear the label row hanging below the axis.
@@ -1882,7 +1886,7 @@ export function EChartsAreaChart<TData extends Record<string, unknown>>({
     live.brushHover = { inside: false, left: false, right: false };
     setHoveredDataKey(null);
 
-    const chart = echarts.init(mount, null, { renderer });
+    const chart = echarts.init(mount, chartTheme(mount), { renderer });
     echartsRef.current = chart;
 
     const resizeObserver = new ResizeObserver(() => {
@@ -2322,8 +2326,18 @@ export function EChartsAreaChart<TData extends Record<string, unknown>>({
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
       <div className="relative min-h-0 w-full flex-1">
-        <div ref={mountRef} className="h-full min-h-0 w-full" />
+        <div ref={mountRef} aria-hidden className="h-full min-h-0 w-full" />
       </div>
+
+      {!isLoading && (
+        <ChartDataTable
+          columns={[xAxisSlot.label ?? "", ...seriesKeys.map((key) => (typeof config[key]?.label === "string" ? (config[key]?.label as string) : key))]}
+          rows={data.map((row, i) => [
+            xAxisSlot.tickFormatter?.(String(row[xCategoryKey]), i) ?? String(row[xCategoryKey]),
+            ...seriesKeys.map((key) => formatCell(row[key], tooltipSlot.valueFormatter)),
+          ])}
+        />
+      )}
 
       {legendSlot.present && !isLoading && (
         <LegendOverlay

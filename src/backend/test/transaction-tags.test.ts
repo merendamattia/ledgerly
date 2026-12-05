@@ -9,7 +9,7 @@ import {
 
 const suffix = Date.now();
 const categoryName = `codex tags ${suffix}`;
-const notes = [`#Rome first ${suffix}`, `#Lisbon second ${suffix}`];
+const notes = [`#Rome first ${suffix}`, `#Lisbon second ${suffix}`, `#Paris direct ${suffix}`];
 let categoryId: string;
 
 beforeAll(async () => {
@@ -42,6 +42,19 @@ test("listTransactionTags uses Redis cache and repository writes invalidate it",
 
   expect(await listTransactionTags(TEST_USER_ID, filters)).toContain("Rome");
 
+  // A write that skips the repository leaves the cached list stale: proof the list is cached.
+  await prisma.transaction.create({
+    data: {
+      userId: TEST_USER_ID,
+      date: new Date("2024-07-03T00:00:00.000Z"),
+      amount: 8,
+      direction: "EXPENSE",
+      note: notes[2],
+      categoryId,
+    },
+  });
+  expect(await listTransactionTags(TEST_USER_ID, filters)).not.toContain("Paris");
+
   await transactionRepository.create(TEST_USER_ID, {
     date: new Date("2024-07-02T00:00:00.000Z"),
     amount: 12,
@@ -51,6 +64,6 @@ test("listTransactionTags uses Redis cache and repository writes invalidate it",
   });
 
   expect(await listTransactionTags(TEST_USER_ID, filters)).toEqual(
-    expect.arrayContaining(["Rome", "Lisbon"]),
+    expect.arrayContaining(["Rome", "Lisbon", "Paris"]),
   );
 });

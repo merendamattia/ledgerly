@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import {
   EChartsAreaChart,
   type ChartConfig,
@@ -10,12 +12,6 @@ import {
   usePrivateNumberFormatter,
 } from "@/components/private-number";
 
-const chartConfig = {
-  totalValue: { label: "Net worth", colors: { light: ["var(--chart-1)"] } },
-  invested: { label: "Invested", colors: { light: ["var(--muted-foreground)"] } },
-  performance: { label: "Return", colors: { light: ["var(--chart-1)"] } },
-} satisfies ChartConfig;
-
 /**
  * Renders historical net worth as an area chart. When points carry an
  * `invested` amount, a flat grey line tracks contributed capital so the gap
@@ -24,8 +20,8 @@ const chartConfig = {
 export function NetWorthChart({
   data,
   currency,
-  className = "h-[240px] w-full sm:h-[280px]",
-  valueLabel = "Net worth",
+  className = "h-[200px] w-full sm:h-[240px]",
+  valueLabel,
   isLoading = false,
 }: {
   data: { date: string; totalValue: number; invested?: number }[];
@@ -34,6 +30,16 @@ export function NetWorthChart({
   valueLabel?: string;
   isLoading?: boolean;
 }) {
+  const t = useTranslations("charts");
+  const chartConfig = useMemo(
+    () =>
+      ({
+        totalValue: { label: valueLabel ?? t("netWorth"), colors: { light: ["var(--primary)"] } },
+        invested: { label: t("invested"), colors: { light: ["var(--muted-foreground)"] } },
+        performance: { label: t("return"), colors: { light: ["var(--primary)"] } },
+      }) satisfies ChartConfig,
+    [t, valueLabel],
+  );
   const { privateText } = usePrivateNumberFormatter();
   const hasInvested = data.some((d) => d.invested != null);
   const points = data.map((d) => ({
@@ -45,10 +51,7 @@ export function NetWorthChart({
 
   return (
     <EChartsAreaChart
-      config={{
-        ...chartConfig,
-        totalValue: { ...chartConfig.totalValue, label: valueLabel },
-      }}
+      config={chartConfig}
       data={points}
       className={className}
       xDataKey="date"
@@ -69,10 +72,12 @@ export function NetWorthChart({
         roundness="xl"
         valueFormatter={(value) => privateText(formatMoney(value, currency))}
       />
+      {/* Two stacked series need names: grey is contributed capital, green the return on top. */}
+      {/* The key lives in the card header (ChartHeader legend), beside the figures. */}
       {hasInvested ? (
         <EChartsAreaChart.Area
           dataKey="invested"
-          variant="dotted"
+          variant="gradient"
           strokeVariant="solid"
           strokeWidth={1.5}
         >
@@ -82,18 +87,18 @@ export function NetWorthChart({
       {hasInvested ? (
         <EChartsAreaChart.Area
           dataKey="performance"
-          variant="dotted"
+          variant="gradient"
           strokeVariant="solid"
-          strokeWidth={2.5}
+          strokeWidth={2}
         >
           <EChartsAreaChart.ActiveDot variant="border" />
         </EChartsAreaChart.Area>
       ) : (
         <EChartsAreaChart.Area
           dataKey="totalValue"
-          variant="dotted"
+          variant="gradient"
           strokeVariant="solid"
-          strokeWidth={2.5}
+          strokeWidth={2}
         >
           <EChartsAreaChart.ActiveDot variant="border" />
         </EChartsAreaChart.Area>

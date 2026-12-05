@@ -1,0 +1,32 @@
+# CI only, layered over docker-compose.prod.yml: disposable Postgres and Redis, and the images the
+# job built just before (so `up --no-build` starts exactly what CI checked).
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ledgerly_smoke
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  backend:
+    image: ledgerly-backend:smoke
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  worker:
+    image: ledgerly-backend:smoke
+  frontend:
+    image: ledgerly-frontend:smoke

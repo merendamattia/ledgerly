@@ -15,23 +15,36 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { Button } from "@/components/ui/button";
 
-/** Renders a reusable confirmation dialog around a caller-provided trigger. */
+/**
+ * Confirmation dialog: around a caller-provided trigger, or driven by
+ * `open`/`onOpenChange` when opened from elsewhere (a row menu).
+ */
 export function ConfirmDialog({
   trigger,
   title,
   description,
   confirmLabel,
-  confirmVariant = "default",
+  // Every confirm in the app guards a delete, remove or revoke.
+  confirmVariant = "destructive",
   onConfirm,
+  open: openProp,
+  onOpenChange,
 }: {
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   description?: string;
   confirmLabel?: string;
   confirmVariant?: ComponentProps<typeof Button>["variant"];
   onConfirm: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const t = useTranslations("common");
 
   /** Closes the dialog and invokes the confirmed action. */
@@ -42,7 +55,7 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={trigger as ReactElement} />
+      {trigger ? <AlertDialogTrigger render={trigger as ReactElement} /> : null}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>

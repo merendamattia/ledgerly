@@ -8,6 +8,7 @@ import { auth } from "../core/auth.ts";
 import { config } from "../core/config.ts";
 import { logger } from "../core/logger.ts";
 import { AppError } from "../core/errors.ts";
+import { bumpCacheGeneration } from "../core/responseCache.ts";
 import type { AppEnv } from "./types.ts";
 import { settingsRoutes } from "./routes/settings.ts";
 import { accountsRoutes } from "./routes/accounts.ts";
@@ -55,6 +56,15 @@ app.use(
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   }),
 );
+
+// Any write may change what a cached GET returns: invalidate once the handler
+// (and its transaction) has finished, before the client sees the response.
+app.use("*", async (c, next) => {
+  await next();
+  if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith("/api/auth/")) {
+    await bumpCacheGeneration();
+  }
+});
 
 // Better Auth owns the public/session endpoints under /api/auth/*. The admin
 // plugin remains available to server-side callers, but its HTTP namespace is

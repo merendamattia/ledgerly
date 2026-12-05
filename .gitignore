@@ -14,7 +14,6 @@ out/
 
 # Logs
 *.log
-npm-debug.log*
 bun-debug.log*
 
 # OS / editor
@@ -32,7 +31,7 @@ coverage/
 
 tmp/
 
-# Agent skills: restored from skills-lock.json with `npx skills install --agent codex -y`
+# Agent skills: restored from skills-lock.json with `bunx skills install --agent codex -y`
 .agents/skills/
 
 # Local planning

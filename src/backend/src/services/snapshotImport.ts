@@ -6,6 +6,16 @@ import { createCashSnapshot, createDebtSnapshot } from "./snapshot.ts";
 import { parseInvestmentDate, parseLocaleNumber } from "../utils/investment-csv.ts";
 import { NotFoundError } from "../core/errors.ts";
 
+/**
+ * The CSV cell's calendar day as UTC midnight. The parser returns local
+ * midnight, which in a UTC+ zone is the previous day in UTC: "2026-11-01"
+ * used to land on 31 Oct.
+ */
+export function parseSnapshotDay(raw: string): Date | null {
+  const local = parseInvestmentDate(raw);
+  return local ? new Date(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate())) : null;
+}
+
 type CommitInput = z.infer<typeof snapshotImportCommitSchema>;
 
 interface Target {
@@ -76,7 +86,7 @@ export const snapshotImportService = {
     input.rows.forEach((row, i) => {
       const line = i + 2; // +1 for the stripped header, +1 for 1-based lines
       const dateRaw = row[input.dateColumn] ?? "";
-      const date = parseInvestmentDate(dateRaw);
+      const date = parseSnapshotDay(dateRaw);
       if (!date) {
         result.errors.push({ line, message: `Invalid or missing date "${dateRaw}"` });
         result.skipped += 1;

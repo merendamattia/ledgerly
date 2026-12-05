@@ -11,6 +11,8 @@ import {
   type TooltipVariant,
 } from "@/components/evilcharts/ui/echarts-tooltip";
 import {
+  chartFonts,
+  chartTheme,
   DEFAULT_ECHARTS_RENDERER,
   buildChartCss,
   getColorsCount,
@@ -37,6 +39,7 @@ import { SankeyChart, type SankeySeriesOption } from "echarts/charts";
 import { motion, useReducedMotion } from "motion/react";
 import type { ComposeOption } from "echarts/core";
 import * as echarts from "echarts/core";
+import { ChartDataTable, formatCell } from "@/components/evilcharts/ui/chart-data-table";
 
 // Re-export the shared types that were previously declared inline here, so
 // existing consumers/examples keep importing them from the chart module.
@@ -702,7 +705,7 @@ function buildNodeLabel(ctx: OptionBuildContext): SankeySeriesOption["label"] {
       },
       value: {
         color: withAlpha(tokens.foreground, inside ? 0.6 : 0.5),
-        fontFamily: "monospace",
+        fontFamily: chartFonts(document.body).mono,
         fontSize: inside ? 11 : 12,
         lineHeight: 15,
       },
@@ -1204,7 +1207,7 @@ export function EChartsSankeyChart({
     const container = containerRef.current;
     if (!mount || !container) return;
 
-    const chart = echarts.init(mount, null, { renderer });
+    const chart = echarts.init(mount, chartTheme(mount), { renderer });
     echartsRef.current = chart;
 
     const resizeObserver = new ResizeObserver(() => {
@@ -1404,8 +1407,18 @@ export function EChartsSankeyChart({
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
       <div className="relative min-h-0 w-full flex-1">
-        <div ref={mountRef} className="h-full min-h-0 w-full" />
+        <div ref={mountRef} aria-hidden className="h-full min-h-0 w-full" />
       </div>
+
+      {!isLoading && (
+        <ChartDataTable
+          rows={data.links.map((link) => {
+            const from = data.nodes[link.source]?.name ?? "";
+            const to = data.nodes[link.target]?.name ?? "";
+            return [`${(typeof config[from]?.label === "string" ? (config[from]?.label as string) : from)} → ${(typeof config[to]?.label === "string" ? (config[to]?.label as string) : to)}`, formatCell(link.value, tooltipSlot.valueFormatter)];
+          })}
+        />
+      )}
 
       {isLoading && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">

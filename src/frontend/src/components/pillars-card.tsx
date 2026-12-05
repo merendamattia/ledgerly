@@ -1,7 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { formatShare } from "@/lib/format";
+
+import { Fragment, useMemo, useState } from "react";
+import { Pencil, Plus } from "lucide-react";
+import { Hint } from "@/components/hint";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +29,7 @@ import { cn, compareText } from "@/lib/utils";
 type Holding = DashboardData["netWorth"]["holdings"][number];
 
 const PILLAR_COLORS = ["var(--chart-3)", "var(--chart-4)", "var(--chart-6)", "var(--chart-1)"];
-const DEFAULT_NAMES = ["Liquidity", "Income", "Stability", "Growth"];
+const DEFAULT_NAME_KEYS = ["defaultName1", "defaultName2", "defaultName3", "defaultName4"] as const;
 
 interface MemberValue {
   key: string;
@@ -72,6 +77,7 @@ export function PillarsCard({
   currency: string;
   className?: string;
 }) {
+  const t = useTranslations("pillars");
   const pillars = usePillars();
   const accounts = useAccounts();
   const [configuring, setConfiguring] = useState<number | null>(null);
@@ -101,107 +107,139 @@ export function PillarsCard({
 
   const grandTotal = useMemo(() => slots.reduce((s, p) => s + p.total, 0), [slots]);
 
+  const share = (value: number, of: number) => (of > 0 ? (value / of) * 100 : 0);
+  const filled = slots.filter((slot) => slot.pillar && slot.total > 0);
+
   return (
-    <Card className={cn("gap-0 p-5 animate-fu", className)}>
-      <div className="mb-4">
-        <p className="font-display text-base font-semibold">Your 4 pillars</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          A balanced approach across four investment pillars
-        </p>
+    <Card className={cn("gap-0 p-4 animate-fu", className)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-display text-base font-semibold">{t("title")}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t("subtitle")}</p>
+        </div>
+        {grandTotal > 0 ? (
+          <MoneyAmount
+            value={grandTotal}
+            currency={currency}
+            className="shrink-0 font-mono text-xl font-semibold tracking-tight tabular-nums"
+          />
+        ) : null}
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-3.5 sm:grid-cols-2">
-        {slots.map(({ position, pillar, members, total }) => (
-          <div
-            key={position}
-            className="flex flex-col rounded-xl border bg-muted/30 px-4 py-3.5"
-          >
-            <div className="mb-3 flex items-center gap-2">
-              <span
-                className="flex size-5.5 shrink-0 items-center justify-center rounded-md font-display text-xs font-bold text-white"
-                style={{ background: PILLAR_COLORS[position - 1] }}
-              >
-                {position}
-              </span>
-              <span className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold">
-                {pillar?.name ?? `Pillar ${position}`}
-              </span>
-              {pillar ? (
-                <>
-                  <MoneyAmount
-                    value={total}
-                    currency={currency}
-                    className="font-mono text-[13px] font-semibold"
-                  />
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground tabular-nums">
-                    {grandTotal > 0 ? ((total / grandTotal) * 100).toFixed(1) : "0.0"}%
-                  </span>
-                </>
-              ) : null}
-            </div>
+      {/* How the total splits across the pillars: one bar, a segment per pillar. */}
+      {filled.length > 0 ? (
+        <div className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+          {filled.map(({ position, total }) => (
+            <span
+              key={position}
+              className="h-full min-w-1 animate-grow rounded-full"
+              style={{ flexGrow: total, flexBasis: 0, background: PILLAR_COLORS[position - 1] }}
+            />
+          ))}
+        </div>
+      ) : null}
 
-            {pillar ? (
-              <>
-                <div className="flex flex-col gap-2.5">
-                  {members.length === 0 ? (
-                    <p className="py-2 text-xs text-muted-foreground">No members yet.</p>
-                  ) : (
-                    members.slice(0, 4).map((m) => (
-                      <div key={m.key}>
-                        <div className="mb-1 flex items-center justify-between gap-2">
-                          <span className="min-w-0 truncate text-xs font-medium">{m.name}</span>
-                          <MoneyAmount
-                            value={m.value}
-                            currency={currency}
-                            className="shrink-0 font-mono text-[11px] text-muted-foreground"
-                          />
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                            <div
-                              className="h-full rounded-full animate-grow"
-                              style={{
-                                width: `${total > 0 ? (m.value / total) * 100 : 0}%`,
-                                background: PILLAR_COLORS[position - 1],
-                              }}
-                            />
-                          </div>
-                          <span className="min-w-7 text-right font-mono text-[10.5px] text-muted-foreground tabular-nums">
-                            {total > 0 ? Math.round((m.value / total) * 100) : 0}%
-                          </span>
-                        </div>
-                      </div>
-                    ))
+      {/* When the card beside it sets a taller row, the pillars share the spare height: each
+          row grows by the same amount and keeps its content centred, so the list reads as four
+          bands instead of a list with a hole under it. Stacked (mobile) there is nothing to share. */}
+      <ul className="mt-3 flex flex-1 flex-col divide-y divide-border">
+        {slots.map(({ position, pillar, members, total }) => {
+          const color = PILLAR_COLORS[position - 1];
+          const name = pillar?.name ?? t("pillarN", { number: position });
+          return (
+            <li key={position} className="flex grow flex-col justify-center gap-2 py-3 last:pb-1">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={cn(
+                    "flex size-6 shrink-0 items-center justify-center rounded-md font-display text-xs font-bold",
+                    pillar ? "text-neutral-950" : "border border-dashed text-muted-foreground",
                   )}
-                  {members.length > 4 ? (
-                    <p className="text-[11px] text-muted-foreground">
-                      +{members.length - 4} more
-                    </p>
-                  ) : null}
-                </div>
-                <div className="mt-auto pt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setConfiguring(position)}
-                    className="text-xs font-semibold text-positive hover:underline"
-                  >
-                    See details →
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-1 flex-col items-start justify-center gap-2 py-3">
-                <p className="text-xs text-muted-foreground">
-                  Group accounts and assets into this pillar.
-                </p>
-                <Button variant="outline" size="sm" onClick={() => setConfiguring(position)}>
-                  Set up
-                </Button>
+                  style={pillar ? { background: color } : { borderColor: color }}
+                >
+                  {position}
+                </span>
+                {pillar ? (
+                  <>
+                    {/* The name opens the pillar's settings, like every list row. */}
+                    <button
+                      type="button"
+                      onClick={() => setConfiguring(position)}
+                      className="min-w-0 flex-1 truncate rounded-sm text-left font-display text-sm font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {name}
+                    </button>
+                    <MoneyAmount
+                      value={total}
+                      currency={currency}
+                      className="shrink-0 text-right font-mono text-sm font-semibold tabular-nums"
+                    />
+                    <span className="min-w-12 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+                      {formatShare(share(total, grandTotal), 1)}
+                    </span>
+                    <Hint label={t("edit")}>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t("edit")}
+                        className="-mr-1 text-muted-foreground"
+                        onClick={() => setConfiguring(position)}
+                      >
+                        <Pencil />
+                      </Button>
+                    </Hint>
+                  </>
+                ) : (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-sm font-semibold text-muted-foreground">{name}</p>
+                      <p className="text-xs text-pretty text-muted-foreground">{t("groupHint")}</p>
+                    </div>
+                    <Button variant="outline" size="xs" onClick={() => setConfiguring(position)}>
+                      <Plus data-icon="inline-start" />
+                      {t("setUp")}
+                    </Button>
+                  </>
+                )}
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+
+              {pillar ? (
+                members.length === 0 ? (
+                  <p className="pl-8.5 text-xs text-muted-foreground">{t("noMembers")}</p>
+                ) : (
+                  // Members under their pillar, value and share of the pillar in aligned columns.
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-1 pr-8.5 pl-8.5 text-xs">
+                    {members.slice(0, 4).map((m) => (
+                      <Fragment key={m.key}>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="h-1 w-3 shrink-0 rounded-full" style={{ background: color }} />
+                          <span className="truncate text-muted-foreground">{m.name}</span>
+                        </span>
+                        <MoneyAmount
+                          value={m.value}
+                          currency={currency}
+                          className="text-right font-mono tabular-nums"
+                        />
+                        <span className="min-w-12 text-right font-mono text-muted-foreground tabular-nums">
+                          {formatShare(share(m.value, total), 1)}
+                        </span>
+                      </Fragment>
+                    ))}
+                    {members.length > 4 ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfiguring(position)}
+                        className="col-span-3 justify-self-start rounded-sm text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        {t("more", { count: members.length - 4 })}
+                      </button>
+                    ) : null}
+                  </div>
+                )
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
 
       {configuring != null ? (
         <PillarDialog
@@ -250,7 +288,9 @@ function PillarDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { cashCategories } = useLocaleLabels();
-  const [name, setName] = useState(pillar?.name ?? DEFAULT_NAMES[position - 1]);
+  const t = useTranslations("pillars");
+  const defaultName = t(DEFAULT_NAME_KEYS[position - 1]);
+  const [name, setName] = useState(pillar?.name ?? defaultName);
   const [selected, setSelected] = useState<Selection[]>(
     (pillar?.members ?? []).map((m) =>
       m.cashAccountId ? { cashAccountId: m.cashAccountId } : { tickerId: m.tickerId ?? "" },
@@ -296,7 +336,7 @@ function PillarDialog({
       { position, name, members: selected },
       {
         onSuccess: () => {
-          toast.success("Pillar saved");
+          toast.success(t("saved"));
           onOpenChange(false);
         },
         onError: (err: Error) => toast.error(err.message),
@@ -313,7 +353,7 @@ function PillarDialog({
   const check = (checked: boolean) => (
     <span
       className={cn(
-        "flex size-4 shrink-0 items-center justify-center rounded border text-[10px] text-primary-foreground",
+        "flex size-4 shrink-0 items-center justify-center rounded border border-muted-foreground/60 text-xs text-background",
         checked && "border-foreground bg-foreground",
       )}
     >
@@ -327,28 +367,26 @@ function PillarDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Pillar {position}</DialogTitle>
-          <DialogDescription>
-            Name this pillar and pick the accounts and assets it groups.
-          </DialogDescription>
+          <DialogTitle>{t("pillarN", { number: position })}</DialogTitle>
+          <DialogDescription>{t("dialogDescription")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="pillar-name">Name</FieldLabel>
+              <FieldLabel htmlFor="pillar-name">{t("name")}</FieldLabel>
               <Input
                 id="pillar-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={DEFAULT_NAMES[position - 1]}
+                placeholder={defaultName}
                 required
               />
             </Field>
             <Field>
-              <FieldLabel>Investments</FieldLabel>
+              <FieldLabel>{t("investments")}</FieldLabel>
               <div className="flex max-h-40 flex-col overflow-auto rounded-lg border">
                 {uniqueHoldings.length === 0 ? (
-                  <p className="px-3 py-2.5 text-xs text-muted-foreground">No positions yet.</p>
+                  <p className="px-3 py-2.5 text-xs text-muted-foreground">{t("noPositions")}</p>
                 ) : (
                   uniqueHoldings.map((h) => {
                     const checked = isTickerSelected(h.tickerId);
@@ -379,10 +417,10 @@ function PillarDialog({
               </div>
             </Field>
             <Field>
-              <FieldLabel>Accounts</FieldLabel>
+              <FieldLabel>{t("accounts")}</FieldLabel>
               <div className="flex max-h-40 flex-col overflow-auto rounded-lg border">
                 {nonBrokerAccounts.length === 0 ? (
-                  <p className="px-3 py-2.5 text-xs text-muted-foreground">No accounts yet.</p>
+                  <p className="px-3 py-2.5 text-xs text-muted-foreground">{t("noAccounts")}</p>
                 ) : (
                   nonBrokerAccounts.map((a) => {
                     const checked = isAccountSelected(a.id);
@@ -397,7 +435,7 @@ function PillarDialog({
                       >
                         {check(checked)}
                         <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                           {cashCategories[a.category] ?? a.category}
                         </span>
                         <MoneyAmount
@@ -411,12 +449,12 @@ function PillarDialog({
                 )}
               </div>
               <FieldDescription>
-                Items already in another pillar are disabled — each item counts once.
+                {t("takenHint")}
               </FieldDescription>
             </Field>
             <DialogFooter>
               <Button type="submit" disabled={upsert.isPending}>
-                Save pillar
+                {t("save")}
               </Button>
             </DialogFooter>
           </FieldGroup>

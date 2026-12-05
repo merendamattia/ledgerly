@@ -3,24 +3,25 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { Eye, EyeOff, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
 import { CategoryIcon } from "@/components/category-badge";
 import { CategoryBreakdownCard } from "@/components/category-breakdown";
 import { DayGroupedList } from "@/components/day-grouped-list";
 import { PeriodPerformance } from "@/components/period-performance";
+import { ChartHeader } from "@/components/chart-header";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
-import { PeriodFilter, periodCutoff } from "@/components/period-filter";
+import { periodCutoff, periodSection, usePeriodLabels } from "@/components/period-filter";
+import { ChartMenu } from "@/components/chart-menu";
 import { NetWorthCompositionChart } from "@/components/charts/net-worth-composition-chart";
 import { AllocationChart } from "@/components/charts/allocation-chart";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useDashboard, useNetWorthHistory, type DashboardData } from "@/hooks/use-dashboard";
 import { useInvestmentTransactions } from "@/hooks/use-investments";
 import { useAccounts, useCashSnapshots } from "@/hooks/use-accounts";
-import { usePrivacyMode } from "@/components/privacy-mode";
 import {
   formatMoney,
   formatNumber,
@@ -32,7 +33,8 @@ import { cn } from "@/lib/utils";
 type RecentTx = DashboardData["recentTransactions"][number];
 type KpiDelta = {
   label?: string;
-  prefix?: string;
+  /** Formatted change percent, masked in privacy mode like the amount. */
+  pct?: string;
   amountText?: string;
   suffix?: string;
   tone: "positive" | "negative" | "muted";
@@ -53,19 +55,13 @@ function signedMoney(value: number, currency: string): string {
   return `${value > 0 ? "+" : "−"}${formatMoney(Math.abs(value), currency)}`;
 }
 
-/** Builds the last ten trend points, appending the current value if missing. */
-function trendValues(values: number[], current: number): number[] {
-  const finite = values.filter((v) => Number.isFinite(v));
-  const withCurrent = finite.at(-1) === current ? finite : [...finite, current];
-  return withCurrent.slice(-10);
-}
-
-/** Extracts the last ten finite totals from snapshot trend points. */
-function snapshotTrendValues(points: TrendPoint[]): number[] {
-  return points
-    .map((p) => p.total)
-    .filter((v) => Number.isFinite(v))
-    .slice(-10);
+/**
+ * A KPI tile's trend: the last year of the daily net-worth series, one point a week ending
+ * today, so every tile spans the same time whatever the snapshot rhythm.
+ */
+function yearlyTrend(values: number[]): number[] {
+  const year = values.filter((v) => Number.isFinite(v)).slice(-366);
+  return year.filter((_, i) => (year.length - 1 - i) % 7 === 0);
 }
 
 /** Renders the small inline sparkline used inside KPI tiles. */
@@ -120,7 +116,7 @@ function KpiDeltaLine({ delta }: { delta: KpiDelta }) {
     >
       {delta.label ?? (
         <>
-          {delta.prefix}
+          {delta.pct ? <><PrivateNumber text={delta.pct} /> · </> : null}
           {delta.amountText ? <PrivateNumber text={delta.amountText} /> : null}
           {delta.suffix}
         </>
@@ -133,18 +129,20 @@ function KpiDeltaLine({ delta }: { delta: KpiDelta }) {
 export default function OverviewPage() {
   const tr = useTranslations("overviewPage");
   const { investmentSides } = useLocaleLabels();
-  const chartModes: { value: ChartMode; label: string; mobileLabel: string }[] = [
-    { value: "total", label: tr("total"), mobileLabel: tr("total") },
-    { value: "composition", label: tr("composition"), mobileLabel: tr("assets") },
+  const tf = useTranslations("filters");
+  const periodLabels = usePeriodLabels();
+  const chartModes: { value: ChartMode; label: string }[] = [
+    { value: "total", label: tr("total") },
+    { value: "composition", label: tr("composition") },
   ];
   const { data, isLoading } = useDashboard(12);
-  const investmentTx = useInvestmentTransactions({ limit: 5 });
+  // Phones show the last 6 of the 12 months; the bars stay readable.
+  const isMobile = useIsMobile();
+  const investmentTx = useInvestmentTransactions({ limit: 15 });
   const accounts = useAccounts();
   const cashSnapshots = useCashSnapshots();
   const [period, setPeriod] = useState<string>("YTD");
   const [chartMode, setChartMode] = useState<ChartMode>("total");
-  const { shouldHidePrivateNumbers, togglePrivacyMode } = usePrivacyMode();
-  const PrivacyIcon = shouldHidePrivateNumbers ? EyeOff : Eye;
 
   const nw = data?.netWorth;
   const currency = nw?.baseCurrency ?? "EUR";
@@ -201,7 +199,7 @@ export default function OverviewPage() {
 
     return {
       investments: {
-        prefix: investmentsPct == null ? "" : `${formatPercent(investmentsPct)} · `,
+        pct: investmentsPct == null ? undefined : formatPercent(investmentsPct),
         amountText: signedMoney(investmentsDelta, currency),
         suffix: tr("thisMonth"),
         tone: investmentsDelta >= 0 ? "positive" : "negative",
@@ -220,14 +218,18 @@ export default function OverviewPage() {
         .filter((a) => a.category === "LIQUIDITY" && a.type !== "BROKER")
         .map((a) => a.id),
     );
+    // Each account keeps its last balance until its next snapshot, so a day on which only
+    // some accounts were updated still totals every account.
+    const snapshots = (cashSnapshots.data ?? [])
+      .filter((snapshot) => liquidityAccountIds.has(snapshot.cashAccountId))
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const latest = new Map<string, number>();
     const byDate = new Map<string, number>();
-    for (const snapshot of cashSnapshots.data ?? []) {
-      if (!liquidityAccountIds.has(snapshot.cashAccountId)) continue;
-      byDate.set(String(snapshot.date), (byDate.get(String(snapshot.date)) ?? 0) + snapshot.balance);
+    for (const snapshot of snapshots) {
+      latest.set(snapshot.cashAccountId, snapshot.balance);
+      byDate.set(String(snapshot.date), [...latest.values()].reduce((sum, value) => sum + value, 0));
     }
-    return [...byDate.entries()]
-      .map(([date, total]) => ({ date, total }))
-      .sort((a, b) => a.date.localeCompare(b.date));
+    return [...byDate.entries()].map(([date, total]) => ({ date, total }));
   }, [accounts.data, cashSnapshots.data]);
 
   const liquiditySnapshotDelta = useMemo<KpiDelta>(() => {
@@ -252,16 +254,11 @@ export default function OverviewPage() {
   const kpiSparklines = useMemo(() => {
     const points = nwHistory.data ?? [];
     return {
-      investments: trendValues(
-        points.map((p) => p.investments),
-        investments,
-      ),
-      debts: trendValues(
-        points.map((p) => p.debts),
-        debts,
-      ),
+      investments: yearlyTrend(points.map((p) => p.investments)),
+      liquidity: yearlyTrend(points.map((p) => p.cash)),
+      debts: yearlyTrend(points.map((p) => p.debts)),
     };
-  }, [nwHistory.data, investments, debts]);
+  }, [nwHistory.data]);
 
   const series = data?.cashFlowSeries ?? [];
   const expenseByCategory = useMemo(() => {
@@ -274,80 +271,34 @@ export default function OverviewPage() {
   const expenseTotal = expenseByCategory.reduce((s, c) => s + c.value, 0);
 
   return (
-    <div className="grid grid-cols-12 gap-4 md:gap-5">
+    <div className="grid grid-cols-12 gap-3 md:gap-4">
       {/* Net worth hero */}
-      <Card className={cn("col-span-12 flex flex-col gap-0 p-5 animate-fu lg:col-span-8")}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{tr("netWorth")}</p>
-            <div className="mt-1.5 flex items-start gap-2.5">
-              {isLoading ? (
-                <span className="font-mono text-4xl font-semibold tracking-tight tabular-nums">
-                  …
-                </span>
-              ) : (
-                <MoneyAmount
-                  value={total}
-                  currency={currency}
-                  className="font-mono text-4xl font-semibold tracking-tight"
-                />
-              )}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      onClick={togglePrivacyMode}
-                      className="mt-1 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      aria-label={shouldHidePrivateNumbers ? tr("showAmounts") : tr("hideAmounts")}
-                    >
-                      <PrivacyIcon className="size-4.5" />
-                    </button>
-                  }
-                />
-                <TooltipContent>
-                  {shouldHidePrivateNumbers ? tr("showAmounts") : tr("hideAmounts")}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-            {nwDelta ? (
-              <PeriodPerformance
-                pct={nwDelta.pct}
-                amount={nwDelta.abs}
-                currency={currency}
-                period={period}
-                label={tr("change")}
-                className="mt-2"
-              />
-            ) : null}
-          </div>
-          <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:items-end">
-            <div className="grid grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5 sm:flex">
-              {chartModes.map((m) => (
-                <button
-                  key={m.value}
-                  type="button"
-                  aria-pressed={chartMode === m.value}
-                  onClick={() => setChartMode(m.value)}
-                  className={cn(
-                    "min-w-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
-                    chartMode === m.value
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <span className="sm:hidden">{m.mobileLabel}</span>
-                  <span className="hidden sm:inline">{m.label}</span>
-                </button>
-              ))}
-            </div>
-            <PeriodFilter value={period} onChange={setPeriod} maxLabel={tr("max")} />
-          </div>
-        </div>
+      <Card className={cn("col-span-12 flex flex-col gap-0 p-4 animate-fu lg:col-span-8")}>
+        <ChartHeader
+          title={tr("netWorth")}
+          figure={isLoading ? "…" : <MoneyAmount value={total} currency={currency} />}
+          performance={
+            nwDelta ? (
+              <PeriodPerformance pct={nwDelta.pct} amount={nwDelta.abs} currency={currency} period={period} />
+            ) : null
+          }
+        >
+        <ChartMenu
+          sections={[
+            periodSection(period, setPeriod, tf("period"), periodLabels),
+            {
+              label: tf("view"),
+              value: chartMode,
+              options: chartModes,
+              onChange: (next) => setChartMode(next as ChartMode),
+            },
+          ]}
+        />
+        </ChartHeader>
         {/* Chart is absolutely positioned so it adds no intrinsic height; the
             row height is driven by the Allocation card on the right, which
             grows as new assets are added. */}
-        <div className="relative mt-4 min-h-[240px] flex-1 sm:min-h-[280px]">
+        <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[240px]">
           <div className="absolute inset-0">
             {chartMode === "composition" ? (
               <NetWorthCompositionChart
@@ -369,7 +320,7 @@ export default function OverviewPage() {
       </Card>
 
       {/* Allocation */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-4")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-4")}>
         <p className="font-display text-base font-semibold">{tr("allocation")}</p>
         <div className="mt-2">
           <AllocationChart allocation={allocation} currency={currency} isLoading={isLoading} />
@@ -377,37 +328,34 @@ export default function OverviewPage() {
       </Card>
 
       {/* KPI row — Investments · Liquidity · Debts · Cash flow + Savings */}
-      <Card className={cn("col-span-6 gap-0 p-5 animate-fu lg:col-span-3")}>
+      <Card className={cn("col-span-6 gap-0 p-4 animate-fu lg:col-span-3")}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-muted-foreground">{tr("investments")}</p>
           <MiniSparkline values={kpiSparklines.investments} color="var(--positive)" />
         </div>
-        <p className="mt-2.5 font-mono text-2xl font-semibold tabular-nums">
+        <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
           <MoneyAmount value={investments} currency={currency} />
         </p>
         <KpiDeltaLine delta={kpiDeltas.investments} />
       </Card>
-      <Card className={cn("col-span-6 gap-0 p-5 animate-fu lg:col-span-3")}>
+      <Card className={cn("col-span-6 gap-0 p-4 animate-fu lg:col-span-3")}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-muted-foreground">{tr("liquidity")}</p>
-          <MiniSparkline
-            values={snapshotTrendValues(liquiditySnapshotHistory)}
-            color="var(--chart-3)"
-          />
+          <MiniSparkline values={kpiSparklines.liquidity} color="var(--chart-3)" />
         </div>
-        <p className="mt-2.5 font-mono text-2xl font-semibold tabular-nums">
+        <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
           <MoneyAmount value={liquidity} currency={currency} />
         </p>
         <KpiDeltaLine delta={liquiditySnapshotDelta} />
       </Card>
-      <Card className={cn("col-span-6 gap-0 p-5 animate-fu lg:col-span-3")}>
+      <Card className={cn("col-span-6 gap-0 p-4 animate-fu lg:col-span-3")}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-muted-foreground">{tr("debts")}</p>
           <MiniSparkline values={kpiSparklines.debts} color="var(--negative)" />
         </div>
         <p
           className={cn(
-            "mt-2.5 font-mono text-2xl font-semibold tabular-nums",
+            "mt-1 font-mono text-xl font-semibold tabular-nums",
             debts > 0 && "text-negative-ink",
           )}
         >
@@ -419,26 +367,26 @@ export default function OverviewPage() {
       {/* Monthly cash flow + savings rate: dark ink card (they're related) */}
       <Card
         className={cn(
-          "col-span-6 gap-0 border-0 bg-sidebar p-5 text-sidebar-accent-foreground shadow-card ring-0 animate-fu lg:col-span-3",
+          "col-span-6 gap-0 p-4 shadow-card ring-0 animate-fu lg:col-span-3",
         )}
       >
-        <span className="text-xs font-medium text-sidebar-foreground">{tr("monthlyCashFlow")}</span>
-        <p className="mt-2.5 font-mono text-2xl font-semibold tabular-nums text-primary">
+        <span className="text-xs font-medium text-muted-foreground">{tr("monthlyCashFlow")}</span>
+        <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-primary">
           {monthlySavings >= 0 ? "+" : ""}
           <MoneyAmount value={monthlySavings} currency={currency} />
         </p>
-        <span className="mt-1 text-xs text-sidebar-foreground">{tr("savingsRate", { rate: savingsRate })}</span>
+        <span className="mt-1 text-xs text-muted-foreground">{tr.rich("savingsRate", { rate: savingsRate, n: () => <PrivateNumber text={`${savingsRate}%`} /> })}</span>
       </Card>
 
       {/* Income vs expenses — the row height is driven by the category card on
           the right; the chart is absolutely positioned so it adds no intrinsic
           height and simply fills whatever height that gives. */}
-      <Card className={cn("col-span-12 flex flex-col gap-0 p-5 animate-fu lg:col-span-7")}>
+      <Card className={cn("col-span-12 flex flex-col gap-0 p-4 animate-fu lg:col-span-7")}>
         <p className="font-display text-base font-semibold">{tr("incomeVsExpenses")}</p>
-        <div className="relative mt-4 min-h-[240px] flex-1 sm:min-h-[260px]">
+        <div className="relative mt-3 min-h-[200px] flex-1 sm:min-h-[220px]">
           <div className="absolute inset-0">
             <CashFlowChart
-              data={series}
+              data={isMobile ? series.slice(-6) : series}
               currency={currency}
               className="aspect-auto h-full w-full"
               isLoading={isLoading}
@@ -449,7 +397,7 @@ export default function OverviewPage() {
 
       {/* Expenses by category */}
       <CategoryBreakdownCard
-        className="col-span-12 p-5 animate-fu lg:col-span-5"
+        className="col-span-12 p-4 animate-fu lg:col-span-5"
         title={tr("expensesByCategory")}
         subtitle={tr("thisMonthLabel")}
         items={expenseByCategory}
@@ -467,21 +415,23 @@ export default function OverviewPage() {
       />
 
       {/* Recent expenses & income */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-6")}>
+      {/* Both recent cards share one fixed height; each list fills it with the rows that fit. */}
+      <Card className={cn("col-span-12 h-[30rem] gap-0 p-4 animate-fu lg:col-span-6")}>
         <div className="flex items-center justify-between">
           <p className="font-display text-base font-semibold">{tr("recentMovements")}</p>
           <Link href="/transactions" className="text-sm font-semibold text-positive">
             {tr("viewAll")}
           </Link>
         </div>
-        <div className="mt-2">
+        <div className="mt-2 min-h-0 flex-1">
           {isLoading ? (
             <p className="py-4 text-sm text-muted-foreground">{tr("loading")}</p>
           ) : (data?.recentTransactions ?? []).length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{tr("noTransactions")}</p>
           ) : (
             <DayGroupedList
-              items={data?.recentTransactions.slice(0, 5) ?? []}
+              fit
+              items={data?.recentTransactions ?? []}
               getKey={(t) => t.id}
               getDate={(t) => t.date}
               renderItem={(t: RecentTx) => (
@@ -510,14 +460,14 @@ export default function OverviewPage() {
       </Card>
 
       {/* Recent investment movements */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-6")}>
+      <Card className={cn("col-span-12 h-[30rem] gap-0 p-4 animate-fu lg:col-span-6")}>
         <div className="flex items-center justify-between">
           <p className="font-display text-base font-semibold">{tr("recentInvestments")}</p>
           <Link href="/investments" className="text-sm font-semibold text-positive">
             {tr("viewAll")}
           </Link>
         </div>
-        <div className="mt-2">
+        <div className="mt-2 min-h-0 flex-1">
           {investmentTx.isLoading ? (
             <p className="py-4 text-sm text-muted-foreground">{tr("loading")}</p>
           ) : (investmentTx.data ?? []).length === 0 ? (
@@ -526,7 +476,8 @@ export default function OverviewPage() {
             </p>
           ) : (
             <DayGroupedList
-              items={investmentTx.data?.slice(0, 4) ?? []}
+              fit
+              items={investmentTx.data ?? []}
               getKey={(t) => t.id}
               getDate={(t) => t.date}
               renderItem={(t) => {

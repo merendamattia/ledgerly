@@ -7,7 +7,6 @@ export type Debt = InferResponseType<typeof api.debts.$get, 200>[number];
 export type CreateDebtInput = InferRequestType<typeof api.debts.$post>["json"];
 type UpdateDebtInput = InferRequestType<(typeof api.debts)[":id"]["$put"]>["json"];
 export type DebtSnapshot = InferResponseType<typeof api.debts.snapshots.$get, 200>[number];
-export type CreateDebtSnapshotInput = InferRequestType<typeof api.debts.snapshots.$post>["json"];
 
 /**
  * Loads the current liability rows used by net-worth and debt screens.
@@ -70,23 +69,6 @@ export function useDebtSnapshots() {
   return useQuery({
     queryKey: queryKeys.debtSnapshots,
     queryFn: async () => unwrap<DebtSnapshot[]>(await api.debts.snapshots.$get()),
-  });
-}
-
-/**
- * Creates or updates a dated debt snapshot and refreshes affected views.
- */
-export function useCreateDebtSnapshot() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (json: CreateDebtSnapshotInput) =>
-      unwrap<DebtSnapshot[]>(await api.debts.snapshots.$post({ json })),
-    onSuccess: () =>
-      invalidateLedgerQueries(qc, [
-        queryKeys.debtSnapshots,
-        queryKeys.debts,
-        queryKeys.dashboard,
-      ]),
   });
 }
 

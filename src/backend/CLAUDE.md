@@ -22,6 +22,13 @@ utils/      pure helpers (no I/O)
 - Routes must not touch Prisma directly — go through a repository via a service.
 - Providers are called only by `services/market` (backfill + nightly cron). Read paths
   (`quotes.latestPrice`, `fx.getFxRate`) are cache-first: Redis → Postgres, never a provider.
+- Authenticated GETs are served from a Redis response cache (`core/responseCache.ts`, 5 min TTL,
+  `X-Cache: HIT|MISS`). Every Prisma write (a query extension in `core/db.ts`), non-GET request,
+  worker job, cron run or restart bumps one generation counter, so writes show up on the next read.
+  Get-or-create `upsert`s with an empty `update` and `$queryRaw` count as reads: a raw write through
+  `$queryRaw` must sit behind a POST or job, or call `bumpCacheGeneration()` itself. Live job state (`/analysis`,
+  `/cron`) is not cached. `prisma.$transaction` bumps again after COMMIT (a read inside the open
+  transaction would otherwise cache pre-commit rows). Interactive transactions take `TransactionClient` from `core/db.ts`.
 - Throw `AppError`/`NotFoundError`/`ConflictError` (`core/errors.ts`); `app.onError` maps them.
 - Keep every route chained on the exported app so `AppType` stays accurate for the RPC client.
 
@@ -39,4 +46,4 @@ Public sign-up is disabled. The initial administrator is created at startup from
 through the Better Auth admin API, and all financial repositories require the authenticated owner.
 
 ## Commands
-- `bun run dev` (hot reload) · `bun start` · `bun test` · `bunx tsc --noEmit`
+- `bun run dev` (hot reload) · `bun run start` · `bun test` (refuses any database not named `*ledgerly_e2e`, `test/guard-database.ts`) · `bun run typecheck` (Bun only: scripts use `bun --bun`)

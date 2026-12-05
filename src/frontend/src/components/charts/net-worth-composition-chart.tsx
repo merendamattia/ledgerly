@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import {
   EChartsAreaChart,
   type ChartConfig,
@@ -9,14 +11,6 @@ import {
   PRIVATE_COMPACT_PLACEHOLDER,
   usePrivateNumberFormatter,
 } from "@/components/private-number";
-
-const chartConfig = {
-  investments: { label: "Investments", colors: { light: ["var(--positive)"] } },
-  cash: { label: "Liquidity", colors: { light: ["var(--chart-3)"] } },
-  credits: { label: "Credits", colors: { light: ["var(--chart-4)"] } },
-  otherAssets: { label: "Other assets", colors: { light: ["var(--chart-5)"] } },
-  pension: { label: "Pension", colors: { light: ["var(--chart-6)"] } },
-} satisfies ChartConfig;
 
 type Point = {
   date: string;
@@ -31,7 +25,7 @@ type Point = {
 export function NetWorthCompositionChart({
   data,
   currency,
-  className = "h-[260px] w-full sm:h-[300px]",
+  className = "h-[220px] w-full sm:h-[240px]",
   isLoading = false,
 }: {
   data: Point[];
@@ -39,6 +33,19 @@ export function NetWorthCompositionChart({
   className?: string;
   isLoading?: boolean;
 }) {
+  const t = useTranslations("charts");
+  const te = useTranslations("enums");
+  const chartConfig = useMemo(
+    () =>
+      ({
+        investments: { label: t("investments"), colors: { light: ["var(--positive)"] } },
+        cash: { label: te("liquidity"), colors: { light: ["var(--chart-3)"] } },
+        credits: { label: te("credits"), colors: { light: ["var(--chart-4)"] } },
+        otherAssets: { label: te("otherAssets"), colors: { light: ["var(--chart-5)"] } },
+        pension: { label: t("pension"), colors: { light: ["var(--chart-6)"] } },
+      }) satisfies ChartConfig,
+    [t, te],
+  );
   const { privateText } = usePrivateNumberFormatter();
   const points = data.map((p) => ({
     date: shortDate(p.date),
@@ -73,37 +80,37 @@ export function NetWorthCompositionChart({
         valueFormatter={(value) => privateText(formatMoney(value, currency))}
       />
       <EChartsAreaChart.Legend
-        align="center"
-        verticalAlign="bottom"
+        align="left"
+        verticalAlign="top"
         variant="rounded-square"
       />
       <EChartsAreaChart.Area
         dataKey="cash"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.5}
       />
       <EChartsAreaChart.Area
         dataKey="credits"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.5}
       />
       <EChartsAreaChart.Area
         dataKey="otherAssets"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.5}
       />
       <EChartsAreaChart.Area
         dataKey="pension"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.5}
       />
       <EChartsAreaChart.Area
         dataKey="investments"
-        variant="dotted"
+        variant="gradient"
         strokeVariant="solid"
         strokeWidth={1.8}
       />

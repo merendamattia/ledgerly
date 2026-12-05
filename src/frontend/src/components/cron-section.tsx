@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { ChevronDown, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +27,7 @@ function statusVariant(status: string): "default" | "secondary" | "destructive" 
 
 /** Renders one expandable cron run with execution metadata and log output. */
 function RunRow({ run }: { run: CronRun }) {
+  const t = useTranslations("cron");
   const [open, setOpen] = useState(false);
   return (
     <div className="rounded-md border">
@@ -48,39 +50,39 @@ function RunRow({ run }: { run: CronRun }) {
             open && "rotate-180",
           )}
         />
-        <Badge variant={statusVariant(run.status)}>{run.status}</Badge>
-        <Badge variant="secondary">{run.triggeredBy}</Badge>
+        <Badge variant={statusVariant(run.status)}>{t(`status.${run.status}`)}</Badge>
+        <Badge variant="secondary">{t(`trigger.${run.triggeredBy}`)}</Badge>
         <span className="ml-auto font-mono text-xs text-muted-foreground tabular-nums">
           {formatDateTime(run.startedAt)}
         </span>
       </div>
       {open ? (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t px-4 py-3 text-xs">
-          <dt className="text-muted-foreground">Items processed</dt>
+          <dt className="text-muted-foreground">{t("itemsProcessed")}</dt>
           <dd className="font-mono tabular-nums">{run.itemsProcessed}</dd>
-          <dt className="text-muted-foreground">Attempts</dt>
+          <dt className="text-muted-foreground">{t("attempts")}</dt>
           <dd className="font-mono tabular-nums">{run.attempts}</dd>
-          <dt className="text-muted-foreground">Duration</dt>
+          <dt className="text-muted-foreground">{t("duration")}</dt>
           <dd className="font-mono tabular-nums">
             {formatDuration(run.startedAt, run.finishedAt)}
           </dd>
-          <dt className="text-muted-foreground">Started</dt>
+          <dt className="text-muted-foreground">{t("started")}</dt>
           <dd className="font-mono tabular-nums">{formatDateTime(run.startedAt)}</dd>
-          <dt className="text-muted-foreground">Finished</dt>
+          <dt className="text-muted-foreground">{t("finished")}</dt>
           <dd className="font-mono tabular-nums">
             {run.finishedAt ? formatDateTime(run.finishedAt) : "—"}
           </dd>
           {run.error ? (
             <>
-              <dt className="text-muted-foreground">Error</dt>
+              <dt className="text-muted-foreground">{t("error")}</dt>
               <dd className="font-mono text-destructive-ink">{run.error}</dd>
             </>
           ) : null}
           {run.log ? (
             <>
-              <dt className="col-span-2 mt-1 text-muted-foreground">Log</dt>
+              <dt className="col-span-2 mt-1 text-muted-foreground">{t("log")}</dt>
               <dd className="col-span-2">
-                <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2.5 font-mono text-[11px] leading-relaxed">
+                <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2.5 font-mono text-xs leading-relaxed">
                   {run.log}
                 </pre>
               </dd>
@@ -106,6 +108,7 @@ function JobRow({
   onRun: (key: string) => void;
   isRunning: boolean;
 }) {
+  const t = useTranslations("cron");
   const [open, setOpen] = useState(false);
   const lastRun = runs[0];
 
@@ -130,19 +133,19 @@ function JobRow({
         <div className="flex min-w-0 flex-col">
           <span className="font-display font-semibold">{job.name}</span>
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            {job.schedule ? `cron: ${job.schedule}` : "manual"}
+            {job.schedule ? `cron: ${job.schedule}` : t("manual")}
           </span>
         </div>
         <div className="ml-auto flex items-center gap-3">
           {lastRun ? (
             <div className="hidden items-center gap-2 sm:flex">
-              <Badge variant={statusVariant(lastRun.status)}>{lastRun.status}</Badge>
+              <Badge variant={statusVariant(lastRun.status)}>{t(`status.${lastRun.status}`)}</Badge>
               <span className="text-xs text-muted-foreground">
                 {formatDateTime(lastRun.startedAt)}
               </span>
             </div>
           ) : (
-            <span className="text-xs text-muted-foreground">Never run</span>
+            <span className="text-xs text-muted-foreground">{t("neverRun")}</span>
           )}
           {job.runnable ? (
             <Button
@@ -159,7 +162,7 @@ function JobRow({
               ) : (
                 <RefreshCw data-icon="inline-start" />
               )}
-              Run now
+              {t("runNow")}
             </Button>
           ) : null}
         </div>
@@ -167,9 +170,9 @@ function JobRow({
       {open ? (
         <div className="flex flex-col gap-2 border-t px-4 py-3">
           {isLoadingRuns ? (
-            <span className="text-sm text-muted-foreground">Loading runs…</span>
+            <span className="text-sm text-muted-foreground">{t("loadingRuns")}</span>
           ) : runs.length === 0 ? (
-            <span className="text-sm text-muted-foreground">No runs yet.</span>
+            <span className="text-sm text-muted-foreground">{t("noRuns")}</span>
           ) : (
             runs.map((r) => <RunRow key={r.id} run={r} />)
           )}
@@ -181,6 +184,7 @@ function JobRow({
 
 /** Renders scheduled jobs and manual run controls for the developer page. */
 export function CronSection() {
+  const t = useTranslations("cron");
   const jobs = useCronJobs();
   const runs = useCronRuns(100);
   const runJob = useRunCronJob();
@@ -188,7 +192,7 @@ export function CronSection() {
   /** Starts a manual cron job run and reports the result via toast. */
   function handleRun(key: string) {
     runJob.mutate(key, {
-      onSuccess: (run) => toast.success(`Job finished: ${run.status}`),
+      onSuccess: (run) => toast.success(t("jobFinished", { status: t(`status.${run.status}`) })),
       onError: (e) => toast.error(e.message),
     });
   }
@@ -203,8 +207,8 @@ export function CronSection() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Scheduled jobs</CardTitle>
-        <CardDescription>Background jobs and their run history. Expand a job for details.</CardDescription>
+        <CardTitle>{t("title")}</CardTitle>
+        <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         {jobs.data?.map((job) => (

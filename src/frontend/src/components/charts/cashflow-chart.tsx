@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import {
   EChartsBarChart,
   type ChartConfig,
@@ -11,17 +13,11 @@ import {
 } from "@/components/private-number";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-const chartConfig = {
-  income: { label: "Income", colors: { light: ["var(--positive)"] } },
-  expense: { label: "Expense", colors: { light: ["var(--negative)"] } },
-  investment: { label: "Investments", colors: { light: ["var(--accent-gold)"] } },
-} satisfies ChartConfig;
-
 /** Renders monthly income vs. a stacked expense+investment bar (red under orange). */
 export function CashFlowChart({
   data,
   currency,
-  className = "h-[240px] w-full sm:h-[260px]",
+  className = "h-[200px] w-full sm:h-[220px]",
   isLoading = false,
 }: {
   data: { month: string; income: number; expense: number; investment?: number }[];
@@ -29,10 +25,21 @@ export function CashFlowChart({
   className?: string;
   isLoading?: boolean;
 }) {
+  const t = useTranslations("charts");
+  const te = useTranslations("enums");
+  const chartConfig = useMemo(
+    () =>
+      ({
+        income: { label: te("income"), colors: { light: ["var(--positive)"] } },
+        expense: { label: te("expense"), colors: { light: ["var(--negative)"] } },
+        investment: { label: t("investments"), colors: { light: ["var(--accent-gold)"] } },
+      }) satisfies ChartConfig,
+    [t, te],
+  );
   const { privateText } = usePrivateNumberFormatter();
   const isMobile = useIsMobile();
-  const visible = isMobile ? data.slice(-6) : data;
-  const points = visible.map((d) => ({
+  // The caller picks the months (Overview trims to 6 on phones, Cash flow follows its trend menu).
+  const points = data.map((d) => ({
     month: monthLabel(`${d.month}-01`),
     income: d.income,
     expense: d.expense,

@@ -6,11 +6,20 @@ on:
   push:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
+# A new push to a PR supersedes the previous run; main keeps every run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   conventional-commits:
     name: Check Conventional Commits
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Checkout code
@@ -18,26 +27,32 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Plain git + grep instead of a Node-based action: every PR commit subject
+      # must be `type(scope)!: subject` with one of the allowed types.
       - name: Check conventional commits
-        uses: webiny/action-conventional-commits@v1.3.0
-        with:
-          allowed-commit-types: "feat,fix,docs,style,refactor,test,chore,ci,build,perf,ops,merge,revert"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          types='feat|fix|docs|style|refactor|test|chore|ci|build|perf|ops|merge|revert'
+          bad=$(git log --no-merges --format=%s "$BASE_SHA..$HEAD_SHA" | grep -vE "^($types)(\([^)]+\))?!?: .+" || true)
+          if [ -n "$bad" ]; then
+            echo "::error::These commits are not Conventional Commits:"
+            echo "$bad"
+            exit 1
+          fi
 
-  pre-commit:
-    name: Pre-commit checks
+  checks:
+    name: Repository checks (Bun)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: "3.11"
-
-      # The local TS hooks (eslint / tsc) need bun, installed deps and a generated
-      # Prisma client — the frontend's typed RPC import pulls in the backend's types.
+      # scripts/check.ts: whitespace, final newline, YAML/JSON, conflict markers,
+      # eslint (frontend) and tsc (backend); the same script runs as the git hook.
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -46,12 +61,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # The frontend typed RPC import pulls in the backend generated Prisma types.
       - name: Generate Prisma client
         working-directory: src/backend
-        run: bunx prisma generate
+        run: bun run db:generate
 
-      - name: Install pre-commit
-        run: pip install -r requirements.txt
-
-      - name: Run pre-commit
-        run: pre-commit run --all-files
+      - name: Run checks
+        run: bun run check

@@ -7,9 +7,6 @@ export type Account = InferResponseType<typeof api.accounts.$get, 200>[number];
 export type CreateAccountInput = InferRequestType<typeof api.accounts.$post>["json"];
 type UpdateAccountInput = InferRequestType<(typeof api.accounts)[":id"]["$put"]>["json"];
 export type CashSnapshot = InferResponseType<typeof api.accounts.snapshots.$get, 200>[number];
-export type CreateCashSnapshotInput = InferRequestType<
-  typeof api.accounts.snapshots.$post
->["json"];
 
 /**
  * Loads the current cash, broker, credit, and other-asset accounts.
@@ -73,23 +70,6 @@ export function useCashSnapshots() {
   return useQuery({
     queryKey: queryKeys.cashSnapshots,
     queryFn: async () => unwrap<CashSnapshot[]>(await api.accounts.snapshots.$get()),
-  });
-}
-
-/**
- * Creates or updates a dated cash snapshot and refreshes affected account views.
- */
-export function useCreateCashSnapshot() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (json: CreateCashSnapshotInput) =>
-      unwrap<CashSnapshot[]>(await api.accounts.snapshots.$post({ json })),
-    onSuccess: () =>
-      invalidateLedgerQueries(qc, [
-        queryKeys.cashSnapshots,
-        queryKeys.accounts,
-        queryKeys.dashboard,
-      ]),
   });
 }
 

@@ -11,6 +11,7 @@ import {
   type TooltipVariant,
 } from "@/components/evilcharts/ui/echarts-tooltip";
 import {
+  chartTheme,
   DEFAULT_ECHARTS_RENDERER,
   buildChartCss,
   getColorsCount,
@@ -39,6 +40,7 @@ import { PieChart, type PieSeriesOption } from "echarts/charts";
 import { motion, useReducedMotion } from "motion/react";
 import type { ComposeOption } from "echarts/core";
 import * as echarts from "echarts/core";
+import { ChartDataTable, formatCell } from "@/components/evilcharts/ui/chart-data-table";
 
 // Re-export the shared types that were previously declared inline here, so
 // existing consumers/examples keep importing them from the chart module.
@@ -1011,7 +1013,7 @@ export function EChartsPieChart<TData extends Record<string, unknown>>({
     const container = containerRef.current;
     if (!mount || !container) return;
 
-    const chart = echarts.init(mount, null, { renderer });
+    const chart = echarts.init(mount, chartTheme(mount), { renderer });
     echartsRef.current = chart;
 
     const resizeObserver = new ResizeObserver(() => {
@@ -1196,8 +1198,17 @@ export function EChartsPieChart<TData extends Record<string, unknown>>({
         {backgroundSlot.present && !isLoading && (
           <BackgroundLayer variant={backgroundSlot.variant} />
         )}
-        <div ref={mountRef} className="relative h-full min-h-0 w-full" />
+        <div ref={mountRef} aria-hidden className="relative h-full min-h-0 w-full" />
       </div>
+
+      {!isLoading && (
+        <ChartDataTable
+          rows={data.map((row) => {
+            const name = String(row[nameKey as string]);
+            return [(typeof config[name]?.label === "string" ? (config[name]?.label as string) : name), formatCell(row[dataKey as string], tooltipSlot.valueFormatter)];
+          })}
+        />
+      )}
 
       {legendSlot.present && !isLoading && (
         <LegendOverlay

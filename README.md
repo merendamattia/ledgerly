@@ -11,23 +11,25 @@ that you run on your own server. Use it if you want to keep your financial recor
 and follow changes over time, on a phone or desktop browser.
 
 <p align="center">
-  <img src="images/ad.webp" alt="Ledgerly Overview, Wealth, Cash Flow and Activity views on desktop and mobile" width="900" />
+  <img src="images/ad.webp" alt="Ledgerly Cash Flow, Wealth and Overview views on desktop with Activity on mobile" width="900" />
 </p>
 
 ## Find your way around
 
 - **Overview** brings together net worth, allocation, liquidity and recent movements so you
   can see your financial position at a glance.
-- **Wealth** follows assets and investments, their value and performance. Add holdings by
-  ticker, record investment purchases and sales, and review allocation and rebalancing targets.
+- **Wealth** follows assets and investments, their value and performance. **Portfolio** holds
+  holdings by ticker, purchases and sales, allocation, your four pillars and rebalancing targets;
+  **Accounts** keeps cash accounts, other assets and debts; **Pension** tracks pension funds.
 - **Cash Flow** shows income, expenses, category breakdowns and savings over time, helping
   you see how spending affects what you keep.
 - **Activity** lets you find and edit movements by period, category and tags. Set up recurring
   income or expenses for regular payments and review upcoming movements.
 
-Under **More**, use **Accounts** to manage cash accounts and debts, **Matrices** to compare
-asset values, returns and cash flow across periods, and **Analysis** to explore financial
-forecasts over 1–20 years. Forecasts are estimates, not guarantees or financial advice.
+Everything sits in a sidebar that folds to icons on larger screens and opens as a sheet on
+phones. Under **Workspace**, use **Analysis** to explore financial forecasts over 1–20 years,
+**Matrices** to compare asset values, returns and cash flow across periods, and **Imports** to
+bring in existing records. Forecasts are estimates, not guarantees or financial advice.
 
 Bring existing records through the supported transaction, investment and balance-history
 [imports](docs/integrations.md#imports). An optional iPhone Wallet automation records purchases

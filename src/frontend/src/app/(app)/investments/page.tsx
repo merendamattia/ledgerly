@@ -4,15 +4,14 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Eye, EyeOff } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { AccountSnapshotWorkbench } from "@/components/account-snapshot-workbench";
+import { AccountsLedger } from "@/components/accounts-ledger";
 import { PensionWorkbench } from "@/components/pension-workbench";
 import type { SelectedTicker } from "@/components/ticker-search";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
 import { PeriodPerformance } from "@/components/period-performance";
+import { ChartHeader } from "@/components/chart-header";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
 import { PeriodFilter, periodCutoff } from "@/components/period-filter";
 import { AllocationChart } from "@/components/charts/allocation-chart";
@@ -20,10 +19,10 @@ import { RebalanceCard } from "@/components/rebalance-card";
 import { PillarsCard } from "@/components/pillars-card";
 import { useDashboard, type DashboardData } from "@/hooks/use-dashboard";
 import { useInvestmentHistory } from "@/hooks/use-investments";
-import { usePrivacyMode } from "@/components/privacy-mode";
-import { formatNumber, formatPercent, truncate } from "@/lib/format";
+import { formatNumber, formatPercent, formatShare } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
+import { Hint } from "@/components/hint";
 
 const PositionTransactionsDialog = dynamic(
   () => import("@/components/position-transactions-dialog").then((mod) => mod.PositionTransactionsDialog),
@@ -49,6 +48,7 @@ const CLASS_COLOR: Record<string, string> = {
 /** Renders portfolio analysis and account snapshot tracking in one wealth workspace. */
 export default function InvestmentsPage() {
   const t = useTranslations("investmentsPage");
+  const tc = useTranslations("charts");
   const { tickerTypes } = useLocaleLabels();
   const searchParams = useSearchParams();
   const { data, isLoading } = useDashboard();
@@ -58,8 +58,6 @@ export default function InvestmentsPage() {
   // fresh query data after a rename / price edit / new movement.
   const [openPositionId, setOpenPositionId] = useState<string | null>(null);
   const [addPosition, setAddPosition] = useState<Holding | null>(null);
-  const { shouldHidePrivateNumbers, togglePrivacyMode } = usePrivacyMode();
-  const PrivacyIcon = shouldHidePrivateNumbers ? EyeOff : Eye;
 
   const nw = data?.netWorth;
   const currency = nw?.baseCurrency ?? "EUR";
@@ -129,72 +127,43 @@ export default function InvestmentsPage() {
 
   if (searchParams.get("view") === "pension") {
     return (
-      <div className="grid grid-cols-12 gap-4 md:gap-5">
+      <div className="grid grid-cols-12 gap-3 md:gap-4">
         <PensionWorkbench />
       </div>
     );
   }
   if (searchParams.get("view") === "accounts") {
     return (
-      <div className="grid grid-cols-12 gap-4 md:gap-5">
-        <AccountSnapshotWorkbench currency={currency} />
+      <div className="grid grid-cols-12 gap-3 md:gap-4">
+        <AccountsLedger currency={currency} />
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-12 gap-4 md:gap-5">
+    <div className="grid grid-cols-12 gap-3 md:gap-4">
       {/* Portfolio hero */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-8")}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{t("portfolioValue")}</p>
-            <div className="mt-1.5 flex items-start gap-2.5">
-              {isLoading ? (
-                <span className="font-mono text-4xl font-semibold tracking-tight tabular-nums">
-                  …
-                </span>
-              ) : (
-                <MoneyAmount
-                  value={stats.value}
-                  currency={currency}
-                  className="font-mono text-4xl font-semibold tracking-tight"
-                />
-              )}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      onClick={togglePrivacyMode}
-                      className="mt-1 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      aria-label={shouldHidePrivateNumbers ? t("showAmounts") : t("hideAmounts")}
-                    >
-                      <PrivacyIcon className="size-4.5" />
-                    </button>
-                  }
-                />
-                <TooltipContent>
-                  {shouldHidePrivateNumbers ? t("showAmounts") : t("hideAmounts")}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-            {stats.invested > 0 ? (
-              <PeriodPerformance
-                pct={stats.pct}
-                amount={stats.gain}
-                currency={currency}
-                period={period}
-                className="mt-2"
-              />
-            ) : null}
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {t("invested")} <MoneyAmount value={stats.invested} currency={currency} />
-            </p>
-          </div>
-          <PeriodFilter value={period} onChange={setPeriod} maxLabel={t("max")} className="self-start" />
-        </div>
-        <div className="mt-4">
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-8")}>
+        <ChartHeader
+          title={t("portfolioValue")}
+          figure={isLoading ? "…" : <MoneyAmount value={stats.value} currency={currency} />}
+          performance={
+            stats.invested > 0 ? (
+              <PeriodPerformance pct={stats.pct} amount={stats.gain} currency={currency} period={period} />
+            ) : null
+          }
+          legend={[
+            { label: t("invested"), swatch: "bg-muted-foreground", value: <MoneyAmount value={stats.invested} currency={currency} /> },
+            {
+              label: tc("return"),
+              swatch: "bg-primary",
+              value: <MoneyAmount value={stats.value - stats.invested} currency={currency} signed />,
+            },
+          ]}
+        >
+          <PeriodFilter value={period} onChange={setPeriod} />
+        </ChartHeader>
+        <div className="mt-3">
           {series.length >= 2 || history.isLoading ? (
             <NetWorthChart
               data={series}
@@ -211,7 +180,7 @@ export default function InvestmentsPage() {
       </Card>
 
       {/* Allocation by class — beside the chart */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu lg:col-span-4")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-4")}>
         <p className="font-display text-base font-semibold">{t("allocation")}</p>
         <div className="mt-4">
           <AllocationChart
@@ -228,7 +197,7 @@ export default function InvestmentsPage() {
       <PillarsCard holdings={holdings} currency={currency} className="col-span-12 lg:col-span-6" />
 
       {/* Positions table */}
-      <Card className={cn("col-span-12 gap-0 p-5 animate-fu")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu")}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <p className="font-display text-base font-semibold">{t("positions")}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -238,9 +207,10 @@ export default function InvestmentsPage() {
                 <button
                   key={cls}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setClassFilter(cls)}
                   className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                     active
                       ? "bg-foreground text-background"
                       : "border bg-card text-foreground hover:bg-muted",
@@ -256,7 +226,7 @@ export default function InvestmentsPage() {
           <div className="md:min-w-[860px]">
             <div
               className={cn(
-                "hidden items-center border-b px-2 py-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase md:grid",
+                "hidden items-center border-b px-2 py-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid",
                 POS_COLS,
               )}
             >
@@ -339,7 +309,7 @@ function PositionRow({
   const { tickerTypes } = useLocaleLabels();
   const tile = (
     <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg font-display text-[11px] font-semibold text-white"
+      className="flex size-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-semibold text-neutral-950"
       style={{ background: CLASS_COLOR[h.type] ?? "var(--chart-3)" }}
     >
       {h.symbol.slice(0, 2).toUpperCase()}
@@ -356,7 +326,7 @@ function PositionRow({
         <span className="flex min-w-0 items-center gap-3">
           {tile}
           <span className="min-w-0">
-            <span className="block truncate font-medium" title={h.name}>{truncate(h.name, 20)}</span>
+            <Hint label={h.name}><span className="block truncate font-medium">{h.name}</span></Hint>
             <span className="block truncate text-xs text-muted-foreground">{h.symbol}</span>
           </span>
         </span>
@@ -382,19 +352,19 @@ function PositionRow({
             currency={currency}
             colored
             signed
-            className="block font-mono text-[13px] font-semibold"
+            className="block font-mono text-sm font-semibold"
           />
           <span
             className={cn(
-              "block font-mono text-[11px] tabular-nums",
+              "block font-mono text-xs tabular-nums",
               h.gainPct >= 0 ? "text-positive" : "text-negative-ink",
             )}
           >
-            {formatPercent(h.gainPct)}
+            <PrivateNumber text={formatPercent(h.gainPct)} />
           </span>
         </span>
         <span className="pl-3">
-          <span className="block text-right font-mono text-xs tabular-nums">{weight.toFixed(1)}%</span>
+          <span className="block text-right font-mono text-xs tabular-nums">{formatShare(weight, 1)}</span>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
             <span
               className="block h-full rounded-full animate-grow bg-foreground/70"
@@ -409,7 +379,7 @@ function PositionRow({
         {tile}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-medium" title={h.name}>{truncate(h.name, 20)}</span>
+            <Hint label={h.name}><span className="truncate text-sm font-medium">{h.name}</span></Hint>
             <MoneyAmount
               value={h.value}
               currency={currency}
@@ -418,7 +388,7 @@ function PositionRow({
           </div>
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="truncate">
-              {tickerTypes[h.type as keyof typeof tickerTypes] ?? h.type} · {h.symbol} · {weight.toFixed(1)}%
+              {tickerTypes[h.type as keyof typeof tickerTypes] ?? h.type} · {h.symbol} · {formatShare(weight, 1)}
             </span>
             <span
               className={cn(
@@ -426,7 +396,7 @@ function PositionRow({
                 h.gainPct >= 0 ? "text-positive" : "text-negative-ink",
               )}
             >
-              {formatPercent(h.gainPct)}
+              <PrivateNumber text={formatPercent(h.gainPct)} />
             </span>
           </div>
         </div>

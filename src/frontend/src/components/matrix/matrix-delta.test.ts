@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { currentPeriodDelta } from "./matrix-delta";
 
-process.env.TZ = "America/Los_Angeles";
+// Runs west of UTC (America/Los_Angeles, set by test-setup.ts).
 
 const months = [
   "2025-12-01",

@@ -26,7 +26,7 @@ type Point = {
 export function PensionChart({
   data,
   currency,
-  className = "h-[260px] w-full sm:h-[300px]",
+  className = "h-[220px] w-full sm:h-[240px]",
   isLoading = false,
 }: {
   data: Point[];
@@ -74,11 +74,11 @@ export function PensionChart({
         roundness="xl"
         valueFormatter={(value) => privateText(formatMoney(value, currency))}
       />
-      <EChartsAreaChart.Legend align="center" verticalAlign="bottom" variant="rounded-square" />
-      <EChartsAreaChart.Area dataKey="tfr" variant="dotted" strokeVariant="solid" strokeWidth={1.5} />
-      <EChartsAreaChart.Area dataKey="employee" variant="dotted" strokeVariant="solid" strokeWidth={1.5} />
-      <EChartsAreaChart.Area dataKey="employer" variant="dotted" strokeVariant="solid" strokeWidth={1.5} />
-      <EChartsAreaChart.Area dataKey="performance" variant="dotted" strokeVariant="solid" strokeWidth={2.5}>
+      {/* The key lives in the card header (ChartHeader legend), beside the figures. */}
+      <EChartsAreaChart.Area dataKey="tfr" variant="gradient" strokeVariant="solid" strokeWidth={1.5} />
+      <EChartsAreaChart.Area dataKey="employee" variant="gradient" strokeVariant="solid" strokeWidth={1.5} />
+      <EChartsAreaChart.Area dataKey="employer" variant="gradient" strokeVariant="solid" strokeWidth={1.5} />
+      <EChartsAreaChart.Area dataKey="performance" variant="gradient" strokeVariant="solid" strokeWidth={2}>
         <EChartsAreaChart.ActiveDot variant="border" />
       </EChartsAreaChart.Area>
     </EChartsAreaChart>

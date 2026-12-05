@@ -4,33 +4,28 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CircleAlert, Repeat } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CalendarRange, CircleAlert, Hash, Repeat, Search, Shapes } from "lucide-react";
 import { toast } from "sonner";
-import { MonthYearPicker } from "@/components/month-year-picker";
 import { ActivityPeriodInsights } from "@/components/activity-period-insights";
 import { MoneyAmount } from "@/components/money-amount";
 import { TransactionContentLayout } from "@/components/transaction-content-layout";
+import { useFilterLabels } from "@/components/use-filter-labels";
 import {
-  TRANSACTION_DATE_INPUT_CLASS,
-  TRANSACTION_FILTERS_CLASS,
-  TRANSACTION_FILTER_TAB_CLASS,
-} from "@/components/transaction-filter-layout";
+  Filters,
+  createFilterQuery,
+  createFilterRule,
+  flattenFilterConditions,
+  type FilterField,
+  type FilterQuery,
+} from "@/components/reui/filters/filters";
 import { CategoryIcon } from "@/components/category-badge";
 import { TagChips } from "@/components/tag-input";
 import { DayGroupedList } from "@/components/day-grouped-list";
 import { UpcomingMovement } from "@/components/cashflow/upcoming-movement";
 import { RecurringList } from "@/components/recurring-list";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useSearch } from "@/components/search-context";
+import { Spinner } from "@/components/ui/spinner";
+import { DatePicker } from "@/components/date-picker";
 import { useSettings } from "@/hooks/use-settings";
 import {
   useExpenses,
@@ -46,7 +41,7 @@ import {
   type InvestmentTransaction,
 } from "@/hooks/use-investments";
 import { useCategories } from "@/hooks/use-categories";
-import { formatMoney, formatMonthYear } from "@/lib/format";
+import { formatDate, formatMoney, formatMonthYear } from "@/lib/format";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
 import {
   CUSTOM_TRANSACTION_PERIOD,
@@ -54,10 +49,7 @@ import {
   shouldShowTransactionInsights,
 } from "@/lib/transaction-period";
 import { cn, compareText } from "@/lib/utils";
-import {
-  SEGMENTED_CONTROL_ACTIVE_CLASS,
-  SEGMENTED_CONTROL_INACTIVE_CLASS,
-} from "@/components/segmented-control";
+import { Hint } from "@/components/hint";
 
 const TransactionDetailDialog = dynamic(
   () => import("@/components/transaction-detail-dialog").then((mod) => mod.TransactionDetailDialog),
@@ -89,25 +81,28 @@ function localISO(date: Date): string {
 /** Renders the transaction activity page with filters, search, and detail dialogs. */
 export default function TransactionsPage() {
   const tr = useTranslations("transactionsPage");
+  const tf = useTranslations("filters");
   const { investmentSides } = useLocaleLabels();
-  const filtersList: { value: Filter; label: string }[] = [
-    { value: "ALL", label: tr("all") },
-    { value: "INCOME", label: tr("income") },
-    { value: "EXPENSE", label: tr("expense") },
-    { value: "INVESTMENT", label: tr("investments") },
-  ];
-  const periodOptions = [
-    { value: "all", label: tr("allTime") },
-    { value: CUSTOM_TRANSACTION_PERIOD, label: tr("customRange") },
-  ];
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const [period, setPeriod] = useState<string>("all");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
-  const [categoryId, setCategoryId] = useState<string>("all");
+  const [filterQuery, setFilterQuery] = useState<FilterQuery>(() => createFilterQuery());
+
+  // Every filter lives in the ReUI bar; each attribute takes one value ("is").
+  const conditions = flattenFilterConditions(filterQuery);
+  const pick = (field: string) =>
+    conditions.find((c) => c.field === field && c.values.length)?.values[0] as string | undefined;
+  const filter = (pick("type") as Filter | undefined) ?? "ALL";
+  const period = pick("period") ?? "all";
+  const categoryId = pick("category");
+  const tagFilter = pick("tag");
+  const query = pick("search") ?? "";
+  /** Drops the rules on these attributes, keeping the rest of the bar. */
+  const withoutFields = (q: FilterQuery, fields: string[]): FilterQuery => ({
+    ...q,
+    rules: q.rules.filter((r) => r.type !== "rule" || !fields.includes(r.path[0])),
+  });
   const [pageSize, setPageSize] = useState(PAGE_DESKTOP);
   const [limit, setLimit] = useState(PAGE_DESKTOP);
-  const [showAllTags, setShowAllTags] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const linkedTransactionId = searchParams.get("transaction") ?? "";
@@ -129,52 +124,35 @@ export default function TransactionsPage() {
   const [detailTx, setDetailTx] = useState<Transaction | null>(null);
   const [invTx, setInvTx] = useState<InvestmentTransaction | null>(null);
 
-  const { query, setQuery } = useSearch();
   const settings = useSettings();
   const currency = settings.data?.baseCurrency ?? "EUR";
 
-  const periodLabel =
-    periodOptions.find((option) => option.value === period)?.label ??
-    formatMonthYear(`${period}-01T00:00:00`);
   const today = localISO(new Date());
 
-  const range = useMemo(
-    () => resolveTransactionRange(period, today, customFrom, customTo),
-    [customFrom, customTo, period, today],
-  );
+  const range = resolveTransactionRange(period, today, customFrom, customTo);
+  // A custom range reads as its dates ("1 nov 2026 – 30 nov 2026") once both ends are set.
+  const periodLabel =
+    period === "all"
+      ? tr("allTime")
+      : period === CUSTOM_TRANSACTION_PERIOD
+        ? range.from && range.to
+          ? `${formatDate(range.from)} – ${formatDate(range.to)}`
+          : tr("customRange")
+        : formatMonthYear(`${period}-01T00:00:00`);
 
   const categoryKind = filter === "INCOME" || filter === "EXPENSE" ? filter : undefined;
-  const categories = useCategories(categoryKind, categoryKind !== undefined);
-  const categoryOptions = useMemo(
-    () => [
-      { value: "all", label: tr("allCategories") },
-      ...(categories.data ?? [])
-        .slice()
-        .sort((a, b) => compareText(a.name, b.name))
-        .map((c) => ({ value: c.id, label: c.name })),
-    ],
-    [categories.data, tr],
-  );
-  const categoryItems = useMemo(
-    () => Object.fromEntries(categoryOptions.map((o) => [o.value, o.label])),
-    [categoryOptions],
-  );
+  const categories = useCategories(categoryKind, filter !== "INVESTMENT");
 
   // A tag search (query starting with "#") fetches the full set for the selected
   // period, so every tagged movement in that period shows (not just the page).
-  const tagActive = query.trim().startsWith("#");
+  const tagActive = !!tagFilter || query.trim().startsWith("#");
 
   const filters: TransactionFilters = {
-    search: query.trim() || undefined,
-    direction: filter === "INCOME" || filter === "EXPENSE" ? filter : undefined,
+    search: tagFilter ? `#${tagFilter}` : query.trim() || undefined,
+    direction: categoryKind,
     from: range.from,
     to: range.to,
-    categoryId:
-      filter === "INCOME" || filter === "EXPENSE"
-        ? categoryId === "all"
-          ? undefined
-          : categoryId
-        : undefined,
+    categoryId,
   };
 
   const insightsActive =
@@ -192,19 +170,86 @@ export default function TransactionsPage() {
   // filter — so changing the period only surfaces tags from that period.
   const tagSource = useExpenseTags({ from: range.from, to: range.to });
   const allTags = tagSource.data?.tags ?? [];
-  const activeTag = tagActive ? query.trim().slice(1).toLowerCase() : null;
 
-  /**
-   * Applies a tag filter while preserving the selected period.
-   *
-   * The transaction type and category filters are reset so both income and
-   * expenses tagged with the value are included.
-   */
+  /** Shows every movement with this tag in the selected period, income and expenses alike. */
   function applyTag(tag: string) {
-    setFilter("ALL");
-    setCategoryId("all");
-    setQuery(`#${tag}`);
+    setFilterQuery((q) => {
+      const kept = withoutFields(q, ["type", "category", "tag", "search"]);
+      return {
+        ...kept,
+        rules: [
+          ...kept.rules,
+          createFilterRule({ id: `tag-${tag.toLowerCase()}`, path: ["tag"], operator: "is", value: tag.toLowerCase() }),
+        ],
+      };
+    });
+    setLimit(pageSize);
   }
+
+  const { labels: filterLabels, operatorLabels } = useFilterLabels();
+  const isOperator = [{ value: "is", label: operatorLabels.is }];
+  const monthOptions = Array.from({ length: 60 }, (_, i) => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - i);
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return { value, label: formatMonthYear(`${value}-01T00:00:00`) };
+  });
+  const typeField: FilterField = {
+    id: "type",
+    label: tf("type"),
+    icon: <ArrowLeftRight />,
+    type: "select",
+    searchable: false,
+    operators: isOperator,
+    options: [
+      { value: "INCOME", label: tr("income") },
+      { value: "EXPENSE", label: tr("expense") },
+      { value: "INVESTMENT", label: tr("investments") },
+    ],
+  };
+  const searchField: FilterField = {
+    id: "search",
+    label: tf("search"),
+    icon: <Search />,
+    type: "text",
+    operators: [{ value: "contains", label: operatorLabels.contains }],
+  };
+  // Investment movements only support the type switch and the text search.
+  const filterFields: FilterField[] = filter === "INVESTMENT" ? [typeField, searchField] : [
+    typeField,
+    searchField,
+    {
+      id: "period",
+      label: tf("period"),
+      icon: <CalendarDays />,
+      type: "select",
+      operators: isOperator,
+      options: [{ value: CUSTOM_TRANSACTION_PERIOD, label: tr("customRange"), icon: <CalendarRange /> }, ...monthOptions],
+      // Wide enough for "Intervallo personalizzato" without truncation.
+      className: "w-60",
+    },
+    {
+      id: "category",
+      label: tf("category"),
+      icon: <Shapes />,
+      type: "select",
+      operators: isOperator,
+      options: (categories.data ?? [])
+        .slice()
+        .sort((a, b) => compareText(a.name, b.name))
+        .map((c) => ({ value: c.id, label: c.name })),
+    },
+    {
+      id: "tag",
+      label: tf("tag"),
+      icon: <Hash />,
+      type: "select",
+      operators: isOperator,
+      options: allTags.map((tag) => ({ value: tag.toLowerCase(), label: `#${tag}` })),
+    },
+  ];
+
   const investments = useInvestmentTransactions(
     { limit },
     { enabled: filter === "INVESTMENT" },
@@ -227,7 +272,12 @@ export default function TransactionsPage() {
     );
   }, [investments.data, query, filter]);
 
-  const hasMore = !completeResults && filter !== "INVESTMENT" && !!data && data.length === limit;
+  // While the longer page loads the rows are the previous page's: keep the button (disabled).
+  const hasMore =
+    !completeResults &&
+    filter !== "INVESTMENT" &&
+    !!data &&
+    (paginatedTransactions.isPlaceholderData || data.length === limit);
   // Keep the open detail dialogs bound to LIVE query data (looked up by id) rather
   // than the snapshot captured on click, so an inline edit (date, amount, …)
   // reflects immediately without closing and reopening the popup. Falls back to
@@ -244,166 +294,58 @@ export default function TransactionsPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5 animate-fu">
-      {/* Filters: full-width top bar */}
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className={TRANSACTION_FILTERS_CLASS}>
-          {filtersList.map((f) => {
-            const active = filter === f.value;
-            return (
-              <button
-                key={f.value}
-                type="button"
-                onClick={() => {
-                  setFilter(f.value);
-                  setCategoryId("all");
-                  setLimit(pageSize);
-                }}
-                className={cn(
-                  TRANSACTION_FILTER_TAB_CLASS,
-                  active ? SEGMENTED_CONTROL_ACTIVE_CLASS : SEGMENTED_CONTROL_INACTIVE_CLASS,
-                )}
-                aria-label={f.label}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start">
-          {categoryKind ? (
-            <Select
-              value={categoryId}
-              items={categoryItems}
-              onValueChange={(v) => {
-                setCategoryId(v ?? "all");
+      {/* Toolbar: one ReUI filter bar for type, period, category and tag. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <Filters
+          className="min-w-0"
+          fields={filterFields}
+          query={filterQuery}
+          onQueryChange={(next) => {
+            const type = flattenFilterConditions(next).find((c) => c.field === "type")?.values[0];
+            setFilterQuery(type === "INVESTMENT" ? withoutFields(next, ["period", "category", "tag"]) : next);
+            setLimit(pageSize);
+          }}
+          // The API filters on one value per attribute and cannot negate.
+          onBeforeQueryChange={(_next, details) =>
+            details.reason !== "negate" && details.reason !== "duplicate"
+          }
+          labels={{ ...filterLabels, clear: tf("clearAll") }}
+          operatorLabels={operatorLabels}
+          size="sm"
+          showClear
+        />
+        {period === CUSTOM_TRANSACTION_PERIOD ? (
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+            <DatePicker
+              className="flex-1 sm:w-44 sm:flex-none"
+              prefix={tf("from")}
+              value={customFrom}
+              max={today}
+              aria-label={tr("fromDate")}
+              onChange={(value) => {
+                const nextFrom = value > today ? today : value;
+                setCustomFrom(nextFrom);
+                if (customTo && nextFrom > customTo) setCustomTo(nextFrom);
                 setLimit(pageSize);
               }}
-            >
-              <SelectTrigger className="w-full bg-card sm:w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {categoryOptions.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          ) : null}
-
-          <MonthYearPicker
-            value={period}
-            label={periodLabel}
-            options={periodOptions}
-            triggerClassName="sm:min-w-44"
-            onChange={(next) => {
-              setPeriod(next);
-              setCategoryId("all");
-              setLimit(pageSize);
-            }}
-          />
-
-          {period === CUSTOM_TRANSACTION_PERIOD ? (
-            <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg border border-input bg-card p-2 sm:w-auto sm:flex-row sm:items-end">
-              <label className="flex w-full min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground sm:w-auto">
-                {tr("from")}
-                <Input
-                  type="date"
-                  value={customFrom}
-                  max={today}
-                  aria-label={tr("fromDate")}
-                  className={TRANSACTION_DATE_INPUT_CLASS}
-                  onChange={(event) => {
-                    const nextFrom = event.target.value > today ? today : event.target.value;
-                    setCustomFrom(nextFrom);
-                    if (customTo && nextFrom && nextFrom > customTo) setCustomTo(nextFrom);
-                    setLimit(pageSize);
-                  }}
-                />
-              </label>
-              <label className="flex w-full min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground sm:w-auto">
-                {tr("to")}
-                <Input
-                  type="date"
-                  value={customTo}
-                  min={customFrom || undefined}
-                  max={today}
-                  aria-label={tr("toDate")}
-                  className={TRANSACTION_DATE_INPUT_CLASS}
-                  onChange={(event) => {
-                    const nextTo = event.target.value > today ? today : event.target.value;
-                    setCustomTo(nextTo);
-                    if (customFrom && nextTo && nextTo < customFrom) setCustomFrom(nextTo);
-                    setLimit(pageSize);
-                  }}
-                />
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="w-full sm:mb-0.5 sm:w-auto sm:self-end"
-                onClick={() => {
-                  setPeriod("all");
-                  setCustomFrom("");
-                  setCustomTo("");
-                  setCategoryId("all");
-                  setLimit(pageSize);
-                }}
-              >
-                {tr("clearRange")}
-              </Button>
-            </div>
-          ) : null}
-        </div>
+            />
+            <DatePicker
+              className="flex-1 sm:w-44 sm:flex-none"
+              prefix={tf("to")}
+              value={customTo}
+              min={customFrom || undefined}
+              max={today}
+              aria-label={tr("toDate")}
+              onChange={(value) => {
+                const nextTo = value > today ? today : value;
+                setCustomTo(nextTo);
+                if (customFrom && nextTo < customFrom) setCustomFrom(nextTo);
+                setLimit(pageSize);
+              }}
+            />
+          </div>
+        ) : null}
       </div>
-
-      {/* Tag quick-filter: click a tag to list every tagged movement in the period. */}
-      {allTags.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-medium text-muted-foreground">{tr("tags")}</span>
-          {(showAllTags ? allTags : allTags.slice(0, 12)).map((tag) => {
-            const active = activeTag === tag.toLowerCase();
-            return (
-              <button
-                key={tag.toLowerCase()}
-                type="button"
-                onClick={() => applyTag(tag)}
-                className={cn(
-                  "rounded-md px-2 py-0.5 text-xs font-medium transition-colors",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-secondary-foreground hover:bg-muted",
-                )}
-              >
-                #{tag}
-              </button>
-            );
-          })}
-          {allTags.length > 12 ? (
-            <button
-              type="button"
-              onClick={() => setShowAllTags((v) => !v)}
-              className="rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {showAllTags ? tr("showLess") : tr("more", { count: allTags.length - 12 })}
-            </button>
-          ) : null}
-          {tagActive ? (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              className="rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {tr("clear")}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
 
       <TransactionContentLayout
         summaryLabel={tr("activityInsights")}
@@ -427,7 +369,7 @@ export default function TransactionsPage() {
         movements={
           <div className="flex flex-col gap-5">
             {/* Day-grouped movements card */}
-            <div className="overflow-hidden rounded-[var(--card-radius)] border bg-card px-5 pt-3 pb-1 shadow-card">
+            <div className="overflow-hidden rounded-[var(--card-radius)] border bg-card px-4 pt-3 pb-1 shadow-card">
               {filter === "INVESTMENT" ? (
                 investments.isLoading ? (
                   <div className="py-10 text-center text-sm text-muted-foreground">{tr("loading")}</div>
@@ -446,7 +388,7 @@ export default function TransactionsPage() {
                       const signed = t.side === "BUY" ? -(gross + t.fee) : gross - t.fee;
                       return (
                         <>
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-display text-[11px] font-semibold text-accent-foreground">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-display text-xs font-semibold text-accent-foreground">
                             {(t.ticker?.symbol ?? "?").slice(0, 2).toUpperCase()}
                           </span>
                           <div className="flex min-w-0 flex-1 flex-col">
@@ -494,11 +436,11 @@ export default function TransactionsPage() {
                         <span className="flex items-center gap-1.5 truncate font-medium capitalize">
                           {t.category?.name || tr("transaction")}
                           {!t.category ? (
+                            <Hint label={tr("needsCategory")}>
                             <span
                               className="inline-flex shrink-0 cursor-help rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                               role="button"
                               aria-label={tr("needsCategory")}
-                              title={tr("needsCategory")}
                               tabIndex={0}
                               onClick={(event) => {
                                 event.stopPropagation();
@@ -517,6 +459,7 @@ export default function TransactionsPage() {
                             >
                               <CircleAlert className="size-3.5 text-negative-ink" aria-hidden="true" />
                             </span>
+                            </Hint>
                           ) : null}
                           {t.recurringExpenseId ? (
                             <Repeat
@@ -545,7 +488,15 @@ export default function TransactionsPage() {
 
             {hasMore ? (
               <div className="flex justify-center">
-                <Button onClick={() => setLimit((l) => l + pageSize)}>{tr("loadMore")}</Button>
+                <Button
+                  disabled={paginatedTransactions.isPlaceholderData}
+                  onClick={() => setLimit((l) => l + pageSize)}
+                >
+                  {paginatedTransactions.isPlaceholderData ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : null}
+                  {tr("loadMore")}
+                </Button>
               </div>
             ) : null}
           </div>

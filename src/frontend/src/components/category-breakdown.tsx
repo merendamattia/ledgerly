@@ -99,7 +99,7 @@ export function CategoryBreakdownCard({
   const max = shown.reduce((m, c) => Math.max(m, c.value), 0);
 
   return (
-    <Card className={cn("gap-0 p-6", className)}>
+    <Card className={cn("gap-0 p-4", className)}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-display text-base font-semibold">{title}</p>

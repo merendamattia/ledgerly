@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { groupByDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // wrapper (not the header) so `first:` targets only the first group, which sits
 // tight under the card title.
 const GROUP = "pt-5 first:pt-0";
-const HEADER = "pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
+const HEADER = "pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground";
 // Each row: soft round icon + texts + trailing figure. `text-sm` here sizes the
 // whole row (including the amount) consistently.
 const ROW = "flex w-full items-center gap-3 py-3 text-left text-sm";
@@ -22,7 +22,7 @@ const ROW = "flex w-full items-center gap-3 py-3 text-left text-sm";
  * before the next date comes from the group's top padding (see GROUP).
  *
  * Horizontal padding is intentionally left to the caller's container so the
- * dividers inset to its content box (card `p-5`, or a `px-5` wrapper). Pass
+ * dividers inset to its content box (card `p-4`, or a `px-4` wrapper). Pass
  * `onItemClick` to make rows clickable (renders a `<button>`); omit it for a
  * static list (renders a `<div>`).
  */
@@ -32,29 +32,55 @@ export function DayGroupedList<T>({
   getDate,
   renderItem,
   onItemClick,
+  fit = false,
 }: {
   items: T[];
   getKey: (item: T) => string;
   getDate: (item: T) => string | Date;
   renderItem: (item: T) => ReactNode;
   onItemClick?: (item: T) => void;
+  /** Fill the parent's height: show only the rows that fit whole, never a cut-off one. */
+  fit?: boolean;
 }) {
   const groups = groupByDay(items, getDate);
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = ref.current;
+    if (!fit || !list) return;
+    const layout = () => {
+      const rows = [...list.querySelectorAll<HTMLElement>("[data-row]")];
+      const groupEls = [...list.querySelectorAll<HTMLElement>("[data-group]")];
+      for (const el of [...rows, ...groupEls]) el.hidden = false;
+      const bottom = list.getBoundingClientRect().bottom;
+      // Rows are in order, so the first one that spills hides itself and every later one.
+      const spill = rows.findIndex((row) => row.getBoundingClientRect().bottom > bottom + 0.5);
+      if (spill === -1) return;
+      for (const row of rows.slice(spill)) row.hidden = true;
+      for (const group of groupEls) group.hidden = !group.querySelector("[data-row]:not([hidden])");
+      for (const row of rows) delete row.dataset.lastVisible;
+      if (spill > 0) rows[spill - 1].dataset.lastVisible = "";
+    };
+    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [fit, items]);
   return (
-    <div>
+    <div ref={ref} className={cn(fit && "h-full overflow-hidden")}>
       {groups.map((group, gi) => (
-        <div key={group.key} className={GROUP}>
+        <div key={group.key} data-group className={GROUP}>
           <p className={HEADER}>{group.label}</p>
           {group.items.map((item, ri) => {
             const isLast = gi === groups.length - 1 && ri === group.items.length - 1;
             const className = cn(
               ROW,
-              !isLast && "border-b",
+              !isLast && "border-b data-last-visible:border-b-0",
               onItemClick && "transition-colors hover:bg-muted/50",
             );
             return onItemClick ? (
               <button
                 key={getKey(item)}
+                data-row
                 type="button"
                 onClick={() => onItemClick(item)}
                 className={className}
@@ -62,7 +88,7 @@ export function DayGroupedList<T>({
                 {renderItem(item)}
               </button>
             ) : (
-              <div key={getKey(item)} className={className}>
+              <div key={getKey(item)} data-row className={className}>
                 {renderItem(item)}
               </div>
             );

@@ -1,4 +1,7 @@
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+"use client";
+
+import { TrendingDown, TrendingUp } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PrivateNumber } from "@/components/private-number";
@@ -6,54 +9,44 @@ import { PrivateNumber } from "@/components/private-number";
 /** Formats a signed monetary return while preserving the absolute currency format. */
 function signedMoney(value: number, currency: string): string {
   if (value === 0) return formatMoney(0, currency);
-  return `${value > 0 ? "+" : "-"}${formatMoney(Math.abs(value), currency)}`;
+  return `${value > 0 ? "+" : "−"}${formatMoney(Math.abs(value), currency)}`;
 }
 
-/** Renders a compact period performance badge with percent and absolute return. */
+/**
+ * The change over the chart's period, read as one sentence:
+ * "↗ +25.828 € (+292,64%) da inizio anno". Amount and percent take the
+ * direction's color; the period is written out in muted words.
+ */
 export function PeriodPerformance({
   pct,
   amount,
   currency = "EUR",
   period,
-  label = "Return",
   amountText,
+  periodLabel,
   className,
 }: {
   pct: number;
   amount: number;
   currency?: string;
-  period: string;
-  label?: string;
+  period?: string;
   /** Preformatted signed change, for figures that aren't money (e.g. unit values). */
   amountText?: string;
+  /** Written-out period, when it isn't one of the `periods.since` keys (e.g. "vs today"). */
+  periodLabel?: string;
   className?: string;
 }) {
-  const isNegative = pct < 0;
-  const Icon = isNegative ? ArrowDownRight : ArrowUpRight;
-  const periodLabel = period === "Max" ? "total" : period;
-
+  const t = useTranslations("periods.since");
+  const isNegative = amount < 0 || (amount === 0 && pct < 0);
+  const Icon = isNegative ? TrendingDown : TrendingUp;
   return (
-    <span className={cn("inline-flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
-      <span
-        className={cn(
-          "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
-          isNegative ? "bg-negative/10 text-negative-ink" : "bg-positive/10 text-positive",
-        )}
-      >
-        <Icon className="size-3.5" />
-        {formatPercent(pct)} {periodLabel}
+    <p className={cn("flex flex-wrap items-center gap-x-1.5 text-sm", className)}>
+      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isNegative ? "text-negative-ink" : "text-positive")}>
+        <Icon className="size-4 shrink-0" aria-hidden />
+        <PrivateNumber text={amountText ?? signedMoney(amount, currency)} className="tabular-nums" />
+        <PrivateNumber text={`(${formatPercent(pct)})`} className="font-medium tabular-nums" />
       </span>
-      <span className="text-xs font-medium text-muted-foreground">
-        {label}{" "}
-        <span
-          className={cn(
-            "font-mono font-semibold tabular-nums",
-            amount < 0 ? "text-negative-ink" : "text-positive",
-          )}
-        >
-          <PrivateNumber text={amountText ?? signedMoney(amount, currency)} />
-        </span>
-      </span>
-    </span>
+      <span className="text-muted-foreground">{periodLabel ?? t(period as "1M")}</span>
+    </p>
   );
 }

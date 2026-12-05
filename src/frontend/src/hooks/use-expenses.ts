@@ -41,6 +41,22 @@ export async function fetchCompleteExpenses(filters: TransactionFilters = {}): P
 }
 
 /**
+ * `placeholderData` for "Load more" lists: while only `limit` grew, keep the rows already shown
+ * so the list (and the scroll position) stays put until the longer page arrives. A different
+ * filter still starts from the loading state.
+ */
+export function keepWhileLimitGrows<T>(filters: { limit?: number }) {
+  // Every filter except `limit`, in a stable key order.
+  const rest = (value: object) =>
+    JSON.stringify(Object.entries(value).filter(([key]) => key !== "limit").sort(([a], [b]) => a.localeCompare(b)));
+  return (previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) => {
+    const before = previousQuery?.queryKey.at(-1) as { limit?: number } | undefined;
+    const grew = (before?.limit ?? 0) < (filters.limit ?? 0);
+    return before && grew && rest(before) === rest(filters) ? previous : undefined;
+  };
+}
+
+/**
  * Loads paginated or filtered income/expense transactions.
  */
 export function useExpenses(filters: TransactionFilters = {}, enabled = true) {
@@ -48,6 +64,7 @@ export function useExpenses(filters: TransactionFilters = {}, enabled = true) {
     queryKey: queryKeys.expenses(filters),
     queryFn: async () => fetchExpenses(filters),
     enabled,
+    placeholderData: keepWhileLimitGrows(filters),
   });
 }
 

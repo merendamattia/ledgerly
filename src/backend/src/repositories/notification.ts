@@ -6,7 +6,7 @@ export const notificationRepository = {
     const [items, unreadCount, settings] = await Promise.all([
       prisma.notification.findMany({
         where: { userId },
-        include: { transaction: { select: { note: true, amount: true } } },
+        include: { transaction: { select: { note: true, amount: true, direction: true } } },
         orderBy: { createdAt: "desc" },
         take: 50,
       }),

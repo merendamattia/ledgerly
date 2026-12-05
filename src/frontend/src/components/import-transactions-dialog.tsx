@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Download, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
 import { useParseImport, useCommitImport, type ImportRow } from "@/hooks/use-import";
+import { DatePicker } from "@/components/date-picker";
 
 // Shared column template: a labeled stack on phones, an aligned grid from sm up.
 const IMPORT_COLS =
@@ -43,7 +45,7 @@ function Cell({
 }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <span className="mb-1 block text-[11px] font-medium text-muted-foreground sm:hidden">
+      <span className="mb-1 block text-xs font-medium text-muted-foreground sm:hidden">
         {label}
       </span>
       {children}
@@ -66,6 +68,7 @@ const ImportRowEditor = memo(function ImportRowEditor({
   onRemove: (index: number) => void;
 }) {
   const { directions } = useLocaleLabels();
+  const t = useTranslations("importTransactions");
   return (
     <div
       className={cn(
@@ -73,7 +76,7 @@ const ImportRowEditor = memo(function ImportRowEditor({
         IMPORT_COLS,
       )}
     >
-      <Cell label="Type">
+      <Cell label={t("type")}>
         <Select
           value={row.direction}
           items={directions}
@@ -88,22 +91,21 @@ const ImportRowEditor = memo(function ImportRowEditor({
           </SelectContent>
         </Select>
       </Cell>
-      <Cell label="Category">
+      <Cell label={t("category")}>
         <Input
           className="w-full"
           value={row.category ?? ""}
           onChange={(e) => onChange(index, { category: e.target.value || null })}
         />
       </Cell>
-      <Cell label="Date">
-        <Input
-          type="date"
+      <Cell label={t("date")}>
+        <DatePicker
           className="w-full"
           value={row.date}
-          onChange={(e) => onChange(index, { date: e.target.value })}
+          onChange={(date) => onChange(index, { date })}
         />
       </Cell>
-      <Cell label="Amount">
+      <Cell label={t("amount")}>
         <Input
           type="number"
           step="0.01"
@@ -112,7 +114,7 @@ const ImportRowEditor = memo(function ImportRowEditor({
           onChange={(e) => onChange(index, { amount: Number(e.target.value) })}
         />
       </Cell>
-      <Cell label="Note" className="col-span-2 sm:col-span-1">
+      <Cell label={t("note")} className="col-span-2 sm:col-span-1">
         <Input
           className="w-full"
           value={row.note ?? ""}
@@ -120,7 +122,7 @@ const ImportRowEditor = memo(function ImportRowEditor({
         />
       </Cell>
       <div className="col-span-2 flex justify-end sm:col-span-1">
-        <Button variant="ghost" size="icon" onClick={() => onRemove(index)} aria-label="Remove row">
+        <Button variant="ghost" size="icon" onClick={() => onRemove(index)} aria-label={t("removeRow")}>
           <Trash2 />
         </Button>
       </div>
@@ -141,6 +143,7 @@ export function ImportTransactionsDialog({
   onOpenChange?: (open: boolean) => void;
   initialFile?: File | null;
 }) {
+  const t = useTranslations("importTransactions");
   const [openState, setOpenState] = useState(false);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : openState;
@@ -203,8 +206,11 @@ export function ImportTransactionsDialog({
     commitImport(rows, {
       onSuccess: (res) => {
         toast.success(
-          `Imported ${res.imported} · skipped ${res.skipped}` +
-            (res.createdCategories ? ` · ${res.createdCategories} new categories` : ""),
+          t("imported", {
+            imported: res.imported,
+            skipped: res.skipped,
+            created: res.createdCategories ?? 0,
+          }),
         );
         setOpen(false);
         reset();
@@ -221,7 +227,7 @@ export function ImportTransactionsDialog({
             trigger ?? (
               <Button variant="outline">
                 <Download data-icon="inline-start" />
-                Import
+                {t("import")}
               </Button>
             )
           }
@@ -229,11 +235,8 @@ export function ImportTransactionsDialog({
       ) : null}
       <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
-          <DialogTitle>Import transactions</DialogTitle>
-          <DialogDescription>
-            Upload a Budjet CSV export. Review and edit the rows, then confirm. Duplicates are
-            skipped automatically.
-          </DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         {!rows ? (
@@ -244,24 +247,24 @@ export function ImportTransactionsDialog({
               onChange={onFile}
               disabled={isParsing}
             />
-            {isParsing && <p className="text-sm text-muted-foreground">Parsing…</p>}
+            {isParsing && <p className="text-sm text-muted-foreground">{t("parsing")}</p>}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                {rows.length} transaction{rows.length === 1 ? "" : "s"}
-                {errors.length > 0 ? ` · ${errors.length} row(s) skipped while parsing` : ""}
+                {t("rowCount", { count: rows.length })}
+                {errors.length > 0 ? ` · ${t("skipped", { count: errors.length })}` : ""}
               </p>
               <Button variant="ghost" size="sm" onClick={reset}>
-                Choose another file
+                {t("chooseAnother")}
               </Button>
             </div>
             {errors.length > 0 && (
               <div className="max-h-24 overflow-y-auto rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
                 {errors.map((e, i) => (
                   <div key={i}>
-                    Line {e.line}: {e.message}
+                    {t("line", { line: e.line })}: {e.message}
                   </div>
                 ))}
               </div>
@@ -269,15 +272,15 @@ export function ImportTransactionsDialog({
             <div className="max-h-[55vh] overflow-y-auto rounded-md border">
               <div
                 className={cn(
-                  "sticky top-0 z-10 hidden gap-2 border-b bg-popover px-2 py-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase sm:grid sm:items-center",
+                  "sticky top-0 z-10 hidden gap-2 border-b bg-popover px-2 py-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase sm:grid sm:items-center",
                   IMPORT_COLS,
                 )}
               >
-                <span>Type</span>
-                <span>Category</span>
-                <span>Date</span>
-                <span className="text-right">Amount</span>
-                <span>Note</span>
+                <span>{t("type")}</span>
+                <span>{t("category")}</span>
+                <span>{t("date")}</span>
+                <span className="text-right">{t("amount")}</span>
+                <span>{t("note")}</span>
                 <span />
               </div>
               {rows.map((row, i) => (
@@ -293,13 +296,13 @@ export function ImportTransactionsDialog({
           </div>
         )}
 
-        <DialogFooter showCloseButton>
-          {rows && (
+        {rows ? (
+          <DialogFooter>
             <Button onClick={confirm} disabled={isCommitting || rows.length === 0}>
-              {isCommitting ? "Importing…" : `Import ${rows.length}`}
+              {isCommitting ? t("importing") : t("importCount", { count: rows.length })}
             </Button>
-          )}
-        </DialogFooter>
+          </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

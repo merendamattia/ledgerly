@@ -1,6 +1,10 @@
 "use client";
 
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const STORAGE_KEY = "ledgerly:privacy-mode";
 const STORAGE_CHANGE_EVENT = "ledgerly:privacy-mode-change";
@@ -75,4 +79,24 @@ export function usePrivacyMode() {
     throw new Error("usePrivacyMode must be used inside PrivacyModeProvider");
   }
   return context;
+}
+
+/** Eye button that hides or shows every private figure; sits beside a chart's menu. */
+export function PrivacyToggle() {
+  const t = useTranslations("overviewPage");
+  const { shouldHidePrivateNumbers, togglePrivacyMode } = usePrivacyMode();
+  const label = shouldHidePrivateNumbers ? t("showAmounts") : t("hideAmounts");
+  const Icon = shouldHidePrivateNumbers ? EyeOff : Eye;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button variant="ghost" size="icon-sm" onClick={togglePrivacyMode} aria-label={label} aria-pressed={shouldHidePrivateNumbers}>
+            <Icon />
+          </Button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
 }

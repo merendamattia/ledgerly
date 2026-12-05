@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { ArrowLeft, Check, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,11 +13,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { RowActions } from "@/components/row-actions";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
 import { usePrivacyMode } from "@/components/privacy-mode";
 import {
+  EMBEDDED_FORM_CLASS,
   InvestmentMovementForm,
   type MovementValues,
 } from "@/components/add-transaction-dialog";
@@ -56,99 +58,100 @@ export function PositionTransactionsDialog({
   onOpenChange: (open: boolean) => void;
   onAddMovement: () => void;
 }) {
+  const t = useTranslations("positionDialog");
+  const tc = useTranslations("common");
   const { data: dashboard } = useDashboard();
   const baseCurrency = dashboard?.netWorth.baseCurrency ?? "EUR";
   const txs = useInvestmentTransactions({ tickerId: holding.tickerId });
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const rows = txs.data ?? [];
+  const editingTx = rows.find((tx) => tx.id === editingId);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <EditableTitle tickerId={holding.tickerId} name={holding.name} />
-          <DialogDescription>
-            {holding.symbol} · {rows.length} {rows.length === 1 ? "movement" : "movements"}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="sm:max-w-lg">
+        {editingTx ? (
+          <>
+            <DialogHeader className="flex-row items-center gap-2">
+              <Button variant="ghost" size="icon-sm" className="-ml-1.5" onClick={() => setEditingId(null)} aria-label={t("cancelEdit")}>
+                <ArrowLeft />
+              </Button>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <DialogTitle>{t("editMovement")}</DialogTitle>
+                <DialogDescription className="truncate">{holding.name}</DialogDescription>
+              </div>
+            </DialogHeader>
+            <MovementEditor tx={editingTx} onDone={() => setEditingId(null)} />
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <EditableTitle tickerId={holding.tickerId} name={holding.name} />
+              <DialogDescription>
+                {holding.symbol} · {t("movementCount", { count: rows.length })}
+              </DialogDescription>
+            </DialogHeader>
 
-        {/* Summary metrics */}
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
-          <Stat label="Quantity" value={<PrivateNumber text={formatNumber(holding.quantity, 4)} />} />
-          <Stat
-            label="Avg cost"
-            value={<MoneyAmount value={holding.avgCost} currency={holding.currency} />}
-          />
-          <Stat
-            label="Last price"
-            value={<MoneyAmount value={holding.price} currency={holding.currency} />}
-          />
-          <Stat label="Invested" value={<MoneyAmount value={holding.cost} currency={baseCurrency} />} />
-          <Stat
-            label="Market value"
-            value={<MoneyAmount value={holding.value} currency={baseCurrency} />}
-          />
-          <Stat
-            label="P/L"
-            value={
-              <span className="flex items-baseline gap-2">
-                <MoneyAmount value={holding.gain} currency={baseCurrency} colored signed />
+            {/* Read top to bottom: what it's worth, how it did, then the facts behind it. */}
+            <section className="flex flex-col gap-1">
+              <p className="text-xs text-muted-foreground">{t("marketValue")}</p>
+              <p className="font-mono text-2xl leading-none font-semibold tracking-tight tabular-nums">
+                <MoneyAmount value={holding.value} currency={baseCurrency} />
+              </p>
+              <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
                 <span
                   className={cn(
-                    "text-[11px] tabular-nums",
-                    holding.gainPct >= 0 ? "text-positive" : "text-negative-ink",
+                    "font-mono font-semibold tabular-nums",
+                    holding.gain < 0 ? "text-negative-ink" : "text-positive",
                   )}
                 >
-                  {formatPercent(holding.gainPct)}
+                  <MoneyAmount value={holding.gain} currency={baseCurrency} signed /> (<PrivateNumber text={formatPercent(holding.gainPct)} />)
                 </span>
-              </span>
-            }
-          />
-        </div>
+                <span className="text-muted-foreground">{t("plOnInvested")}</span>
+              </p>
+            </section>
 
-        {/* Manually-valued assets (bonds/commodities) have no provider feed, so
-            the price is set by hand here. */}
-        {holding.provider === "manual" ? (
-          <ManualPriceEditor
-            tickerId={holding.tickerId}
-            currency={holding.currency}
-            current={holding.price}
-          />
-        ) : null}
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-y py-3 sm:grid-cols-4">
+              <Fact label={t("quantity")} value={<PrivateNumber text={formatNumber(holding.quantity, 4)} />} />
+              <Fact label={t("avgCost")} value={<MoneyAmount value={holding.avgCost} currency={holding.currency} />} />
+              <Fact label={t("lastPrice")} value={<MoneyAmount value={holding.price} currency={holding.currency} />} />
+              <Fact label={t("invested")} value={<MoneyAmount value={holding.cost} currency={baseCurrency} />} />
+            </dl>
 
-        {/* Add movement — opens the right-side drawer (closes this dialog first) */}
-        <Button className="w-fit" onClick={onAddMovement}>
-          <Plus data-icon="inline-start" />
-          Add movement
-        </Button>
+            {/* Manually-valued assets (bonds/commodities) have no provider feed, so
+                the price is set by hand here. */}
+            {holding.provider === "manual" ? (
+              <ManualPriceEditor
+                tickerId={holding.tickerId}
+                currency={holding.currency}
+                current={holding.price}
+              />
+            ) : null}
 
-        <div className="flex max-h-[50vh] flex-col overflow-auto">
-          {txs.isLoading ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
-          ) : rows.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">No movements yet.</p>
-          ) : (
-            <>
-              <div className="sticky top-0 z-10 grid grid-cols-[64px_1fr_auto_auto] items-center gap-3 border-b bg-card py-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                <span>Side</span>
-                <span>Quantity · Price</span>
-                <span className="text-right">Cash flow</span>
-                <span className="w-[72px]" aria-hidden />
+            <section className="flex min-h-0 flex-col gap-1">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold">{t("movements")}</h3>
+                {/* Opens the add-movement sheet (closes this dialog first). */}
+                <Button variant="outline" size="sm" onClick={onAddMovement}>
+                  <Plus data-icon="inline-start" />
+                  {tc("add")}
+                </Button>
               </div>
-              {rows.map((tx) => (
-                <MovementRow
-                  key={tx.id}
-                  tx={tx}
-                  editing={editingId === tx.id}
-                  onEdit={() => setEditingId(tx.id)}
-                  onCancel={() => setEditingId(null)}
-                  onDone={() => setEditingId(null)}
-                />
-              ))}
-            </>
-          )}
-        </div>
+              {txs.isLoading ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">{tc("loading")}</p>
+              ) : rows.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">{t("empty")}</p>
+              ) : (
+                <div className="flex flex-col">
+                  {rows.map((tx) => (
+                    <MovementRow key={tx.id} tx={tx} onEdit={() => setEditingId(tx.id)} />
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -156,6 +159,7 @@ export function PositionTransactionsDialog({
 
 /** Renders the position title with an inline rename control (custom nickname). */
 function EditableTitle({ tickerId, name }: { tickerId: string; name: string }) {
+  const t = useTranslations("positionDialog");
   const rename = useRenameTicker();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
@@ -170,7 +174,7 @@ function EditableTitle({ tickerId, name }: { tickerId: string; name: string }) {
       { id: tickerId, name: next },
       {
         onSuccess: () => {
-          toast.success("Name updated");
+          toast.success(t("nameUpdated"));
           setEditing(false);
         },
         onError: (e) => toast.error(e.message),
@@ -195,7 +199,7 @@ function EditableTitle({ tickerId, name }: { tickerId: string; name: string }) {
           }}
           className="h-8 max-w-xs font-display text-lg font-semibold"
         />
-        <Button size="icon" className="size-8" disabled={rename.isPending} onClick={save} aria-label="Save name">
+        <Button size="icon" className="size-8" disabled={rename.isPending} onClick={save} aria-label={t("saveName")}>
           <Check />
         </Button>
       </div>
@@ -212,7 +216,7 @@ function EditableTitle({ tickerId, name }: { tickerId: string; name: string }) {
           setEditing(true);
         }}
         className="text-muted-foreground transition-colors hover:text-foreground"
-        aria-label="Rename asset"
+        aria-label={t("renameAsset")}
       >
         <Pencil className="size-4" />
       </button>
@@ -230,117 +234,59 @@ function ManualPriceEditor({
   currency: string;
   current: number;
 }) {
+  const t = useTranslations("positionDialog");
   const setPrice = useSetManualPrice();
   const [value, setValue] = useState(String(current));
   const { shouldHidePrivateNumbers } = usePrivacyMode();
 
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-accent/30 px-3 py-2.5">
-      <div className="flex flex-col gap-1">
-        <span className="text-[11px] font-medium text-muted-foreground">
-          Current price ({currency})
-        </span>
-        <Input
-          type={shouldHidePrivateNumbers ? "password" : "number"}
-          inputMode="decimal"
-          step="any"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className="h-9 w-32 font-mono"
-        />
-      </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <label htmlFor={`price-${tickerId}`} className="w-full text-sm text-muted-foreground sm:mr-auto sm:w-auto">
+        {t("currentPrice", { currency })}
+      </label>
+      <Input
+        id={`price-${tickerId}`}
+        type={shouldHidePrivateNumbers ? "password" : "number"}
+        inputMode="decimal"
+        step="any"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="min-w-0 flex-1 font-mono sm:w-28 sm:flex-none"
+      />
       <Button
-        size="sm"
+        variant="outline"
         disabled={setPrice.isPending || !value}
         onClick={() =>
           setPrice.mutate(
             { id: tickerId, price: Number(value) },
             {
-              onSuccess: () => toast.success("Price updated"),
+              onSuccess: () => toast.success(t("priceUpdated")),
               onError: (e) => toast.error(e.message),
             },
           )
         }
       >
-        Update price
+        {t("updatePrice")}
       </Button>
     </div>
   );
 }
 
-/** Renders one compact metric cell in the position summary grid. */
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+/** One label/value pair of the position facts. */
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="bg-card px-3.5 py-2.5">
-      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
-      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">{value}</div>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="truncate font-mono text-sm font-medium tabular-nums">{value}</dd>
     </div>
   );
 }
 
 /** Renders one investment movement row with inline edit and delete controls. */
-function MovementRow({
-  tx,
-  editing,
-  onEdit,
-  onCancel,
-  onDone,
-}: {
-  tx: InvestmentTransaction;
-  editing: boolean;
-  onEdit: () => void;
-  onCancel: () => void;
-  onDone: () => void;
-}) {
+function MovementRow({ tx, onEdit }: { tx: InvestmentTransaction; onEdit: () => void }) {
   const { investmentSides } = useLocaleLabels();
-  const update = useUpdateInvestmentTx();
+  const t = useTranslations("positionDialog");
   const del = useDeleteInvestmentTx();
-
-  if (editing) {
-    const lockedTicker: SelectedTicker = {
-      tickerId: tx.tickerId,
-      symbol: tx.ticker?.symbol ?? "",
-      name: tx.ticker?.name ?? "",
-      type: (tx.ticker?.type ?? "EQUITY") as SelectedTicker["type"],
-      currency: tx.ticker?.currency,
-    };
-    return (
-      <div className="border-b py-3 last:border-b-0">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm font-semibold">Edit movement</p>
-          <Button variant="ghost" size="icon" onClick={onCancel} aria-label="Cancel edit">
-            <X />
-          </Button>
-        </div>
-        <InvestmentMovementForm
-          lockedTicker={lockedTicker}
-          submitLabel="Save changes"
-          submitting={update.isPending}
-          initial={{
-            side: tx.side,
-            date: String(tx.date).slice(0, 10),
-            quantity: String(tx.quantity),
-            price: String(tx.price),
-            fee: tx.fee ? String(tx.fee) : "",
-            note: tx.note ?? "",
-            cashAccountId: tx.cashAccountId ?? "",
-          }}
-          onSubmit={(_tickerId, values: MovementValues) =>
-            update.mutate(
-              { id: tx.id, ...values },
-              {
-                onSuccess: () => {
-                  toast.success("Movement updated");
-                  onDone();
-                },
-                onError: (err) => toast.error(err.message),
-              },
-            )
-          }
-        />
-      </div>
-    );
-  }
 
   const currency = tx.ticker?.currency ?? "USD";
   const isBuy = tx.side === "BUY";
@@ -348,61 +294,96 @@ function MovementRow({
   const total = tx.quantity * tx.price + (isBuy ? tx.fee : -tx.fee);
 
   return (
-    <div className="grid grid-cols-[64px_1fr_auto_auto] items-center gap-3 border-b py-3 text-sm last:border-b-0">
+    <div className="flex items-center gap-3 border-b py-2.5 text-sm last:border-b-0">
       <span
         className={cn(
-          "inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
+          "inline-flex w-fit shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold",
           isBuy ? "bg-positive/10 text-positive" : "bg-negative/10 text-negative-ink",
         )}
       >
         {investmentSides[tx.side] ?? tx.side}
       </span>
-      <span className="min-w-0">
-        <span className="block font-mono text-xs tabular-nums">
-          <PrivateNumber text={formatNumber(tx.quantity, 4)} /> ·{" "}
-          <MoneyAmount value={tx.price} currency={currency} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-mono text-sm tabular-nums">
+          <PrivateNumber text={formatNumber(tx.quantity, 4)} /> × <MoneyAmount value={tx.price} currency={currency} />
           {tx.fee ? (
-            <>
+            <span className="text-muted-foreground">
               {" "}
-              · fee <MoneyAmount value={tx.fee} currency={currency} />
-            </>
+              + <MoneyAmount value={tx.fee} currency={currency} /> {t("fee")}
+            </span>
           ) : null}
         </span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {formatDate(tx.date)} · {tx.cashAccount?.name ?? "No account"}
+        <span className="truncate text-xs text-muted-foreground">
+          {formatDate(tx.date)} · {tx.cashAccount?.name ?? t("noAccount")}
           {tx.note ? ` · ${tx.note}` : ""}
         </span>
       </span>
       <span
         className={cn(
-          "text-right font-mono text-sm font-semibold tabular-nums",
+          "shrink-0 text-right font-mono text-sm font-semibold tabular-nums",
           isBuy ? "text-negative-ink" : "text-positive",
         )}
       >
         {isBuy ? "−" : "+"}
         <MoneyAmount value={Math.abs(total)} currency={currency} />
       </span>
-      <span className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit movement">
-          <Pencil />
-        </Button>
-        <ConfirmDialog
-          title="Delete movement?"
-          description="This removes the buy/sell and recomputes the position."
-          confirmLabel="Delete"
-          onConfirm={() =>
-            del.mutate(tx.id, {
-              onSuccess: () => toast.success("Movement deleted"),
-              onError: (e) => toast.error(e.message),
-            })
-          }
-          trigger={
-            <Button variant="ghost" size="icon" aria-label="Delete movement">
-              <Trash2 />
-            </Button>
-          }
-        />
-      </span>
+      <RowActions
+        name={investmentSides[tx.side] ?? tx.side}
+        onEdit={onEdit}
+        onDelete={() =>
+          del.mutate(tx.id, {
+            onSuccess: () => toast.success(t("movementDeleted")),
+            onError: (e) => toast.error(e.message),
+          })
+        }
+        deleteTitle={t("deleteTitle")}
+        deleteDescription={t("deleteDescription")}
+      />
+    </div>
+  );
+}
+
+/** The edit form for one movement; replaces the dialog body while open. */
+function MovementEditor({ tx, onDone }: { tx: InvestmentTransaction; onDone: () => void }) {
+  const t = useTranslations("positionDialog");
+  const update = useUpdateInvestmentTx();
+  const lockedTicker: SelectedTicker = {
+    tickerId: tx.tickerId,
+    symbol: tx.ticker?.symbol ?? "",
+    name: tx.ticker?.name ?? "",
+    type: (tx.ticker?.type ?? "EQUITY") as SelectedTicker["type"],
+    currency: tx.ticker?.currency,
+  };
+  // The form shell is built for the add sheet (24px gutters, pinned submit):
+  // bleed it to the dialog edges and use the dialog's 16px gutters instead.
+  return (
+    <div className={EMBEDDED_FORM_CLASS}>
+      <InvestmentMovementForm
+        lockedTicker={lockedTicker}
+        submitLabel={t("saveChanges")}
+        submitting={update.isPending}
+        initial={{
+          side: tx.side,
+          date: String(tx.date).slice(0, 10),
+          quantity: String(tx.quantity),
+          price: String(tx.price),
+          fee: tx.fee ? String(tx.fee) : "",
+          note: tx.note ?? "",
+          cashAccountId: tx.cashAccountId ?? "",
+        }}
+        onSubmit={(_tickerId, values: MovementValues) =>
+          update.mutate(
+            { id: tx.id, ...values },
+            {
+              onSuccess: () => {
+                toast.success(t("movementUpdated"));
+                onDone();
+              },
+              onError: (err) => toast.error(err.message),
+            },
+          )
+        }
+      />
     </div>
   );
 }

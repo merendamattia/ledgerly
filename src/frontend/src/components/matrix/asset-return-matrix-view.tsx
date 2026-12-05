@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { ListFilter } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import {
@@ -15,7 +16,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PrivateNumber } from "@/components/private-number";
 import { cn, compareText } from "@/lib/utils";
-import { formatDate, formatMoney, formatPercent } from "@/lib/format";
+import { formatDate, formatMoney, formatPercent, shortMonth } from "@/lib/format";
 import { useAssetReturnMatrix, type AssetReturnMatrix } from "@/hooks/use-asset-return-matrix";
 
 const ASSET = "sticky left-0 z-20 w-60 min-w-60 px-3 py-2 text-left";
@@ -85,7 +86,7 @@ function ReturnCell({ value }: { value: number | null }) {
   if (value == null) return <span className="text-muted-foreground">—</span>;
   return (
     <span className={cn("font-mono font-semibold", value < 0 ? "text-negative-ink" : "text-positive")}>
-      {formatPercent(value)}
+      <PrivateNumber text={formatPercent(value)} />
     </span>
   );
 }
@@ -104,6 +105,7 @@ function AssetFilterMenu({
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
 }) {
+  const t = useTranslations("matrix");
   const shown = selected.size;
 
   const toggle = (id: string) => {
@@ -122,7 +124,7 @@ function AssetFilterMenu({
             className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[min(var(--radius-md),12px)] border border-border bg-background px-2.5 text-sm font-medium whitespace-nowrap transition-all outline-none select-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted aria-expanded:text-foreground"
           >
             <ListFilter className="size-4 shrink-0" />
-            Assets
+            {t("assets")}
             <span className="font-mono text-xs text-muted-foreground">
               {shown}/{assets.length}
             </span>
@@ -130,14 +132,14 @@ function AssetFilterMenu({
         }
       />
       <DropdownMenuContent align="end" sideOffset={8} className="w-72">
-        <div className="px-1.5 py-1 text-xs font-medium text-muted-foreground">Visible assets</div>
+        <div className="px-1.5 py-1 text-xs font-medium text-muted-foreground">{t("visibleAssets")}</div>
         <DropdownMenuItem onClick={() => onChange(new Set(assets.map((asset) => asset.id)))}>
-          Select all
+          {t("selectAll")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => onChange(new Set(assets.filter((asset) => !asset.isBtp).map((asset) => asset.id)))}
         >
-          Hide BTP
+          {t("hideBtp")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {assets.map((asset) => (
@@ -159,6 +161,7 @@ function AssetFilterMenu({
 }
 
 function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
+  const t = useTranslations("matrix");
   const assets = useMemo(() => assetOptions(data), [data]);
   const defaultSelected = useMemo(
     () => new Set(assets.filter((asset) => asset.isDefault).map((asset) => asset.id)),
@@ -181,11 +184,11 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
 
   return (
     <Card className="animate-fu overflow-hidden p-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-6 py-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <div className="font-display text-[17px] font-semibold tracking-tight">Asset return matrix</div>
+          <div className="font-display text-base font-semibold tracking-tight">{t("returnTitle")}</div>
           <div className="mt-0.5 text-sm text-muted-foreground">
-            Monthly asset prices and yearly returns from each asset&apos;s first portfolio transaction
+            {t("returnDescription")}
           </div>
         </div>
         <AssetFilterMenu assets={assets} selected={selected} onChange={setSelectedIds} />
@@ -193,7 +196,7 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
 
       {filteredData.years.length === 0 ? (
         <div className="p-8 text-center text-sm text-muted-foreground">
-          No assets selected.
+          {t("noAssetsSelected")}
         </div>
       ) : (
         <div className="overflow-x-auto bg-background">
@@ -206,15 +209,16 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
                       <td colSpan={16} className="h-8 bg-card p-0" />
                     </tr>
                   ) : null}
-                  <tr className="bg-muted text-[11px] font-bold uppercase text-foreground">
-                    <th className={cn(ASSET, "z-30 border-y border-r border-border bg-muted")}>Asset</th>
-                    <th className={cn(TICKER, "z-30 border-y border-r border-border bg-muted")}>Ticker</th>
+                  <tr className="bg-muted text-xs font-bold uppercase text-foreground">
+                    <th className={cn(ASSET, "z-30 border-y border-r border-border bg-muted")}>{t("asset")}</th>
+                    <th className={cn(TICKER, "z-30 border-y border-r border-border bg-muted")}>{t("ticker")}</th>
                     <th className={cn(VALUE, "border-y border-r border-border text-foreground")}>
                       {yearBlock.year - 1}
                     </th>
-                    {data.monthLabels.map((label) => (
+                    {data.monthLabels.map((label, monthIndex) => (
                       <th key={`${yearBlock.year}-${label}`} className={cn(VALUE, "border-y border-r border-border")}>
-                        {label}
+                        {/* The API sends English codes ("JAN"); show the user's locale. */}
+                        {shortMonth(monthIndex)}
                       </th>
                     ))}
                     <th className={cn(VALUE, "border-y border-border text-foreground")}>
@@ -228,8 +232,8 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
                     <tr key={`${yearBlock.year}-${row.id}`} className="hover:bg-muted/30">
                       <td className={cn(ASSET, "border-r border-border bg-card font-medium", bottomBorder)}>
                         <span className="block truncate">{row.name}</span>
-                        <span className="block text-[11px] font-normal text-muted-foreground">
-                          {row.type} · from {formatDate(row.firstAdded)}
+                        <span className="block text-xs font-normal text-muted-foreground">
+                          {t("typeFrom", { type: row.type, date: formatDate(row.firstAdded) })}
                         </span>
                       </td>
                       <td className={cn(TICKER, "border-r border-border bg-card font-mono font-medium", bottomBorder)}>
@@ -279,6 +283,7 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
 
 /** Annual return matrix for every currently-held portfolio asset. */
 export function AssetReturnMatrixView() {
+  const t = useTranslations("matrix");
   const { data, isLoading, isError, error } = useAssetReturnMatrix();
 
   if (isLoading) return <Skeleton className="h-[28rem] w-full rounded-[var(--card-radius)]" />;
@@ -286,9 +291,9 @@ export function AssetReturnMatrixView() {
   if (isError) {
     return (
       <Alert variant="destructive">
-        <AlertTitle>Asset return matrix unavailable</AlertTitle>
+        <AlertTitle>{t("returnUnavailable")}</AlertTitle>
         <AlertDescription>
-          {error instanceof Error ? error.message : "Unable to load the asset return matrix."}
+          {error instanceof Error ? error.message : t("returnLoadFailed")}
         </AlertDescription>
       </Alert>
     );
@@ -297,7 +302,7 @@ export function AssetReturnMatrixView() {
   if (!data || data.years.length === 0) {
     return (
       <Card className="p-8 text-center text-sm text-muted-foreground">
-        No investment prices yet. Add assets and prices to build the return matrix.
+        {t("returnEmpty")}
       </Card>
     );
   }
