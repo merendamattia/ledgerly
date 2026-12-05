@@ -51,6 +51,8 @@ beforeAll(async () => {
   await provisionUser(otherId);
   ownerCookie = await signIn(ownerEmail);
   otherCookie = await signIn(otherEmail);
+  // Every case reads this row, so none depends on another case's writes.
+  await prisma.cashAccount.create({ data: { userId: ownerId, name: "Owner seed", currency: "EUR" } });
   await bumpCacheGeneration();
 });
 
@@ -59,6 +61,7 @@ afterAll(async () => {
 });
 
 test("a repeated GET is served from Redis until a write bumps the generation", async () => {
+  await bumpCacheGeneration();
   expect((await accountNames(ownerCookie)).cache).toBe("MISS");
   expect((await accountNames(ownerCookie)).cache).toBe("HIT");
 
@@ -126,10 +129,12 @@ test("reads through Prisma keep a warm entry", async () => {
 });
 
 test("entries are per user", async () => {
+  await bumpCacheGeneration();
   await accountNames(ownerCookie);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
   const other = await accountNames(otherCookie);
   expect(other.cache).toBe("MISS");
-  expect(other.names).not.toContain("Via API");
+  expect(other.names).not.toContain("Owner seed");
 });
 
 test("a malformed entry is a miss, not an error", async () => {
@@ -139,7 +144,7 @@ test("a malformed entry is a miss, not an error", async () => {
   await Promise.all(keys.map((key) => redis.set(key, "{not json", "EX", 60)));
   const result = await accountNames(ownerCookie);
   expect(result.cache).toBe("MISS");
-  expect(result.names).toContain("Via API");
+  expect(result.names).toContain("Owner seed");
 });
 
 test("live job state is never cached", async () => {
@@ -148,12 +153,15 @@ test("live job state is never cached", async () => {
 });
 
 test("reads and writes keep working while Redis is down", async () => {
+  // Warm first, so a hit would be possible if the cache were still reachable.
+  await accountNames(ownerCookie);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
   redis.disconnect();
   try {
     const started = performance.now();
     const result = await accountNames(ownerCookie);
     expect(result.cache).toBe("MISS");
-    expect(result.names).toContain("Via API");
+    expect(result.names).toContain("Owner seed");
     const created = await request("/api/accounts", ownerCookie, {
       method: "POST",
       headers: { "content-type": "application/json" },

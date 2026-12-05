@@ -62,9 +62,13 @@ jobs:
       - name: Typecheck
         working-directory: src/backend
         run: bun run typecheck
+      # shared-price-migration.test.ts drives a scratch database through psql.
+      - name: Check psql
+        run: psql --version
       - name: Test
         working-directory: src/backend
-        run: bun test
+        # Random order keeps tests independent; a failure prints the seed to replay it.
+        run: bun test --randomize
       - name: Build
         working-directory: src/backend
         run: bun run build
@@ -89,7 +93,8 @@ jobs:
         run: bun run lint
       - name: Test
         working-directory: src/frontend
-        run: bun test
+        # Random order keeps tests independent; a failure prints the seed to replay it.
+        run: bun test --randomize
       - name: Build
         working-directory: src/frontend
         run: bun run build

@@ -82,11 +82,10 @@ test("collects errors for unknown type and invalid date", () => {
   expect(errors).toHaveLength(2);
 });
 
-test("parses the real Budjet export when present", async () => {
-  const path = new URL("../../../../tmp/Budjet-Export.csv", import.meta.url);
-  const file = Bun.file(path);
-  if (!(await file.exists())) return; // optional fixture
-  const { rows, errors } = parseBudjetExport(await file.arrayBuffer());
+// The real export holds personal data, so it is never committed: the test is skipped (and reported) without it.
+const realExport = Bun.file(new URL("../../../../tmp/Budjet-Export.csv", import.meta.url));
+test.skipIf(!(await realExport.exists()))("parses the real Budjet export", async () => {
+  const { rows, errors } = parseBudjetExport(await realExport.arrayBuffer());
   expect(errors).toEqual([]);
   expect(rows.length).toBeGreaterThan(2000);
   for (const r of rows) {

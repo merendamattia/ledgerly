@@ -6,12 +6,10 @@ import { provisionUser } from "../src/services/userProvisioning.ts";
 
 const suffix = `${Date.now()}-${process.pid}`;
 const adminEmail = `auth-admin-${suffix}@example.com`;
-const memberEmail = `auth-member-${suffix}@example.com`;
 let adminId = "";
-let memberId = "";
 let adminCookie = "";
-let memberCookie = "";
 let signInCount = 0;
+const memberIds: string[] = [];
 
 async function signIn(email: string, password: string): Promise<string> {
   const response = await auth.handler(
@@ -36,6 +34,17 @@ async function request(path: string, init: RequestInit = {}, cookie = adminCooki
   return app.fetch(new Request(`http://localhost${path}`, { ...init, headers }));
 }
 
+/** A fresh member owned by one test; `mustChangePassword` mimics an admin-provisioned account. */
+async function newMember(mustChangePassword: boolean) {
+  const email = `auth-member-${memberIds.length}-${suffix}@example.com`;
+  const password = "temporary-123";
+  const { user } = await auth.api.createUser({ body: { email, password, name: "Auth Member", role: "user" } });
+  memberIds.push(user.id);
+  await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword } });
+  await provisionUser(user.id);
+  return { id: user.id, email, cookie: await signIn(email, password) };
+}
+
 beforeAll(async () => {
   const { user } = await auth.api.createUser({
     body: { email: adminEmail, password: "admin-password-123", name: "Auth Admin", role: "admin" },
@@ -48,7 +57,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (adminId) await prisma.user.delete({ where: { id: adminId } }).catch(() => undefined);
-  if (memberId) await prisma.user.delete({ where: { id: memberId } }).catch(() => undefined);
+  await prisma.user.deleteMany({ where: { id: { in: memberIds } } });
 });
 
 test("admin provisioning creates a forced-change user with copied settings", async () => {
@@ -56,11 +65,12 @@ test("admin provisioning creates a forced-change user with copied settings", asy
   const response = await request("/api/users", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: memberEmail, name: "Auth Member", password: "temporary-123" }),
+    body: JSON.stringify({ email: `auth-provisioned-${suffix}@example.com`, name: "Auth Member", password: "temporary-123" }),
   });
   expect(response.status).toBe(201);
   const user = await response.json() as { id: string; role: string; mustChangePassword: boolean };
-  memberId = user.id;
+  memberIds.push(user.id);
+  const memberId = user.id;
 
   expect(user.role).toBe("user");
   expect(user.mustChangePassword).toBe(true);
@@ -85,8 +95,10 @@ test("direct Better Auth admin endpoints are not exposed", async () => {
 });
 
 test("temporary-password users are blocked until they change credentials", async () => {
-  memberCookie = await signIn(memberEmail, "temporary-123");
-  const otherSessionCookie = await signIn(memberEmail, "temporary-123");
+  const member = await newMember(true);
+  const memberId = member.id;
+  let memberCookie = member.cookie;
+  const otherSessionCookie = await signIn(member.email, "temporary-123");
 
   const directPasswordChange = await request(
     "/api/auth/change-password",
@@ -166,6 +178,7 @@ test("temporary-password users are blocked until they change credentials", async
 });
 
 test("release acknowledgement is scoped to the authenticated user", async () => {
+  const { id: memberId, cookie: memberCookie } = await newMember(false);
   const acknowledged = await request(
     "/api/settings/release-acknowledgement",
     {
@@ -196,6 +209,7 @@ test("release acknowledgement is scoped to the authenticated user", async () => 
 });
 
 test("normal users cannot use admin surfaces", async () => {
+  const { cookie: memberCookie } = await newMember(false);
   const users = await request("/api/users", {}, memberCookie);
   expect(users.status).toBe(403);
 
