@@ -10,6 +10,7 @@ import { MoneyAmount } from "@/components/money-amount";
 import { usePrivateNumberFormatter } from "@/components/private-number";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { Hint } from "@/components/hint";
 
 const PALETTE = [
   "var(--chart-1)",
@@ -132,9 +133,9 @@ export function AllocationChart({
                 className="size-2.5 shrink-0 rounded-[3px]"
                 style={{ backgroundColor: d.fill }}
               />
-              <span className="min-w-0 flex-1 truncate" title={d.name}>
-                {truncate(d.name, 20)}
-              </span>
+              <Hint label={d.name}>
+                <span className="min-w-0 flex-1 truncate">{truncate(d.name, 20)}</span>
+              </Hint>
               <span className="shrink-0 font-mono font-semibold tabular-nums">
                 {total > 0 ? Math.round((d.value / total) * 100) : 0}%
               </span>

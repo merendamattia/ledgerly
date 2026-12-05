@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { getInstanceByDom } from "echarts/core";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/hint";
 import { useTranslations } from "next-intl";
 import {
   EChartsSankeyChart,
@@ -114,17 +115,18 @@ export function CashFlowSankey({
       </p>
       {/* The download icon sits inside the plot's top-right corner, outside the scroller so it stays put. */}
       <div className="relative">
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          disabled={isLoading}
-          aria-label={t("downloadImage")}
-          title={t("downloadImage")}
-          className="absolute top-2 right-1 z-10 text-muted-foreground"
-          onClick={() => void saveImage(plotRef.current, fileName)}
-        >
-          <Download />
-        </Button>
+        <Hint label={t("downloadImage")} side="left">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            disabled={isLoading}
+            aria-label={t("downloadImage")}
+            className="absolute top-2 right-1 z-10 text-muted-foreground"
+            onClick={() => void saveImage(plotRef.current, fileName)}
+          >
+            <Download />
+          </Button>
+        </Hint>
         <div ref={plotRef} className="-mx-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/25">
           {/* The plot grows with the tallest column so every label keeps its own row. */}
           <div

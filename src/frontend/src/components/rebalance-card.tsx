@@ -41,6 +41,7 @@ import {
 } from "@/hooks/use-rebalance";
 import type { DashboardData } from "@/hooks/use-dashboard";
 import { cn, compareText } from "@/lib/utils";
+import { Hint } from "@/components/hint";
 
 type Holding = DashboardData["netWorth"]["holdings"][number];
 
@@ -210,12 +211,11 @@ export function RebalanceCard({
                         {r.name.slice(0, 2).toUpperCase()}
                       </span>
                       <span className="min-w-0">
-                        <span
-                          className="block max-w-[76px] truncate @sm:max-w-[92px] text-xs font-medium sm:max-w-[190px] sm:text-sm"
-                          title={r.name}
-                        >
-                          {truncate(r.name, 20)}
-                        </span>
+                        <Hint label={r.name}>
+                          <span className="block max-w-[76px] truncate @sm:max-w-[92px] text-xs font-medium sm:max-w-[190px] sm:text-sm">
+                            {truncate(r.name, 20)}
+                          </span>
+                        </Hint>
                         <span className="block max-w-[76px] truncate @sm:max-w-[92px] font-mono text-xs text-muted-foreground tabular-nums sm:max-w-[190px]">
                           {r.detail}
                         </span>
@@ -412,9 +412,9 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
           return (
             <Fragment key={d.key}>
               <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: d.fill }} />
-              <span className="truncate sm:max-w-[150px]" title={d.name}>
-                {truncate(d.name, 20)}
-              </span>
+              <Hint label={d.name}>
+                <span className="truncate sm:max-w-[150px]">{truncate(d.name, 20)}</span>
+              </Hint>
               <span className="text-right font-mono font-semibold tabular-nums">
                 {formatShare(total > 0 ? (d.value / total) * 100 : 0, 1)}
               </span>

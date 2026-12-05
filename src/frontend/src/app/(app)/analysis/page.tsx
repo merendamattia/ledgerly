@@ -45,6 +45,7 @@ import {
   type ForecastChartRow,
 } from "@/lib/analysis-view";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatPercent } from "@/lib/format";
+import { Hint } from "@/components/hint";
 
 type Forecast = NonNullable<AnalysisData["forecast"]>;
 type Stat = { label: string; value: React.ReactNode };
@@ -131,7 +132,7 @@ function ForecastSection({
       >
         {stats.map((stat) => (
           <div key={stat.label} className="min-w-0">
-            <dt className="truncate text-xs text-muted-foreground" title={stat.label}>{stat.label}</dt>
+            <Hint label={stat.label}><dt className="truncate text-xs text-muted-foreground">{stat.label}</dt></Hint>
             <dd className="font-mono text-sm font-semibold tabular-nums">{stat.value}</dd>
           </div>
         ))}

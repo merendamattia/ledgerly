@@ -44,6 +44,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { ListFilterPlusIcon } from "lucide-react"
+import { Hint } from "@/components/hint"
 
 /**
  * Projects ONLY the field tree: operators or values as nodes would force the
@@ -261,6 +262,8 @@ export function FiltersBuilder<V, O>({
         else actions.openCreate()
       }}
     >
+      {/* Icon-only, so it names itself on hover like the Clear X beside it. */}
+      <Hint label={compact && !trigger ? actions.labels.addFilter : undefined}>
       <PopoverTrigger
         /* On the TRIGGER so a consumer's own `trigger` wears the state too. */
         disabled={actions.disabled}
@@ -286,6 +289,7 @@ export function FiltersBuilder<V, O>({
           )
         }
       />
+      </Hint>
       {/* The default, then the root override, then this `className` last, so
         the specific wins. */}
       <PopoverContent

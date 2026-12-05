@@ -264,24 +264,6 @@ export default function CashFlowPage() {
                 {t("description")}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[3px] bg-positive" />
-                {t("inflow")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[3px] bg-primary" />
-                {t("netSavings")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[3px] bg-accent-gold" />
-                {t("investments")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[3px] bg-negative" />
-                {t("spending")}
-              </span>
-            </div>
           </CardHeader>
           <div className="mt-4">
             <CashFlowSankey

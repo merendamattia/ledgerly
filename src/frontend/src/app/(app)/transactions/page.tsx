@@ -49,6 +49,7 @@ import {
   shouldShowTransactionInsights,
 } from "@/lib/transaction-period";
 import { cn, compareText } from "@/lib/utils";
+import { Hint } from "@/components/hint";
 
 const TransactionDetailDialog = dynamic(
   () => import("@/components/transaction-detail-dialog").then((mod) => mod.TransactionDetailDialog),
@@ -435,11 +436,11 @@ export default function TransactionsPage() {
                         <span className="flex items-center gap-1.5 truncate font-medium capitalize">
                           {t.category?.name || tr("transaction")}
                           {!t.category ? (
+                            <Hint label={tr("needsCategory")}>
                             <span
                               className="inline-flex shrink-0 cursor-help rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                               role="button"
                               aria-label={tr("needsCategory")}
-                              title={tr("needsCategory")}
                               tabIndex={0}
                               onClick={(event) => {
                                 event.stopPropagation();
@@ -458,6 +459,7 @@ export default function TransactionsPage() {
                             >
                               <CircleAlert className="size-3.5 text-negative-ink" aria-hidden="true" />
                             </span>
+                            </Hint>
                           ) : null}
                           {t.recurringExpenseId ? (
                             <Repeat

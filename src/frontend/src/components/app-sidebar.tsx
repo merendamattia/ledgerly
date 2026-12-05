@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/sidebar";
 import { signOut, useSession } from "@/lib/auth-client";
 import { clearLedgerQueryCache } from "@/lib/query-keys";
+import { Hint } from "@/components/hint";
 
 /** Views of the Wealth page, listed under it in the sidebar. */
 const WEALTH_VIEWS = [
@@ -184,7 +185,9 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
-      <SidebarRail aria-label={t("toggleSidebar")} title={t("toggleSidebar")} />
+      <Hint label={t("toggleSidebar")} side="right">
+        <SidebarRail aria-label={t("toggleSidebar")} />
+      </Hint>
     </Sidebar>
   );
 }

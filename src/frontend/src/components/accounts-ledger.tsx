@@ -45,6 +45,7 @@ import {
 import { formatDate, shortDate, todayISO } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
 import { DatePicker } from "@/components/date-picker";
+import { Hint } from "@/components/hint";
 
 type Section = Account["category"] | "DEBT";
 
@@ -364,40 +365,44 @@ export function AccountsLedger({ currency }: { currency: string }) {
                             {row.name}
                           </button>
                           {row.note ? (
-                            <span className="truncate text-xs text-muted-foreground" title={row.note}>
-                              {row.note}
-                            </span>
+                            <Hint label={row.note}>
+                              <span className="truncate text-xs text-muted-foreground">{row.note}</span>
+                            </Hint>
                           ) : null}
                         </div>
                       </TableCell>
                       <TableCell className="text-center font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                         {row.updated ? (
-                          <time dateTime={row.updated} title={t("lastSnapshotOn", { date: formatDate(row.updated) })}>
-                            {shortDate(row.updated)}
-                          </time>
+                          <Hint label={t("lastSnapshotOn", { date: formatDate(row.updated) })}>
+                            <time dateTime={row.updated}>{shortDate(row.updated)}</time>
+                          </Hint>
                         ) : (
                           "—"
                         )}
                       </TableCell>
-                      <TableCell
-                        className="text-center text-xs whitespace-nowrap max-sm:hidden"
-                        title={row.previous ? t("changeSince", { date: formatDate(row.previous) }) : undefined}
-                      >
+                      <TableCell className="text-center text-xs whitespace-nowrap max-sm:hidden">
                         {row.change !== null ? (
-                          <MoneyAmount value={row.change} currency={row.currency} colored signed />
+                          <Hint label={row.previous ? t("changeSince", { date: formatDate(row.previous) }) : undefined}>
+                            <span>
+                              <MoneyAmount value={row.change} currency={row.currency} colored signed />
+                            </span>
+                          </Hint>
                         ) : (
                           <span className="font-mono text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell
-                        className="text-center max-md:hidden"
-                        title={
-                          row.history.length > 1
-                            ? t("trendSince", { count: row.history.length, date: formatDate(row.history[0].day) })
-                            : undefined
-                        }
-                      >
-                        <Sparkline points={row.history} />
+                      <TableCell className="text-center max-md:hidden">
+                        <Hint
+                          label={
+                            row.history.length > 1
+                              ? t("trendSince", { count: row.history.length, date: formatDate(row.history[0].day) })
+                              : undefined
+                          }
+                        >
+                          <span className="inline-flex">
+                            <Sparkline points={row.history} />
+                          </span>
+                        </Hint>
                       </TableCell>
                       <TableCell className="text-right">
                         <MoneyAmount

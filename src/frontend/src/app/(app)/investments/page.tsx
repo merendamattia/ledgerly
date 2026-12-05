@@ -22,6 +22,7 @@ import { useInvestmentHistory } from "@/hooks/use-investments";
 import { formatNumber, formatPercent, truncate, formatShare } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
+import { Hint } from "@/components/hint";
 
 const PositionTransactionsDialog = dynamic(
   () => import("@/components/position-transactions-dialog").then((mod) => mod.PositionTransactionsDialog),
@@ -325,7 +326,7 @@ function PositionRow({
         <span className="flex min-w-0 items-center gap-3">
           {tile}
           <span className="min-w-0">
-            <span className="block truncate font-medium" title={h.name}>{truncate(h.name, 20)}</span>
+            <Hint label={h.name}><span className="block truncate font-medium">{truncate(h.name, 20)}</span></Hint>
             <span className="block truncate text-xs text-muted-foreground">{h.symbol}</span>
           </span>
         </span>
@@ -378,7 +379,7 @@ function PositionRow({
         {tile}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-medium" title={h.name}>{truncate(h.name, 20)}</span>
+            <Hint label={h.name}><span className="truncate text-sm font-medium">{truncate(h.name, 20)}</span></Hint>
             <MoneyAmount
               value={h.value}
               currency={currency}

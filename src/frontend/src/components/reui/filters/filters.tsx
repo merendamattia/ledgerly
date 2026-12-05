@@ -94,6 +94,7 @@ import { cva } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { Hint } from "@/components/hint"
 
 /* -------------------------------------------------------------------------- */
 /*                                  Variants                                  */
@@ -1132,11 +1133,11 @@ export function FiltersRow({ trigger, showClear, className }: FiltersRowProps) {
         // `ms-auto` and not `ml-auto`, so Clear stays on the trailing edge
         // under RTL, where the whole bar mirrors.
         // Ledgerly: an icon X beside the Add filter trigger, not a trailing word.
+        <Hint label={actions.labels.clear}>
         <Button
           variant="outline"
           size={sizes.icon}
           aria-label={actions.labels.clear}
-          title={actions.labels.clear}
           /* `disabled` for the hard flag, `aria-disabled` for the soft one, so
              a read-only Clear keeps its tab stop and can still be found. */
           disabled={actions.disabled}
@@ -1145,6 +1146,7 @@ export function FiltersRow({ trigger, showClear, className }: FiltersRowProps) {
         >
           <XIcon />
         </Button>
+        </Hint>
       ) : null}
 
       {/* Keyed on the sequence, so the same sentence twice is two

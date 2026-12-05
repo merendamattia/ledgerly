@@ -69,6 +69,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { ChevronRightIcon, CornerDownRightIcon, CopyIcon, ArrowLeftRightIcon, LayersIcon, SlidersHorizontalIcon, Trash2Icon, XIcon } from "lucide-react"
+import { Hint } from "@/components/hint"
 
 /** Which part of the chip a pointer or key is aimed at. No `field`: the chip's
  *  attribute segment is display only, and only the builder re-picks one. */
@@ -438,6 +439,8 @@ export interface FilterValuePopoverProps<V = unknown, O = unknown> {
   /** The element that opens it, WITH its own children: a chip segment must be
    *  a direct child of its `ButtonGroup` for the pill to fuse. */
   trigger: React.ReactElement
+  /** Hover hint on the trigger (shadcn Tooltip, not the native `title`). */
+  hint?: React.ReactNode
   className?: string
 }
 
@@ -446,6 +449,7 @@ export function FilterValuePopover<V, O>({
   field,
   operator,
   trigger,
+  hint,
   className,
 }: FilterValuePopoverProps<V, O>) {
   const actions = useFilterActions<V, O>()
@@ -471,9 +475,13 @@ export function FilterValuePopover<V, O>({
   // place, and it wears the bar's state: that hangs on the TRIGGER below,
   // which this path never reaches, so the segment used to look live.
   if (!operator || !actions.resolveEditor(field, operator)) {
-    return React.cloneElement(
-      trigger as React.ReactElement<Record<string, unknown>>,
-      { disabled: actions.disabled, ...filterReadOnlyProps(actions) }
+    return (
+      <Hint label={hint}>
+        {React.cloneElement(
+          trigger as React.ReactElement<Record<string, unknown>>,
+          { disabled: actions.disabled, ...filterReadOnlyProps(actions) }
+        )}
+      </Hint>
     )
   }
 
@@ -491,11 +499,13 @@ export function FilterValuePopover<V, O>({
           DIRECT children only (`*:data-slot:rounded-r-none`,
           `[&>[data-slot]~[data-slot]]:border-l-0`), so a nested one keeps its
           own border and the chip reads as separate badges. */}
-      <PopoverTrigger
-        render={trigger}
-        disabled={actions.disabled}
-        {...filterReadOnlyProps(actions)}
-      />
+      <Hint label={hint}>
+        <PopoverTrigger
+          render={trigger}
+          disabled={actions.disabled}
+          {...filterReadOnlyProps(actions)}
+        />
+      </Hint>
       <PopoverContent align="start" className={cn("w-auto p-0", className)}>
         <FilterValueEditor<V, O>
           rule={rule}
@@ -961,17 +971,16 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
     >
       {/* DISPLAY ONLY: a div, not a button, not a tab stop, no popover. The
           attribute is fixed for the life of the chip. */}
-      <ButtonGroupText
-        /* Dropped while the path is collapsed: the ellipsis inside carries the
-           same sentence as a tooltip, and the two would stack. */
-        title={pathCollapsed ? undefined : pathText}
-        className="bg-background dark:bg-input/30 cursor-default gap-1.5"
-      >
+      {/* Only for a nested path ("Account > Type"); a lone field already reads in full. Dropped
+          while the path is collapsed: the ellipsis inside carries the same sentence. */}
+      <Hint label={pathCollapsed || rule.path.length < 2 ? undefined : pathText}>
+      <ButtonGroupText className="bg-background dark:bg-input/30 cursor-default gap-1.5">
         {field.icon}
         {/* Zero gap INSIDE the path, so the separator's own margin is the only
             air around a chevron; `gap-1.5` used to stack 6px a side on it. */}
         <span className="flex items-center">{pathLabel}</span>
       </ButtonGroupText>
+      </Hint>
 
       {/* ledgerly: a field with one operator has nothing to choose, so the
           segment ("è") is hidden instead of opening a one-row menu. */}
@@ -1004,6 +1013,9 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
           rule={rule}
           field={field}
           operator={operator}
+          /* The pointer's route to the full value, only when there is more to
+             say than the segment already says. */
+          hint={valueFullText === valueText ? undefined : valueFullText}
           trigger={
             <ButtonGroupText
               render={<button type="button" />}
@@ -1012,9 +1024,6 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
                  grows to the whole list when the editor cannot be opened,
                  since locked it must carry what a press no longer reveals. */
               aria-label={locked ? valueFullText : valueText}
-              /* The pointer's route to the same thing, and only when there is
-                 more to say than the segment already says. */
-              title={valueFullText === valueText ? undefined : valueFullText}
               className={cn(
                 "hover:bg-accent bg-background dark:bg-input/30 cursor-default",
                 valueEmpty && "text-muted-foreground"

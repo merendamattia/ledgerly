@@ -12,6 +12,7 @@ import { useTables, useTableData } from "@/hooks/use-database";
 import { truncate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AdminGuard } from "@/components/admin-guard";
+import { Hint } from "@/components/hint";
 
 const PAGE = 50;
 type Row = Record<string, unknown>;
@@ -70,9 +71,9 @@ export default function DatabasePage() {
         cell: (row: Row) => {
           const text = cellText(row[col.name]);
           return (
-            <span title={text} className="font-mono text-xs">
-              {truncate(text, 48)}
-            </span>
+            <Hint label={text.length > 48 ? text : undefined}>
+              <span className="font-mono text-xs">{truncate(text, 48)}</span>
+            </Hint>
           );
         },
       })),
@@ -131,7 +132,7 @@ export default function DatabasePage() {
                         <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1.5 text-xs">
                           {(data.data?.columns ?? []).map((col) => (
                             <div key={col.name} className="contents">
-                              <dt title={col.name} className="truncate text-muted-foreground">{col.name}</dt>
+                              <Hint label={col.name}><dt className="truncate text-muted-foreground">{col.name}</dt></Hint>
                               <dd className="font-mono break-all">{truncate(cellText(row[col.name]), 120)}</dd>
                             </div>
                           ))}
