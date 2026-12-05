@@ -5,7 +5,8 @@
 
 import { formatMonthYear } from "@/lib/format";
 
-export type PresetPeriod = "this-month" | "last-month" | "this-year" | "last-year" | "12m";
+export type Quarter = "q1" | "q2" | "q3" | "q4";
+export type PresetPeriod = "this-month" | "last-month" | "this-year" | "last-year" | "12m" | Quarter;
 export type Period = PresetPeriod | `${number}-${string}`;
 
 export interface ResolvedPeriod {
@@ -45,6 +46,22 @@ export function resolvePeriod(period: Period, now: Date = new Date()): ResolvedP
       label: formatMonthYear(from),
       prevLabel: formatMonthYear(prevFrom),
       kind: "month",
+    };
+  }
+
+  // Quarters of the current year: the whole quarter, against the one before it.
+  const quarter = /^q([1-4])$/.exec(period);
+  if (quarter) {
+    const start = (Number(quarter[1]) - 1) * 3;
+    const prev = new Date(y, start - 3, 1);
+    return {
+      from: iso(new Date(y, start, 1)),
+      to: iso(new Date(y, start + 3, 0)),
+      prevFrom: iso(prev),
+      prevTo: iso(new Date(y, start, 0)),
+      label: `Q${quarter[1]} ${y}`,
+      prevLabel: `Q${Math.floor(prev.getMonth() / 3) + 1} ${prev.getFullYear()}`,
+      kind: "range",
     };
   }
 
@@ -130,4 +147,9 @@ export function trailingRange(toISO: string, count = 6): { from: string; to: str
 /** Year-to-date window from Jan 1 of the current year through today. */
 export function ytdRange(now: Date = new Date()): { from: string; to: string } {
   return { from: iso(new Date(now.getFullYear(), 0, 1)), to: iso(now) };
+}
+
+/** Quarters of `now`'s year up to the one in progress: Q1 in February, Q1–Q4 in December. */
+export function quartersSoFar(now: Date = new Date()): Quarter[] {
+  return (["q1", "q2", "q3", "q4"] as const).slice(0, Math.floor(now.getMonth() / 3) + 1);
 }

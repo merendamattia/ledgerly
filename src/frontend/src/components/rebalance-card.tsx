@@ -15,7 +15,7 @@ import {
   EChartsPieChart,
   type ChartConfig as EvilChartConfig,
 } from "@/components/evilcharts/charts/echarts-pie-chart";
-import { formatFixed, formatMoney, truncate, formatShare } from "@/lib/format";
+import { formatFixed, formatMoney, formatShare } from "@/lib/format";
 import { matchTrades } from "@/lib/rebalance";
 import { usePrivateNumberFormatter } from "@/components/private-number";
 import { Card } from "@/components/ui/card";
@@ -213,7 +213,7 @@ export function RebalanceCard({
                       <span className="min-w-0">
                         <Hint label={r.name}>
                           <span className="block max-w-[76px] truncate @sm:max-w-[92px] text-xs font-medium sm:max-w-[190px] sm:text-sm">
-                            {truncate(r.name, 20)}
+                            {r.name}
                           </span>
                         </Hint>
                         <span className="block max-w-[76px] truncate @sm:max-w-[92px] font-mono text-xs text-muted-foreground tabular-nums sm:max-w-[190px]">
@@ -376,8 +376,11 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
 
   // flex-1 + h-full let the donut absorb the card's spare height (the pillars
   // card usually sets the row height), so the table stays pinned at the bottom.
+  // Side by side only when the CARD is wide enough (container query, not the viewport): in a
+  // half-width column the legend stacks under the donut and names keep their full width.
   return (
-    <div className="mb-3 flex flex-1 flex-col items-center justify-center gap-4 py-1 sm:flex-row sm:gap-x-10">
+    <div className="@container mb-3 flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-1 @lg:flex-row @lg:gap-x-10">
       <div className="relative size-[150px] shrink-0 sm:size-[180px]">
         <EChartsPieChart
           config={chartConfig}
@@ -406,14 +409,14 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
           />
         </div>
       </div>
-      <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] content-center items-center gap-x-2 gap-y-2.5 text-xs sm:w-auto sm:shrink sm:gap-x-3">
+      <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] content-center items-center gap-x-2 gap-y-2.5 text-xs sm:gap-x-3 @lg:w-auto @lg:shrink">
         {data.map((d) => {
           const row = rows.find((r) => r.key === d.key);
           return (
             <Fragment key={d.key}>
               <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: d.fill }} />
               <Hint label={d.name}>
-                <span className="truncate sm:max-w-[150px]">{truncate(d.name, 20)}</span>
+                <span className="truncate">{d.name}</span>
               </Hint>
               <span className="text-right font-mono font-semibold tabular-nums">
                 {formatShare(total > 0 ? (d.value / total) * 100 : 0, 1)}
@@ -425,6 +428,7 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
           );
         })}
       </div>
+    </div>
     </div>
   );
 }

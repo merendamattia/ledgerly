@@ -5,7 +5,7 @@ import {
   EChartsPieChart,
   type ChartConfig,
 } from "@/components/evilcharts/charts/echarts-pie-chart";
-import { formatMoney, truncate } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { MoneyAmount } from "@/components/money-amount";
 import { usePrivateNumberFormatter } from "@/components/private-number";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -126,7 +126,7 @@ export function AllocationChart({
           </div>
         </div>
 
-        <ul className="grid w-full gap-1.5">
+        <ul className="flex w-full min-w-0 flex-col gap-1.5">
           {data.map((d) => (
             <li key={d.key} className="flex items-center gap-2.5 text-sm">
               <span
@@ -134,7 +134,7 @@ export function AllocationChart({
                 style={{ backgroundColor: d.fill }}
               />
               <Hint label={d.name}>
-                <span className="min-w-0 flex-1 truncate">{truncate(d.name, 20)}</span>
+                <span className="min-w-0 flex-1 truncate">{d.name}</span>
               </Hint>
               <span className="shrink-0 font-mono font-semibold tabular-nums">
                 {total > 0 ? Math.round((d.value / total) * 100) : 0}%

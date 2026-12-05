@@ -106,7 +106,7 @@ export function PillarsCard({
   const grandTotal = useMemo(() => slots.reduce((s, p) => s + p.total, 0), [slots]);
 
   return (
-    <Card className={cn("gap-0 p-4 animate-fu", className)}>
+    <Card className={cn("@container gap-0 p-4 animate-fu", className)}>
       <div className="mb-4">
         <p className="font-display text-base font-semibold">{t("title")}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -114,7 +114,8 @@ export function PillarsCard({
         </p>
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-3.5 sm:grid-cols-2">
+      {/* Two columns once the CARD fits two readable tiles, whatever the viewport. */}
+      <div className="grid flex-1 grid-cols-1 gap-3.5 @xl:grid-cols-2">
         {slots.map(({ position, pillar, members, total }) => (
           <div
             key={position}

@@ -1,5 +1,7 @@
 {
   "common": {
+    "nextYear": "Anno successivo",
+    "previousYear": "Anno precedente",
     "add": "Aggiungi",
     "close": "Chiudi",
     "save": "Salva",
@@ -352,6 +354,7 @@
     "empty": "Nessuna posizione — registra un acquisto con il pulsante + Aggiungi."
   },
   "cashflow": {
+    "month": "Mese",
     "lastMonths": "Ultimi {count} mesi",
     "incomeSplit": "Entrate: {expense}% spese, {investment}% investite, {kept}% risparmiate",
     "loading": "Caricamento flussi di cassa…",

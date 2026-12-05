@@ -273,6 +273,11 @@ export function formatMonthYear(value: string | Date): string {
   return cachedDateFormatter("month-year", { month: "long", year: "numeric" }).format(d);
 }
 
+/** Short month name in the active locale: "Dec" / "dic". */
+export function formatMonthShort(value: Date): string {
+  return cachedDateFormatter("month-short", { month: "short" }).format(value);
+}
+
 /** Local date as an ISO yyyy-mm-dd string (avoids UTC off-by-one). */
 function localISO(d: Date): string {
   const y = d.getFullYear();

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { CalendarDays, CalendarRange } from "lucide-react";
+import { CalendarDays, CalendarFold, CalendarRange } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
@@ -10,10 +10,11 @@ import { BalanceCard } from "@/components/cashflow/balance-card";
 import { ComparisonCard } from "@/components/cashflow/comparison-card";
 import { AccumulatedCard } from "@/components/cashflow/accumulated-card";
 import { CategoryBreakdown } from "@/components/cashflow/category-breakdown";
-import { resolvePeriod, trailingRange, ytdRange, type Period } from "@/components/cashflow/periods";
+import { quartersSoFar, resolvePeriod, trailingRange, ytdRange, type Period } from "@/components/cashflow/periods";
 import { ChartMenu } from "@/components/chart-menu";
 import { FilterChoice } from "@/components/filter-choice";
-import { formatMonthYear } from "@/lib/format";
+import { MonthPicker } from "@/components/month-picker";
+import { useCashflowMatrix } from "@/hooks/use-cashflow-matrix";
 import { useExpenses, type Transaction } from "@/hooks/use-expenses";
 import { useSettings } from "@/hooks/use-settings";
 
@@ -76,18 +77,20 @@ export default function CashFlowPage() {
   const t = useTranslations("cashflow");
   const tf = useTranslations("filters");
   const [period, setPeriod] = useState<Period>(() => monthValue(new Date()));
-  // Ranges first (each with the range icon), then every month newest first:
-  // one list that reads top to bottom, no month repeated between presets.
+  // The month the "Month" choice returns to: the last one picked, this month at first.
+  const [month, setMonth] = useState<Period>(() => monthValue(new Date()));
+  const isMonth = /^\d{4}-\d{2}$/.test(period);
+  // Months with data start at the first transaction; the matrix already knows it.
+  // ponytail: reuses the cash-flow matrix query, a /expenses/bounds endpoint if it ever weighs.
+  const firstMonth = useCashflowMatrix().data?.months[0]?.slice(0, 7);
+  // By kind, each with its own icon: one month (picked beside the chip), rolling ranges and
+  // calendar years, then this year's quarters up to the current one.
   const periodChoices = [
-    { value: "12m" as Period, label: t("last12Months"), icon: <CalendarRange /> },
-    { value: "this-year" as Period, label: t("thisYear"), icon: <CalendarRange /> },
-    { value: "last-year" as Period, label: t("lastYear"), icon: <CalendarRange /> },
-    ...Array.from({ length: 36 }, (_, i) => {
-      const d = new Date();
-      d.setDate(1);
-      d.setMonth(d.getMonth() - i);
-      return { value: monthValue(d), label: formatMonthYear(d) };
-    }),
+    { value: "month" as const, label: t("month"), icon: <CalendarDays /> },
+    { value: "12m" as const, label: t("last12Months"), icon: <CalendarRange /> },
+    { value: "this-year" as const, label: t("thisYear"), icon: <CalendarRange /> },
+    { value: "last-year" as const, label: t("lastYear"), icon: <CalendarRange /> },
+    ...quartersSoFar().map((q) => ({ value: q, label: resolvePeriod(q).label, icon: <CalendarFold /> })),
   ];
   const settings = useSettings();
   const currency = settings.data?.baseCurrency ?? "EUR";
@@ -159,14 +162,27 @@ export default function CashFlowPage() {
 
   return (
     <div className="flex flex-col gap-3 animate-fu md:gap-4">
-      <FilterChoice
-        id="period"
-        label={tf("period")}
-        icon={<CalendarDays />}
-        value={period}
-        onValueChange={setPeriod}
-        options={periodChoices}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterChoice
+          id="period"
+          label={tf("period")}
+          icon={<CalendarDays />}
+          value={isMonth ? "month" : period}
+          onValueChange={(next) => setPeriod(next === "month" ? month : next)}
+          options={periodChoices}
+        />
+        {isMonth ? (
+          <MonthPicker
+            value={period}
+            min={firstMonth}
+            max={monthValue(new Date())}
+            onChange={(next) => {
+              setMonth(next as Period);
+              setPeriod(next as Period);
+            }}
+          />
+        ) : null}
+      </div>
       <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <BalanceCard

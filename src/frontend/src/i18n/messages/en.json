@@ -1,5 +1,7 @@
 {
   "common": {
+    "nextYear": "Next year",
+    "previousYear": "Previous year",
     "add": "Add",
     "close": "Close",
     "appName": "Ledgerly",
@@ -353,6 +355,7 @@
     "empty": "No positions — record a buy with the + Add button."
   },
   "cashflow": {
+    "month": "Month",
     "lastMonths": "Last {count} months",
     "incomeSplit": "Income: {expense}% spent, {investment}% invested, {kept}% saved",
     "loading": "Loading cash flow…",
