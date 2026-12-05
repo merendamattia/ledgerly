@@ -854,7 +854,9 @@
   },
   "snapshots": {
     "trend": "Andamento",
-    "change": "Variazione",
+    "trendSince": "{count} snapshot dal {date}",
+    "change": "vs precedente",
+    "changeSince": "Variazione dallo snapshot del {date}",
     "lastSnapshot": "Ultimo snapshot",
     "lastSnapshotOn": "Ultimo snapshot il {date}",
     "title": "Conti e debiti",

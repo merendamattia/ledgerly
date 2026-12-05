@@ -70,8 +70,10 @@ interface LedgerRow {
   updated: string | null;
   /** Net-worth change between the two newest snapshots; null with fewer than two. */
   change: number | null;
-  /** Snapshot values, oldest first, for the trend line. */
-  history: number[];
+  /** Day of the snapshot `change` is measured from. */
+  previous: string | null;
+  /** Every snapshot, oldest first, for the trend line. */
+  history: { day: string; value: number }[];
   account?: Account;
   debt?: Debt;
 }
@@ -104,24 +106,33 @@ function latestBy<T extends { date: string | Date }>(
     const day = (item.date instanceof Date ? item.date.toISOString() : item.date).slice(0, 10);
     byOwner.set(owner(item), [...(byOwner.get(owner(item)) ?? []), { day, value: value(item) }]);
   }
-  const latest = new Map<string, { updated: string; change: number | null; history: number[] }>();
+  const latest = new Map<string, { updated: string; change: number | null; previous: string | null; history: { day: string; value: number }[] }>();
   for (const [id, list] of byOwner) {
     const [last, previous] = list.sort((a, b) => b.day.localeCompare(a.day));
     latest.set(id, {
       updated: last.day,
       change: previous ? last.value - previous.value : null,
-      history: list.map((point) => point.value).reverse(),
+      previous: previous?.day ?? null,
+      history: list.reverse(),
     });
   }
   return latest;
 }
 
-/** A row's snapshot history as a bare line: shape only, no amounts, so privacy mode can keep it. */
-function Sparkline({ values }: { values: number[] }) {
-  if (values.length < 2) return <span className="font-mono text-xs text-muted-foreground">—</span>;
+/**
+ * A row's whole snapshot history as a bare line, x placed by date so uneven gaps stay uneven.
+ * Shape only, no amounts, so privacy mode can keep it.
+ */
+function Sparkline({ points: history }: { points: { day: string; value: number }[] }) {
+  if (history.length < 2) return <span className="font-mono text-xs text-muted-foreground">—</span>;
+  const values = history.map((point) => point.value);
+  const times = history.map((point) => Date.parse(point.day));
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;
-  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${22 - ((v - min) / span) * 20}`).join(" ");
+  const duration = times.at(-1)! - times[0] || 1;
+  const points = history
+    .map((point, i) => `${((times[i] - times[0]) / duration) * 100},${22 - ((point.value - min) / span) * 20}`)
+    .join(" ");
   const trend = values.at(-1)! - values[0];
   return (
     <svg
@@ -182,6 +193,7 @@ export function AccountsLedger({ currency }: { currency: string }) {
             note: a.note || notes[0]?.note || null, currency: a.currency, value: a.balance, notes,
             updated: accountUpdated.get(a.id)?.updated ?? null,
             change: accountUpdated.get(a.id)?.change ?? null,
+            previous: accountUpdated.get(a.id)?.previous ?? null,
             history: accountUpdated.get(a.id)?.history ?? [], account: a,
           };
         }),
@@ -192,6 +204,7 @@ export function AccountsLedger({ currency }: { currency: string }) {
           note: d.note || notes[0]?.note || null, currency: d.currency, value: -d.amount, notes,
           updated: debtUpdated.get(d.id)?.updated ?? null,
           change: debtUpdated.get(d.id)?.change ?? null,
+          previous: debtUpdated.get(d.id)?.previous ?? null,
           history: debtUpdated.get(d.id)?.history ?? [], debt: d,
         };
       }),
@@ -366,15 +379,25 @@ export function AccountsLedger({ currency }: { currency: string }) {
                           "—"
                         )}
                       </TableCell>
-                      <TableCell className="text-center text-xs whitespace-nowrap max-sm:hidden">
+                      <TableCell
+                        className="text-center text-xs whitespace-nowrap max-sm:hidden"
+                        title={row.previous ? t("changeSince", { date: formatDate(row.previous) }) : undefined}
+                      >
                         {row.change !== null ? (
                           <MoneyAmount value={row.change} currency={row.currency} colored signed />
                         ) : (
                           <span className="font-mono text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-center max-md:hidden">
-                        <Sparkline values={row.history} />
+                      <TableCell
+                        className="text-center max-md:hidden"
+                        title={
+                          row.history.length > 1
+                            ? t("trendSince", { count: row.history.length, date: formatDate(row.history[0].day) })
+                            : undefined
+                        }
+                      >
+                        <Sparkline points={row.history} />
                       </TableCell>
                       <TableCell className="text-right">
                         <MoneyAmount
