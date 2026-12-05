@@ -1,6 +1,7 @@
 "use client";
 
-import { Segmented } from "@/components/segmented";
+import { useTranslations } from "next-intl";
+import { ChartMenu, type ChartMenuSection } from "@/components/chart-menu";
 
 export const PERIODS = [
   { value: "1M", label: "1M" },
@@ -38,27 +39,33 @@ export function sparseWindow<T extends { date: string }>(points: T[], period: st
   return window.length >= 2 ? window : points;
 }
 
-/** 1M · 3M · YTD · 1Y · Max switch used above Wealth and Overview charts. */
+/** The chart-menu section for the 1M · 3M · YTD · 1Y · Max window. */
+export function periodSection(
+  value: string,
+  onChange: (period: Period) => void,
+  label: string,
+  maxLabel: string,
+): ChartMenuSection {
+  return {
+    label,
+    value,
+    options: PERIODS.map((p) => ({ value: p.value, label: p.value === "Max" ? maxLabel : p.label })),
+    onChange: (next) => onChange(next as Period),
+  };
+}
+
+/** Period menu for a chart card header (Wealth, Pension). */
 export function PeriodFilter({
   value,
   onChange,
   maxLabel,
-  label = "Period",
   className,
 }: {
   value: string;
   onChange: (period: Period) => void;
   maxLabel: string;
-  label?: string;
   className?: string;
 }) {
-  return (
-    <Segmented
-      label={label}
-      value={value as Period}
-      onValueChange={onChange}
-      options={PERIODS.map((p) => ({ value: p.value, label: p.value === "Max" ? maxLabel : p.label }))}
-      className={className}
-    />
-  );
+  const t = useTranslations("filters");
+  return <ChartMenu sections={[periodSection(value, onChange, t("period"), maxLabel)]} className={className} />;
 }

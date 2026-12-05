@@ -13,7 +13,8 @@ import { CategoryBreakdownCard } from "@/components/category-breakdown";
 import { DayGroupedList } from "@/components/day-grouped-list";
 import { PeriodPerformance } from "@/components/period-performance";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
-import { PeriodFilter, periodCutoff } from "@/components/period-filter";
+import { periodCutoff, periodSection } from "@/components/period-filter";
+import { ChartMenu } from "@/components/chart-menu";
 import { NetWorthCompositionChart } from "@/components/charts/net-worth-composition-chart";
 import { AllocationChart } from "@/components/charts/allocation-chart";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
@@ -133,9 +134,10 @@ function KpiDeltaLine({ delta }: { delta: KpiDelta }) {
 export default function OverviewPage() {
   const tr = useTranslations("overviewPage");
   const { investmentSides } = useLocaleLabels();
-  const chartModes: { value: ChartMode; label: string; mobileLabel: string }[] = [
-    { value: "total", label: tr("total"), mobileLabel: tr("total") },
-    { value: "composition", label: tr("composition"), mobileLabel: tr("assets") },
+  const tf = useTranslations("filters");
+  const chartModes: { value: ChartMode; label: string }[] = [
+    { value: "total", label: tr("total") },
+    { value: "composition", label: tr("composition") },
   ];
   const { data, isLoading } = useDashboard(12);
   const investmentTx = useInvestmentTransactions({ limit: 5 });
@@ -321,27 +323,18 @@ export default function OverviewPage() {
               />
             ) : null}
           </div>
-          <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:items-end">
-            <div className="grid grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5 sm:flex">
-              {chartModes.map((m) => (
-                <button
-                  key={m.value}
-                  type="button"
-                  aria-pressed={chartMode === m.value}
-                  onClick={() => setChartMode(m.value)}
-                  className={cn(
-                    "min-w-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
-                    chartMode === m.value
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <span className="sm:hidden">{m.mobileLabel}</span>
-                  <span className="hidden sm:inline">{m.label}</span>
-                </button>
-              ))}
-            </div>
-            <PeriodFilter value={period} onChange={setPeriod} maxLabel={tr("max")} />
+          <div className="flex shrink-0 justify-end">
+            <ChartMenu
+              sections={[
+                periodSection(period, setPeriod, tf("period"), tr("max")),
+                {
+                  label: tf("view"),
+                  value: chartMode,
+                  options: chartModes,
+                  onChange: (next) => setChartMode(next as ChartMode),
+                },
+              ]}
+            />
           </div>
         </div>
         {/* Chart is absolutely positioned so it adds no intrinsic height; the

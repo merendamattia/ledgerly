@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -44,17 +46,17 @@ import {
   type Debt,
 } from "@/hooks/use-debts";
 import { shortDate } from "@/lib/format";
-import { Segmented } from "@/components/segmented";
+import { ChartMenu } from "@/components/chart-menu";
 
 type CashCategory = "LIQUIDITY" | "CREDIT" | "OTHER_ASSET";
 type SnapshotSection = CashCategory | "DEBT";
 
-const SNAPSHOT_SECTIONS: { value: SnapshotSection; label: string }[] = [
-  { value: "LIQUIDITY", label: "Liquidity" },
-  { value: "CREDIT", label: "Credits" },
-  { value: "OTHER_ASSET", label: "Other assets" },
-  { value: "DEBT", label: "Debts" },
-];
+const SNAPSHOT_SECTIONS = [
+  { value: "LIQUIDITY", labelKey: "liquidity" },
+  { value: "CREDIT", labelKey: "credits" },
+  { value: "OTHER_ASSET", labelKey: "otherAssets" },
+  { value: "DEBT", labelKey: "debts" },
+] as const satisfies readonly { value: SnapshotSection; labelKey: string }[];
 
 const SNAPSHOT_SECTION_STYLE: Record<SnapshotSection, { icon: LucideIcon; accent: string }> = {
   LIQUIDITY: { icon: WalletCards, accent: "bg-positive/10 text-positive" },
@@ -92,12 +94,17 @@ function SnapshotSectionMenu({
   value: SnapshotSection;
   onChange: (value: SnapshotSection) => void;
 }) {
+  const tf = useTranslations("filters");
   return (
-    <Segmented
-      label="Snapshot section"
-      value={value}
-      onValueChange={onChange}
-      options={SNAPSHOT_SECTIONS}
+    <ChartMenu
+      sections={[
+        {
+          label: tf("section"),
+          value,
+          options: SNAPSHOT_SECTIONS.map((section) => ({ value: section.value, label: tf(section.labelKey) })),
+          onChange: (next) => onChange(next as SnapshotSection),
+        },
+      ]}
     />
   );
 }

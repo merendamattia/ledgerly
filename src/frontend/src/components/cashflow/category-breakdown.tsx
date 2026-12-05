@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { ChartMenu } from "@/components/chart-menu";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +17,6 @@ import {
   type CategorySlice,
 } from "@/components/category-breakdown";
 import { MoneyAmount } from "@/components/money-amount";
-import { cn } from "@/lib/utils";
 
 type Mode = "expense" | "income";
 const MAX_ROWS = 6;
@@ -38,6 +38,7 @@ export function CategoryBreakdown({
   periodLabel: string;
 }) {
   const t = useTranslations("cashflow");
+  const tf = useTranslations("filters");
   const [mode, setMode] = useState<Mode>("expense");
   const isIncome = mode === "income";
   const items = isIncome ? income : expenses;
@@ -47,21 +48,19 @@ export function CategoryBreakdown({
   const max = items.reduce((m, c) => Math.max(m, c.value), 0);
 
   const toggle = (
-    <div className="flex rounded-lg bg-muted p-0.5 text-xs font-semibold">
-      {(["expense", "income"] as Mode[]).map((m) => (
-        <button
-          key={m}
-          type="button"
-          onClick={() => setMode(m)}
-          className={cn(
-            "rounded-md px-3 py-1 transition-colors",
-            mode === m ? "bg-card text-foreground shadow-card" : "text-muted-foreground",
-          )}
-        >
-          {m === "expense" ? t("expenses") : t("income")}
-        </button>
-      ))}
-    </div>
+    <ChartMenu
+      sections={[
+        {
+          label: tf("type"),
+          value: mode,
+          options: [
+            { value: "expense", label: t("expenses") },
+            { value: "income", label: t("income") },
+          ],
+          onChange: (next) => setMode(next as Mode),
+        },
+      ]}
+    />
   );
 
   const action =

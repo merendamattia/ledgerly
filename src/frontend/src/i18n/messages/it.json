@@ -659,6 +659,15 @@
     "period": "Periodo",
     "search": "Testo",
     "contains": "contiene",
-    "valuePlaceholder": "scrivi…"
+    "valuePlaceholder": "scrivi…",
+    "status": "Stato",
+    "fund": "Fondo",
+    "section": "Sezione",
+    "view": "Vista",
+    "horizon": "Orizzonte",
+    "liquidity": "Liquidità",
+    "credits": "Crediti",
+    "otherAssets": "Altri beni",
+    "debts": "Debiti"
   }
 }

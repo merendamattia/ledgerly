@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Bell, CheckCheck, WalletCards } from "lucide-react";
-import { Segmented } from "@/components/segmented";
+import { Bell, CheckCheck, ListFilter, WalletCards } from "lucide-react";
+import { FilterChoice } from "@/components/filter-choice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +40,7 @@ type View = "all" | "unread";
  */
 export function NotificationCenter() {
   const t = useTranslations("notifications");
+  const tf = useTranslations("filters");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("all");
@@ -83,8 +84,10 @@ export function NotificationCenter() {
             <SheetDescription>{t("centerDescription")}</SheetDescription>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <Segmented
-              label={t("centerTitle")}
+            <FilterChoice
+              id="status"
+              label={tf("status")}
+              icon={<ListFilter />}
               value={view}
               onValueChange={setView}
               options={[

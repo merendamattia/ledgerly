@@ -660,6 +660,15 @@
     "period": "Period",
     "search": "Text",
     "contains": "contains",
-    "valuePlaceholder": "type…"
+    "valuePlaceholder": "type…",
+    "status": "Status",
+    "fund": "Fund",
+    "section": "Section",
+    "view": "View",
+    "horizon": "Horizon",
+    "liquidity": "Liquidity",
+    "credits": "Credits",
+    "otherAssets": "Other assets",
+    "debts": "Debts"
   }
 }

@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { ClipboardPaste, PiggyBank, Pencil, Plus, Trash2 } from "lucide-react";
+import { ClipboardPaste, Landmark, PiggyBank, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,7 @@ import { PensionChart } from "@/components/charts/pension-chart";
 import { PensionUnitChart } from "@/components/charts/pension-unit-chart";
 import { PeriodFilter, sparseWindow } from "@/components/period-filter";
 import { PeriodPerformance } from "@/components/period-performance";
-import { Segmented } from "@/components/segmented";
+import { FilterChoice } from "@/components/filter-choice";
 import {
   useDeletePensionContribution,
   useDeletePensionFund,
@@ -180,10 +180,12 @@ function FundSwitcher({
   fund: PensionFund;
   onSelect: (id: string) => void;
 }) {
-  const t = useTranslations("pensionPage");
+  const tf = useTranslations("filters");
   return (
-    <Segmented
-      label={t("funds")}
+    <FilterChoice
+      id="fund"
+      label={tf("fund")}
+      icon={<Landmark />}
       value={fund.id}
       onValueChange={onSelect}
       options={funds.map((f) => ({ value: f.id, label: f.name }))}

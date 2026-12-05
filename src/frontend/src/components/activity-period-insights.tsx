@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Segmented } from "@/components/segmented";
+import { ChartMenu } from "@/components/chart-menu";
 import {
   summarizeTransactionCategories,
   type TransactionCategoryRow,
@@ -133,6 +133,7 @@ function CategoryInsightCard({
   isLoading: boolean;
   colors: readonly string[];
 }) {
+  const tf = useTranslations("filters");
   const tr = useTranslations("transactionsPage");
 
   return (
@@ -142,15 +143,19 @@ function CategoryInsightCard({
           <CardTitle>{title}</CardTitle>
           <CardDescription className="mt-1">{periodLabel}</CardDescription>
         </div>
-        <Segmented
-          label={mode === "expenses" ? tr("expensesByCategory") : tr("incomeByCategory")}
-          value={mode}
-          onValueChange={onModeChange}
-          options={[
-            { value: "expenses", label: tr("expenses") },
-            { value: "income", label: tr("income") },
-          ]}
+        <ChartMenu
           className="shrink-0"
+          sections={[
+            {
+              label: tf("type"),
+              value: mode,
+              options: [
+                { value: "expenses", label: tr("expenses") },
+                { value: "income", label: tr("income") },
+              ],
+              onChange: (next) => onModeChange(next as typeof mode),
+            },
+          ]}
         />
       </CardHeader>
       <CardContent>

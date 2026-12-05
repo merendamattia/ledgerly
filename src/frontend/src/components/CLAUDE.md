@@ -24,7 +24,9 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
 - Filtering = one ReUI `Filters` bar per list (`reui/filters`), every filter a chip with an icon X to
   clear; labels from `use-filter-labels.ts`. Fields with one operator open straight on their value
   (local patch in `reui/filters/filters.tsx`). No header search, no loose selects or tag buttons.
-- `segmented.tsx` — single-choice switch on shadcn `ToggleGroup` (periods, chart modes, sections).
+- `chart-menu.tsx` — the one control on a chart card: a small ghost button ("YTD · Total") opening radio
+  groups (period, view, flow). Charts carry no chip rows or segmented switches.
+- `filter-choice.tsx` — a single-value ReUI filter chip (notifications status, pension fund).
 - `charts/` — `net-worth-chart`, `allocation-chart`, `cashflow-chart` (shadcn Chart + Recharts).
 
 ## Design system ("modern ledger" — see root `DESIGN.md`)
