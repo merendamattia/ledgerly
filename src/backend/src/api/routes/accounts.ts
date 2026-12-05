@@ -4,14 +4,14 @@ import { requireAuth } from "../middlewares/auth.ts";
 import { cashAccountRepository } from "../../repositories/cashAccount.ts";
 import { cashSnapshotRepository } from "../../repositories/cashSnapshot.ts";
 import {
-  createCashSnapshot,
+  createAccount,
   deleteCashSnapshot,
   deleteCashSnapshotsByCategory,
+  updateAccount,
 } from "../../services/snapshot.ts";
 import {
   cashCategorySchema,
   createAccountSchema,
-  createCashSnapshotSchema,
   updateAccountSchema,
 } from "../../schemas/index.ts";
 import { serializeAccount, serializeCashSnapshot } from "../../utils/serialize.ts";
@@ -28,11 +28,6 @@ export const accountsRoutes = new Hono<AppEnv>()
     const snapshots = await cashSnapshotRepository.history(c.get("user").id);
     return c.json(snapshots.map(serializeCashSnapshot));
   })
-  .post("/snapshots", zValidator("json", createCashSnapshotSchema), async (c) => {
-    const { date, entries } = c.req.valid("json");
-    const snapshots = await createCashSnapshot(c.get("user").id, date, entries);
-    return c.json(snapshots.map(serializeCashSnapshot), 201);
-  })
   .delete("/snapshots/categories/:category", async (c) => {
     const parsed = cashCategorySchema.safeParse(c.req.param("category"));
     if (!parsed.success) throw new BadRequestError("Invalid cash snapshot category");
@@ -46,24 +41,11 @@ export const accountsRoutes = new Hono<AppEnv>()
     return c.json({ ok: true });
   })
   .post("/", zValidator("json", createAccountSchema), async (c) => {
-    const input = c.req.valid("json");
-    // Keep `type` identifiable per section (LIQUIDITY/CREDIT/OTHER_ASSET), except
-    // for BROKER accounts, whose type drives investment-cash exclusion logic.
-    if (input.type !== "BROKER") input.type = input.category;
-    const account = await cashAccountRepository.create(c.get("user").id, input);
+    const account = await createAccount(c.get("user").id, c.req.valid("json"));
     return c.json(serializeAccount(account), 201);
   })
   .put("/:id", zValidator("json", updateAccountSchema), async (c) => {
-    const id = c.req.param("id");
-    const existing = await cashAccountRepository.findById(c.get("user").id, id);
-    if (!existing) throw new NotFoundError("Account not found");
-    const input = c.req.valid("json");
-    // Reclassifying a (non-broker) account to another section renames its type too.
-    if (input.category !== undefined && existing.type !== "BROKER") {
-      input.type = input.category;
-    }
-    const account = await cashAccountRepository.update(c.get("user").id, id, input);
-    if (!account) throw new NotFoundError("Account not found");
+    const account = await updateAccount(c.get("user").id, c.req.param("id"), c.req.valid("json"));
     return c.json(serializeAccount(account));
   })
   .delete("/:id", async (c) => {

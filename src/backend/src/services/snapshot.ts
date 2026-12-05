@@ -6,6 +6,13 @@ import { debtSnapshotRepository } from "../repositories/debtSnapshot.ts";
 import { debtRepository } from "../repositories/debt.ts";
 import { computeNetWorth } from "./valuation.ts";
 import { NotFoundError } from "../core/errors.ts";
+import type {
+  createAccountSchema,
+  createDebtSchema,
+  updateAccountSchema,
+  updateDebtSchema,
+} from "../schemas/index.ts";
+import type { z } from "zod";
 
 /** Truncate a date to UTC midnight (matches the @db.Date column). */
 function toUtcDate(date: Date): Date {
@@ -59,7 +66,8 @@ export async function createDailySnapshot(userId: string, date: Date = new Date(
 
 /**
  * Record a dated balance snapshot for one or more cash accounts. Each entry
- * upserts the account's snapshot for `date` and refreshes its cached `balance`.
+ * upserts the account's snapshot for `date`; the cached `balance` follows the
+ * most recent snapshot, so back-dating a value never overwrites a newer one.
  */
 export async function createCashSnapshot(
   userId: string,
@@ -77,8 +85,9 @@ export async function createCashSnapshot(
       entry.note,
     );
     if (!snap) throw new NotFoundError("Cash account not found");
+    const latest = await cashSnapshotRepository.latestForAccount(userId, entry.accountId);
     const account = await cashAccountRepository.update(userId, entry.accountId, {
-      balance: entry.balance,
+      balance: latest ? Number(latest.balance) : entry.balance,
     });
     if (!account) throw new NotFoundError("Cash account not found");
     snapshots.push(snap);
@@ -119,7 +128,8 @@ export async function deleteCashSnapshotsByCategory(userId: string, category: Ca
 
 /**
  * Record a dated amount snapshot for one or more debts. Each entry upserts the
- * debt's snapshot for `date` and refreshes its cached `amount`.
+ * debt's snapshot for `date`; the cached `amount` follows the most recent
+ * snapshot, so back-dating a value never overwrites a newer one.
  */
 export async function createDebtSnapshot(
   userId: string,
@@ -137,7 +147,10 @@ export async function createDebtSnapshot(
       entry.note,
     );
     if (!snap) throw new NotFoundError("Debt not found");
-    const debt = await debtRepository.update(userId, entry.debtId, { amount: entry.amount });
+    const latest = await debtSnapshotRepository.latestForDebt(userId, entry.debtId);
+    const debt = await debtRepository.update(userId, entry.debtId, {
+      amount: latest ? Number(latest.amount) : entry.amount,
+    });
     if (!debt) throw new NotFoundError("Debt not found");
     snapshots.push(snap);
   }
@@ -170,4 +183,65 @@ export async function deleteAllDebtSnapshots(userId: string) {
   const result = await debtSnapshotRepository.deleteAll(userId);
   await debtRepository.resetAmounts(userId, debtIds);
   return { deleted: result.count };
+}
+
+// --- Accounts and debts: every value change is a dated snapshot ---------------
+
+/**
+ * Create an account. Its opening balance is its first snapshot, on
+ * `snapshotDate` (today by default).
+ */
+export async function createAccount(userId: string, { snapshotDate, ...input }: z.infer<typeof createAccountSchema>) {
+  // `type` names the section, except BROKER, whose type drives investment-cash exclusion.
+  if (input.type !== "BROKER") input.type = input.category;
+  const account = await cashAccountRepository.create(userId, input);
+  await createCashSnapshot(userId, snapshotDate ?? new Date(), [
+    { accountId: account.id, balance: Number(account.balance), note: account.note },
+  ]);
+  return (await cashAccountRepository.findById(userId, account.id))!;
+}
+
+/**
+ * Update an account. A new balance is recorded as that day's snapshot
+ * (`snapshotDate`, today by default) and the cached balance follows the newest one.
+ */
+export async function updateAccount(
+  userId: string,
+  id: string,
+  { snapshotDate, ...input }: z.infer<typeof updateAccountSchema>,
+) {
+  const existing = await cashAccountRepository.findById(userId, id);
+  if (!existing) throw new NotFoundError("Account not found");
+  // Reclassifying a (non-broker) account to another section renames its type too.
+  if (input.category !== undefined && existing.type !== "BROKER") input.type = input.category;
+  const account = await cashAccountRepository.update(userId, id, input);
+  if (!account) throw new NotFoundError("Account not found");
+  if (input.balance === undefined) return account;
+  await createCashSnapshot(userId, snapshotDate ?? new Date(), [
+    { accountId: id, balance: input.balance, note: account.note },
+  ]);
+  return (await cashAccountRepository.findById(userId, id))!;
+}
+
+/** Create a debt. Its opening amount is its first snapshot, on `snapshotDate` (today by default). */
+export async function createDebt(userId: string, { snapshotDate, ...input }: z.infer<typeof createDebtSchema>) {
+  const debt = await debtRepository.create(userId, input);
+  await createDebtSnapshot(userId, snapshotDate ?? new Date(), [
+    { debtId: debt.id, amount: Number(debt.amount), note: debt.note },
+  ]);
+  return (await debtRepository.findById(userId, debt.id))!;
+}
+
+/**
+ * Update a debt. A new amount is recorded as that day's snapshot
+ * (`snapshotDate`, today by default) and the cached amount follows the newest one.
+ */
+export async function updateDebt(userId: string, id: string, { snapshotDate, ...input }: z.infer<typeof updateDebtSchema>) {
+  const debt = await debtRepository.update(userId, id, input);
+  if (!debt) throw new NotFoundError("Debt not found");
+  if (input.amount === undefined) return debt;
+  await createDebtSnapshot(userId, snapshotDate ?? new Date(), [
+    { debtId: id, amount: input.amount, note: debt.note },
+  ]);
+  return (await debtRepository.findById(userId, id))!;
 }

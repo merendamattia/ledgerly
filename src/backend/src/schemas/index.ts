@@ -94,6 +94,15 @@ export const importInvestmentTxCommitSchema = z.object({
   rows: z.array(importInvestmentTxRowSchema).min(1).max(5000),
 });
 
+/**
+ * Day the value applies to: create/edit records it as that day's snapshot.
+ * Optional (defaults to today); a day in the future is refused.
+ */
+const snapshotDateSchema = z.coerce
+  .date()
+  .refine((date) => date.getTime() <= Date.now() + 86_400_000, "Snapshot date cannot be in the future")
+  .optional();
+
 // --- Debts (liabilities) ----------------------------------------------------
 export const createDebtSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -101,9 +110,13 @@ export const createDebtSchema = z.object({
   currency: z.string().trim().length(3).toUpperCase(),
   amount: z.number().nonnegative(),
   note: z.string().trim().max(280).nullable().optional(),
+  snapshotDate: snapshotDateSchema,
 });
 
-export const updateDebtSchema = createDebtSchema.partial();
+// `.partial()` would keep `type`'s default and reset it to LOAN on every edit.
+export const updateDebtSchema = createDebtSchema
+  .extend({ type: z.string().trim().min(1).max(40).optional() })
+  .partial();
 
 // --- Bulk snapshot import (date,account1,account2,… CSV/TSV) -----------------
 // Each non-date column maps to a target: skip it, point it at an existing cash
@@ -133,33 +146,7 @@ export const snapshotImportCommitSchema = z.object({
 });
 
 // --- Cash snapshots (dated balances) ----------------------------------------
-export const createCashSnapshotSchema = z.object({
-  date: z.coerce.date(),
-  entries: z
-    .array(
-      z.object({
-        accountId: z.string().min(1),
-        balance: z.number(),
-        note: z.string().trim().max(280).nullable().optional(),
-      }),
-    )
-    .min(1),
-});
-
 // --- Debt snapshots (dated amounts) -----------------------------------------
-export const createDebtSnapshotSchema = z.object({
-  date: z.coerce.date(),
-  entries: z
-    .array(
-      z.object({
-        debtId: z.string().min(1),
-        amount: z.number(),
-        note: z.string().trim().max(280).nullable().optional(),
-      }),
-    )
-    .min(1),
-});
-
 // --- Pension funds -----------------------------------------------------------
 export const createPensionFundSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -227,6 +214,7 @@ export const createAccountSchema = z.object({
   currency: z.string().trim().length(3).toUpperCase(),
   balance: z.number().default(0),
   note: z.string().trim().max(280).nullable().optional(),
+  snapshotDate: snapshotDateSchema,
 });
 
 // NOTE: not `createAccountSchema.partial()` — Zod keeps the inner `.default()`
@@ -240,6 +228,7 @@ export const updateAccountSchema = z.object({
   currency: z.string().trim().length(3).toUpperCase().optional(),
   balance: z.number().optional(),
   note: z.string().trim().max(280).nullable().optional(),
+  snapshotDate: snapshotDateSchema,
 });
 
 // --- Categories -------------------------------------------------------------
