@@ -2,8 +2,12 @@
   "name": "ledgerly",
   "version": "2.0.0",
   "private": true,
-  "workspaces": ["src/backend", "src/frontend"],
+  "workspaces": [
+    "src/backend",
+    "src/frontend"
+  ],
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "dev": "bun run dev:backend & bun run dev:worker & bun run dev:frontend & wait",
     "build": "bun --filter '*' build",
     "test": "bun --filter '*' test",
@@ -17,6 +21,7 @@
     "docker:build": "docker compose -f docker-compose.prod.yml --parallel 3 build --builder ledgerly-max3",
     "typecheck": "bun --filter ledgerly-backend typecheck",
     "lint": "bun --filter ledgerly-frontend lint",
-    "verify": "bun run typecheck && bun run lint && bun run test"
+    "verify": "bun run typecheck && bun run lint && bun run test",
+    "check": "bun scripts/check.ts --all"
   }
 }

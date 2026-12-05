@@ -12,7 +12,7 @@ COPY CHANGELOG.md ./CHANGELOG.md
 COPY src/backend ./src/backend
 COPY src/frontend ./src/frontend
 WORKDIR /app/src/backend
-RUN bunx prisma generate
+RUN bun run db:generate
 WORKDIR /app/src/frontend
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
@@ -20,10 +20,12 @@ ARG NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL=https://www.icloud.com/shortcuts/482dbff8
 ENV NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL=$NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL
 RUN bun run build
 
-FROM oven/bun:1.3 AS runtime
+# Runtime ships only the traced standalone server (no node_modules, no sources).
+FROM oven/bun:1.3-slim AS runtime
 WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=build /app ./
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+COPY --from=build /app/src/frontend/.next/standalone ./
 WORKDIR /app/src/frontend
+USER bun
 EXPOSE 3000
-CMD ["bun", "run", "start"]
+CMD ["bun", "server.js"]

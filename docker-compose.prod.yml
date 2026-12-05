@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    command: ["sh", "-c", "bunx prisma migrate deploy && bun run start:worker"]
+    command: ["sh", "-c", "bun run db:deploy && bun run start:worker"]
     environment:
       APP_ENV: ${APP_ENV:-production}
       DATABASE_URL: ${DATABASE_URL}

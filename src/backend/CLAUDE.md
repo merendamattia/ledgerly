@@ -43,4 +43,4 @@ Public sign-up is disabled. The initial administrator is created at startup from
 through the Better Auth admin API, and all financial repositories require the authenticated owner.
 
 ## Commands
-- `bun run dev` (hot reload) · `bun start` · `bun test` · `bunx tsc --noEmit`
+- `bun run dev` (hot reload) · `bun run start` · `bun test` · `bun run typecheck` (Bun only: scripts use `bun --bun`)

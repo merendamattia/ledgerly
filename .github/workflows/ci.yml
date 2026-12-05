@@ -55,13 +55,13 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Generate Prisma client
         working-directory: src/backend
-        run: bunx prisma generate
+        run: bun run db:generate
       - name: Apply migrations
         working-directory: src/backend
-        run: bunx prisma migrate deploy
+        run: bun run db:deploy
       - name: Typecheck
         working-directory: src/backend
-        run: bunx tsc --noEmit
+        run: bun run typecheck
       - name: Test
         working-directory: src/backend
         run: bun test
@@ -83,7 +83,7 @@ jobs:
       # The frontend's typed RPC import needs the backend's generated Prisma types.
       - name: Generate Prisma client
         working-directory: src/backend
-        run: bunx prisma generate
+        run: bun run db:generate
       - name: Lint
         working-directory: src/frontend
         run: bun run lint

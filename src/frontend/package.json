@@ -5,14 +5,15 @@
   "scripts": {
     "generate-release-info": "bun scripts/generate-release-info.ts",
     "predev": "bun run generate-release-info",
-    "dev": "next dev -p 3000",
+    "dev": "bun --bun next dev -p 3000",
     "prebuild": "bun run generate-release-info",
-    "build": "next build",
-    "start": "next start",
+    "build": "bun --bun next build",
+    "start": "bun .next/standalone/src/frontend/server.js",
     "prelint": "bun run generate-release-info",
-    "lint": "eslint",
+    "lint": "bun --bun eslint",
     "pretest": "bun run generate-release-info",
-    "test": "bun test"
+    "test": "bun test",
+    "postbuild": "cp -R .next/static .next/standalone/src/frontend/.next/ && cp -R public .next/standalone/src/frontend/"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
@@ -43,6 +44,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/bun": "^1.3.14",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

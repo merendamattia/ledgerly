@@ -32,10 +32,10 @@ bun run dev
 
 Coding-agent skills are not committed: `skills-lock.json` pins them and `.claude/skills` is a
 symlink to `.agents/skills`, so Codex and Claude Code read the same files. Restore them after
-cloning, and update them with `npx skills update -p -y`:
+cloning, and update them with `bunx skills update -p -y`:
 
 ```bash
-npx skills install --agent codex -y
+bunx skills install --agent codex -y
 ```
 
 The frontend is at <http://localhost:3000> and backend at <http://localhost:3001>.
@@ -63,6 +63,7 @@ manual bookkeeping. Configure it on the worker as described in [Deployment](depl
 | `bun run lint` | Frontend ESLint |
 | `bun run test` | Both workspace test suites |
 | `bun run verify` | Typecheck, lint and tests |
+| `bun run check` | Repository checks on every tracked file (same script as the git hooks) |
 | `bun run build` | Both workspace builds; Next.js also checks frontend types |
 | `bun run docker:build` | Production images with the capped builder below |
 
@@ -77,7 +78,7 @@ as `*.test.ts` and `*.test.tsx`. Use one relevant behavior regression test for n
 then reproduce the applicable CI checks before pushing:
 
 ```bash
-pre-commit run --all-files
+bun run check
 bun run db:deploy
 bun run verify
 bun run build
@@ -91,8 +92,14 @@ Redis 7; its Redis host port is **6379**, whereas local Compose exposes **6380**
 
 The CI backend job generates Prisma, deploys migrations, typechecks, tests and builds.
 The frontend job generates Prisma, lints, tests and builds. The separate
-[pre-commit workflow](../.github/workflows/conventional-commits-check.yaml) runs all hooks and
-validates Conventional Commits. The `commit-msg` hook runs at commit time, not in the all-files pass.
+[checks workflow](../.github/workflows/conventional-commits-check.yaml) runs `bun run check` and
+validates Conventional Commits.
+
+The toolchain is Bun only: no Node, npm or Python. Scripts run Next.js, ESLint, Prisma and `tsc` with
+`bun --bun`. Git hooks live in `.githooks/` (wired by `bun install` through the root `prepare` script):
+`pre-commit` runs [`scripts/check.ts`](../scripts/check.ts) on staged files (whitespace, final newline,
+YAML/JSON, conflict markers, files over 500 KB, ESLint, backend `tsc`), and `commit-msg` checks the
+Conventional Commit subject.
 
 Also exercise the affected API or UI path: authenticate where necessary, confirm actual responses,
 and check for validation/client contract mismatches rather than treating an empty screen as success.
@@ -108,6 +115,11 @@ When Dockerfiles or Compose change, build both images with repository-root conte
 docker build -f src/backend/Dockerfile .
 docker build -f src/frontend/Dockerfile --build-arg NEXT_PUBLIC_API_URL=http://localhost:3001 .
 ```
+
+Both images run on `oven/bun:1.3-slim` as the non-root `bun` user. The frontend ships only the
+Next.js standalone server (`bun server.js`); the backend installs its production dependencies alone
+(`--production --omit peer --filter ledgerly-backend`), with Prisma kept for `migrate deploy`.
+Measured on 2026-12-05: frontend 2.12 GB → 358 MB, backend 2.09 GB → 806 MB.
 
 For local/CI Compose builds, create the capped BuildKit builder once:
 
