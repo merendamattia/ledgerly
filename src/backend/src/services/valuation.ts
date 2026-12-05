@@ -2,7 +2,7 @@ import { settingsRepository } from "../repositories/settings.ts";
 import { cashAccountRepository } from "../repositories/cashAccount.ts";
 import { debtRepository } from "../repositories/debt.ts";
 import { holdingRepository } from "../repositories/holding.ts";
-import { pensionRepository } from "../repositories/pension.ts";
+import { pensionValueHistory } from "./pension.ts";
 import { getFxRate } from "./market/fx.ts";
 import { latestPrices } from "./market/quotes.ts";
 
@@ -31,7 +31,7 @@ export interface NetWorth {
   cash: number; // LIQUIDITY accounts only
   credits: number; // CREDIT accounts (receivables)
   otherAssets: number; // OTHER_ASSET accounts
-  pension: number; // latest official valuation of every pension fund
+  pension: number; // every pension fund: latest valuation marked to its newest unit price
   investments: number;
   debts: number;
   total: number;
@@ -53,7 +53,7 @@ export async function computeNetWorth(
     cashAccountRepository.list(userId),
     holdingRepository.list(userId),
     debtRepository.list(userId),
-    pensionRepository.valuationHistory(userId),
+    pensionValueHistory(userId),
   ]);
 
   const currencies = new Set<string>();
@@ -87,7 +87,7 @@ export async function computeNetWorth(
     else if (account.type !== "BROKER") cash += value;
   }
 
-  // Pension funds: each fund's latest official valuation (history is ascending,
+  // Pension funds: each fund's latest value, marked to unit prices (history is ascending,
   // so the last row per fund wins). No valuation yet → the fund counts 0.
   const latestPension = new Map<string, number>();
   for (const v of pensionValuations) {

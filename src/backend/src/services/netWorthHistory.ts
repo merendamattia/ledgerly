@@ -3,7 +3,7 @@ import { cashSnapshotRepository } from "../repositories/cashSnapshot.ts";
 import { cashAccountRepository } from "../repositories/cashAccount.ts";
 import { debtSnapshotRepository } from "../repositories/debtSnapshot.ts";
 import { debtRepository } from "../repositories/debt.ts";
-import { pensionRepository } from "../repositories/pension.ts";
+import { pensionValueHistory } from "./pension.ts";
 import { getFxRate } from "./market/fx.ts";
 import { computeInvestmentHistory } from "./investmentHistory.ts";
 
@@ -44,7 +44,7 @@ export async function computeNetWorthHistory(
       debtSnapshotRepository.history(userId),
       cashAccountRepository.list(userId),
       debtRepository.list(userId),
-      pensionRepository.valuationHistory(userId),
+      pensionValueHistory(userId),
     ]);
   const invByDate = new Map(inv.map((p) => [p.date, p.value]));
   const accountsById = new Map(accounts.map((a) => [a.id, a]));
@@ -100,7 +100,7 @@ export async function computeNetWorthHistory(
     debtById.set(d.id, arr);
   }
 
-  // Pension: each fund's official valuation applies from its date onward.
+  // Pension: each fund's value (official or unit-price mark) applies from its date onward.
   const pensionByFund = new Map<string, { date: number; value: number }[]>();
   for (const v of pensionVals) {
     const arr = pensionByFund.get(v.fundId) ?? [];

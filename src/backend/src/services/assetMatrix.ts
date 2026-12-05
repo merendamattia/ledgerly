@@ -4,7 +4,7 @@ import { cashAccountRepository } from "../repositories/cashAccount.ts";
 import { debtRepository } from "../repositories/debt.ts";
 import { cashSnapshotRepository } from "../repositories/cashSnapshot.ts";
 import { debtSnapshotRepository } from "../repositories/debtSnapshot.ts";
-import { pensionRepository } from "../repositories/pension.ts";
+import { pensionValueHistory } from "./pension.ts";
 import { tickerRepository } from "../repositories/ticker.ts";
 import { priceRepository } from "../repositories/price.ts";
 import { fxRepository } from "../repositories/fx.ts";
@@ -98,7 +98,7 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
       cashSnapshotRepository.history(userId),
       debtSnapshotRepository.history(userId),
       tickerRepository.list(userId),
-      pensionRepository.valuationHistory(userId),
+      pensionValueHistory(userId),
     ]);
 
   // Current FX per currency in play (cache-first, no provider on this path).
@@ -247,7 +247,7 @@ export async function computeAssetMatrix(userId: string): Promise<AssetMatrix> {
     ).map((v) => v ?? 0),
   });
 
-  // ── Pension rows (official valuations as step functions, current = latest) ──
+  // ── Pension rows (marked valuations as step functions, current = latest) ──
   const pensionStepsByFund = new Map<string, { name: string; currency: string; steps: { date: number; val: number }[] }>();
   for (const v of pensionVals) {
     const entry = pensionStepsByFund.get(v.fundId) ?? { name: v.fund.name, currency: v.fund.currency, steps: [] };

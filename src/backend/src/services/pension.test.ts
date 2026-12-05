@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { pensionSeries, summarizePension, unitPriceReturns, unitPriceStats } from "./pension.ts";
+import { markedValues, pensionSeries, summarizePension, unitPriceStats } from "./pension.ts";
 
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
 // Q1 remittance (3 payslips): 3 × (250 TFR + 20 employee + 60 employer) = 990.
@@ -62,15 +62,29 @@ test("unit price stats: month, year-to-date, 12 months and since the first price
   expect(unitPriceStats([]).latest).toBeNull();
 });
 
-test("unit price returns: per-month changes need the previous month; years chain on December", () => {
-  const years = unitPriceReturns(prices);
-  expect(years.map((y) => y.year)).toEqual([2026, 2025, 2024]);
-  const [y2026, y2025, y2024] = years;
-  expect(y2026.months[0]).toBeCloseTo((25.558 / 25.472 - 1) * 100, 6);
-  expect(y2026.months.slice(2).every((m) => m == null)).toBe(true);
-  expect(y2025.months[10]).toBeNull(); // Oct 2025 missing: no November change
-  expect(y2025.yearPct).toBeCloseTo((25.472 / 23.735 - 1) * 100, 6);
-  // First, partial year: from its first price.
-  expect(y2024.months[10]).toBeNull();
-  expect(y2024.yearPct).toBeCloseTo((23.735 / 23.945 - 1) * 100, 6);
+test("value follows unit prices after a valuation with units, until the next valuation", () => {
+  const vals = [
+    { date: d("2026-05-31"), value: 1000, units: 40 },
+    { date: d("2026-07-31"), value: 1100, units: 42 },
+  ];
+  const ps = [
+    { date: d("2026-05-31"), price: 25 },
+    { date: d("2026-06-30"), price: 26 },
+    { date: d("2026-07-31"), price: 26.2 },
+    { date: d("2026-08-31"), price: 27 },
+  ];
+  const marks = markedValues(vals, ps).map((m) => [m.date.toISOString().slice(0, 10), m.value, m.official]);
+  expect(marks).toEqual([
+    ["2026-05-31", 1000, true],
+    ["2026-06-30", 1040, false], // 40 × 26
+    ["2026-07-31", 1100, true],
+    ["2026-08-31", 1134, false], // 42 × 27
+  ]);
+  // q2 (Jul 16) is covered by the Jul 31 statement; Aug mark keeps that coverage.
+  const s = summarizePension(vals, [q1, q2], ps);
+  expect(s).toMatchObject({ value: 1134, valueDate: "2026-08-31", pending: 0, gain: 1134 - 1980 });
+  const series = pensionSeries(vals, [q1, q2], ps);
+  expect(series.at(-1)).toMatchObject({ date: "2026-08-31", value: 1134, covered: 1980 });
+  // Without units there is nothing to mark.
+  expect(markedValues([{ date: d("2026-05-31"), value: 1000 }], ps)).toHaveLength(1);
 });

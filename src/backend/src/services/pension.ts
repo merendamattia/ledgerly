@@ -24,7 +24,7 @@ export interface PensionPoint {
 }
 
 export interface PensionSummary {
-  value: number | null; // latest official valuation, null before the first
+  value: number | null; // latest valuation marked to the newest unit price, null before the first
   valueDate: string | null;
   units: number | null;
   contributed: { tfr: number; employee: number; employer: number; total: number };
@@ -52,29 +52,54 @@ export interface UnitPriceStats {
   sincePct: number | null;
 }
 
-export interface UnitPriceYear {
-  year: number;
-  /** Jan..Dec: % change of that month's last price vs the previous month's. */
-  months: (number | null)[];
-  /** % for the year: vs the previous year's last price, else the year's first price. */
-  yearPct: number | null;
-}
-
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const pct = (to: number, from: number | null | undefined) =>
   from == null || from === 0 ? null : (to / from - 1) * 100;
 const total = (c: ContributionInput) => c.tfr + c.employee + c.employer;
+const byDate = <T extends { date: Date }>(rows: T[]) => [...rows].sort((a, b) => a.date.getTime() - b.date.getTime());
+
+export interface MarkedValue {
+  date: Date;
+  value: number;
+  /** true for a statement valuation, false for units × a later public unit price. */
+  official: boolean;
+}
 
 /**
- * Pure summary of one fund. Return compares the official value against only the
+ * The fund's value over time: each official valuation, then — when it records its
+ * units — units × every unit price published after it (until the next valuation),
+ * so the value follows the compartment between statements. Oldest first.
+ */
+export function markedValues(
+  valuations: (ValuationInput & { units?: number | null })[],
+  prices: UnitPriceInput[],
+): MarkedValue[] {
+  const vals = byDate(valuations);
+  const ps = byDate(prices);
+  return vals.flatMap((v, i) => {
+    const official = { date: v.date, value: v.value, official: true };
+    if (!v.units) return [official];
+    const from = v.date.getTime();
+    const to = vals[i + 1]?.date.getTime() ?? Infinity;
+    const marks = ps
+      .filter((p) => p.date.getTime() > from && p.date.getTime() < to)
+      .map((p) => ({ date: p.date, value: v.units! * p.price, official: false }));
+    return [official, ...marks];
+  });
+}
+
+/**
+ * Pure summary of one fund. Value is the latest official valuation marked to the
+ * newest unit price (units × price). Return compares it against only the
  * contributions it can already include (dated on/before the valuation), so a
  * remittance credited after the last statement shows as pending, not as a loss.
  */
 export function summarizePension(
   valuations: (ValuationInput & { units?: number | null })[],
   contributions: ContributionInput[],
+  prices: UnitPriceInput[] = [],
 ): PensionSummary {
-  const latest = [...valuations].sort((a, b) => a.date.getTime() - b.date.getTime()).at(-1);
+  const latest = byDate(valuations).at(-1);
   const contributed = { tfr: 0, employee: 0, employer: 0, total: 0 };
   let covered = 0;
   let pending = 0;
@@ -89,10 +114,12 @@ export function summarizePension(
   if (!latest) {
     return { value: null, valueDate: null, units: null, contributed, pending, gain: null, gainPct: null };
   }
-  const gain = latest.value - covered;
+  // Current value follows the unit price; pending contributions bought no units yet.
+  const current = markedValues(valuations, prices).at(-1)!;
+  const gain = current.value - covered;
   return {
-    value: latest.value,
-    valueDate: isoDay(latest.date),
+    value: current.value,
+    valueDate: isoDay(current.date),
     units: latest.units ?? null,
     contributed,
     pending,
@@ -102,19 +129,21 @@ export function summarizePension(
 }
 
 /**
- * Chart series: one point per date with a valuation or a contribution, carrying
- * cumulative contributions by source and the last known official value.
+ * Chart series: one point per date with a valuation, a unit price after a valuation
+ * with units, or a contribution, carrying cumulative contributions by source and
+ * the fund's value at that date (see `markedValues`).
  */
 export function pensionSeries(
-  valuations: ValuationInput[],
+  valuations: (ValuationInput & { units?: number | null })[],
   contributions: ContributionInput[],
+  prices: UnitPriceInput[] = [],
 ): PensionPoint[] {
-  const dates = [...new Set([...valuations, ...contributions].map((e) => isoDay(e.date)))].sort();
-  const vals = [...valuations].sort((a, b) => a.date.getTime() - b.date.getTime());
-  const cons = [...contributions].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const marks = markedValues(valuations, prices);
+  const dates = [...new Set([...marks, ...contributions].map((e) => isoDay(e.date)))].sort();
+  const cons = byDate(contributions);
   const sums = { tfr: 0, employee: 0, employer: 0 };
   let ci = 0;
-  let vi = -1;
+  let mi = -1;
   let covered = 0;
   return dates.map((date) => {
     while (ci < cons.length && isoDay(cons[ci].date) <= date) {
@@ -124,18 +153,18 @@ export function pensionSeries(
       ci++;
     }
     const contributed = sums.tfr + sums.employee + sums.employer;
-    // Every valuation date is in `dates`, so vi advances on its own date.
-    while (vi + 1 < vals.length && isoDay(vals[vi + 1].date) <= date) {
-      vi++;
-      covered = contributed;
+    // Every mark date is in `dates`; only an official valuation absorbs contributions.
+    while (mi + 1 < marks.length && isoDay(marks[mi + 1].date) <= date) {
+      mi++;
+      if (marks[mi].official) covered = contributed;
     }
-    return { date, ...sums, contributed, value: vi >= 0 ? vals[vi].value : null, covered };
+    return { date, ...sums, contributed, value: mi >= 0 ? marks[mi].value : null, covered };
   });
 }
 
 /** Last price of each calendar month, keyed `year * 12 + month`, oldest first. */
 function monthlyCloses(prices: UnitPriceInput[]): Map<number, number> {
-  const sorted = [...prices].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const sorted = byDate(prices);
   const byMonth = new Map<number, number>();
   for (const p of sorted) byMonth.set(p.date.getUTCFullYear() * 12 + p.date.getUTCMonth(), p.price);
   return byMonth;
@@ -147,7 +176,7 @@ function monthlyCloses(prices: UnitPriceInput[]): Map<number, number> {
  * latest month with the same month a year earlier.
  */
 export function unitPriceStats(prices: UnitPriceInput[]): UnitPriceStats {
-  const sorted = [...prices].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const sorted = byDate(prices);
   const last = sorted.at(-1);
   if (!last) return { latest: null, monthPct: null, ytdPct: null, oneYearPct: null, sincePct: null };
   const closes = monthlyCloses(sorted);
@@ -164,27 +193,6 @@ export function unitPriceStats(prices: UnitPriceInput[]): UnitPriceStats {
     oneYearPct: pct(last.price, closes.get(key - 12)),
     sincePct: sorted.length > 1 ? pct(last.price, sorted[0].price) : null,
   };
-}
-
-/** Month-by-month and yearly returns, newest year first. */
-export function unitPriceReturns(prices: UnitPriceInput[]): UnitPriceYear[] {
-  const closes = monthlyCloses(prices);
-  if (closes.size === 0) return [];
-  const keys = [...closes.keys()];
-  const firstYear = Math.floor(Math.min(...keys) / 12);
-  const lastYear = Math.floor(Math.max(...keys) / 12);
-  const years: UnitPriceYear[] = [];
-  for (let year = lastYear; year >= firstYear; year--) {
-    const months = Array.from({ length: 12 }, (_, m) => {
-      const close = closes.get(year * 12 + m);
-      return close == null ? null : pct(close, closes.get(year * 12 + m - 1));
-    });
-    const inYear = keys.filter((k) => Math.floor(k / 12) === year).sort((a, b) => a - b);
-    const end = closes.get(inYear.at(-1)!)!;
-    const base = closes.get(year * 12 - 1) ?? (inYear.length > 1 ? closes.get(inYear[0]) : null);
-    years.push({ year, months, yearPct: pct(end, base) });
-  }
-  return years;
 }
 
 /** Every fund of the user with its history, summary and chart series. */
@@ -216,11 +224,31 @@ export async function listPensionFunds(userId: string) {
       contributions: contributions
         .map((c) => ({ ...c, date: isoDay(c.date), total: total(c) }))
         .reverse(),
-      summary: summarizePension(valuations, contributions),
-      series: pensionSeries(valuations, contributions),
+      summary: summarizePension(valuations, contributions, unitPrices),
+      series: pensionSeries(valuations, contributions, unitPrices),
       unitPrices: unitPrices.map((p) => ({ ...p, date: isoDay(p.date) })).reverse(), // newest first
       unitStats: unitPriceStats(unitPrices),
-      unitReturns: unitPriceReturns(unitPrices),
     };
   });
+}
+
+/**
+ * Every fund's value history for net worth, snapshots and matrices: official
+ * valuations marked to later unit prices, shaped like valuation rows, oldest first.
+ */
+export async function pensionValueHistory(userId: string) {
+  const [rows, priced] = await Promise.all([
+    pensionRepository.valuationHistory(userId),
+    pensionRepository.unitPriceHistory(userId),
+  ]);
+  const prices = new Map(
+    priced.map((f) => [f.id, f.unitPrices.map((p) => ({ date: p.date, price: Number(p.price) }))]),
+  );
+  const byFund = Map.groupBy(rows, (r) => r.fundId);
+  return [...byFund].flatMap(([fundId, vals]) =>
+    markedValues(
+      vals.map((v) => ({ date: v.date, value: Number(v.value), units: v.units == null ? null : Number(v.units) })),
+      prices.get(fundId) ?? [],
+    ).map((m) => ({ fundId, date: m.date, value: m.value, fund: vals[0].fund })),
+  ).sort((a, b) => a.date.getTime() - b.date.getTime());
 }
