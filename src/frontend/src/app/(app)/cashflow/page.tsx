@@ -81,7 +81,7 @@ export default function CashFlowPage() {
   const periodChoices = [
     { value: "12m" as Period, label: t("last12Months"), icon: <CalendarRange /> },
     { value: "this-year" as Period, label: t("thisYear"), icon: <CalendarRange /> },
-    { value: "last-year" as Period, label: resolvePeriod("last-year").label, icon: <CalendarRange /> },
+    { value: "last-year" as Period, label: t("lastYear"), icon: <CalendarRange /> },
     ...Array.from({ length: 36 }, (_, i) => {
       const d = new Date();
       d.setDate(1);
@@ -95,6 +95,7 @@ export default function CashFlowPage() {
   const rp = useMemo(() => {
     const resolved = resolvePeriod(period);
     if (period === "this-year") return { ...resolved, label: t("thisYear") };
+    if (period === "last-year") return { ...resolved, label: t("lastYear") };
     if (period === "12m") return { ...resolved, label: t("last12Months"), prevLabel: t("previous12Months") };
     return resolved;
   }, [period, t]);
@@ -291,6 +292,7 @@ export default function CashFlowPage() {
               expenses={expenseCats.map((c) => ({ label: c.name, value: c.value }))}
               currency={currency}
               isLoading={current.isLoading}
+              fileName={`ledgerly-cash-flow-${rp.from}_${rp.to}`}
             />
           </div>
         </Card>

@@ -381,6 +381,7 @@
     "acrossCategories": "in {count, plural, one {# categoria} other {# categorie}}",
     "thisYear": "Quest'anno",
     "last12Months": "Ultimi 12 mesi",
+    "lastYear": "Anno scorso",
     "previous12Months": "12 mesi precedenti"
   },
   "accountDialog": {
@@ -1151,6 +1152,7 @@
     "netSavings": "Risparmio netto",
     "noCashFlow": "Nessun flusso di cassa nel periodo.",
     "swipe": "Scorri per esplorare →",
+    "downloadImage": "Scarica immagine",
     "allocation": {
       "cash": "Contanti",
       "credits": "Crediti",

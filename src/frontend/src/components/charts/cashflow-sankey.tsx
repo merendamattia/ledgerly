@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { getInstanceByDom } from "echarts/core";
+import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 import {
   EChartsSankeyChart,
@@ -36,6 +39,7 @@ export function CashFlowSankey({
   currency,
   className,
   isLoading = false,
+  fileName = "cash-flow",
 }: {
   income: number;
   expense: number;
@@ -45,10 +49,13 @@ export function CashFlowSankey({
   currency: string;
   className?: string;
   isLoading?: boolean;
+  /** Downloaded image name, without extension. */
+  fileName?: string;
 }) {
   const t = useTranslations("charts");
   const { privateText } = usePrivateNumberFormatter();
   const isMobile = useIsMobile();
+  const plotRef = useRef<HTMLDivElement>(null);
   const money = (value: number) => privateText(formatMoney(value, currency));
 
   const { data, config, rows } = useMemo(() => {
@@ -105,33 +112,80 @@ export function CashFlowSankey({
       <p className="mb-2 text-right text-xs text-muted-foreground sm:hidden">
         {t("swipe")}
       </p>
-      <div className="-mx-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/25">
-        {/* The plot grows with the tallest column so every label keeps its own row. */}
-        <div
-          className="min-w-[560px] p-2 sm:min-w-0 sm:p-3"
-          style={{ height: Math.max(isMobile ? 380 : 460, rows * nodeGap + 120) }}
+      {/* The download icon sits inside the plot's top-right corner, outside the scroller so it stays put. */}
+      <div className="relative">
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          disabled={isLoading}
+          aria-label={t("downloadImage")}
+          title={t("downloadImage")}
+          className="absolute top-2 right-1 z-10 text-muted-foreground"
+          onClick={() => void saveImage(plotRef.current, fileName)}
         >
-          <EChartsSankeyChart
-            data={data}
-            config={config}
-            className="h-full w-full"
-            nodeWidth={isMobile ? 10 : 14}
-            nodePadding={nodeGap}
-            linkCurvature={0.55}
-            isLoading={isLoading}
+          <Download />
+        </Button>
+        <div ref={plotRef} className="-mx-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/25">
+          {/* The plot grows with the tallest column so every label keeps its own row. */}
+          <div
+            className="min-w-[560px] p-2 sm:min-w-0 sm:p-3"
+            style={{ height: Math.max(isMobile ? 380 : 460, rows * nodeGap + 120) }}
           >
-            <EChartsSankeyChart.Tooltip roundness="xl" valueFormatter={money} />
-            <EChartsSankeyChart.Link variant="gradient" />
-            <EChartsSankeyChart.Node radius={5} isClickable>
-              <EChartsSankeyChart.NodeLabel
-                position="outside"
-                showValues={!isMobile}
-                valueFormatter={money}
-              />
-            </EChartsSankeyChart.Node>
-          </EChartsSankeyChart>
+            <EChartsSankeyChart
+              data={data}
+              config={config}
+              className="h-full w-full"
+              nodeWidth={isMobile ? 10 : 14}
+              nodePadding={nodeGap}
+              linkCurvature={0.55}
+              isLoading={isLoading}
+            >
+              <EChartsSankeyChart.Tooltip roundness="xl" valueFormatter={money} />
+              <EChartsSankeyChart.Link variant="gradient" />
+              <EChartsSankeyChart.Node radius={5} isClickable>
+                <EChartsSankeyChart.NodeLabel
+                  position="outside"
+                  showValues={!isMobile}
+                  valueFormatter={money}
+                />
+              </EChartsSankeyChart.Node>
+            </EChartsSankeyChart>
+          </div>
         </div>
       </div>
     </div>
   );
+}
+
+/**
+ * Saves the rendered Sankey as a PNG on the card's own background. Phones get the share sheet
+ * ("Save image" puts it in the gallery); elsewhere the file downloads.
+ */
+async function saveImage(plot: HTMLElement | null, fileName: string) {
+  const mount = plot?.querySelector<HTMLElement>("[_echarts_instance_]");
+  const chart = mount ? getInstanceByDom(mount) : undefined;
+  if (!plot || !chart) return;
+  const surface = plot.closest<HTMLElement>("[data-slot=card]") ?? plot;
+  const url = chart.getDataURL({
+    type: "png",
+    pixelRatio: 2,
+    backgroundColor: getComputedStyle(surface).backgroundColor,
+  });
+  const file = new File([await (await fetch(url)).blob()], `${fileName}.png`, { type: "image/png" });
+  // Touch devices only: desktop share sheets would replace a plain download.
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  // Safari and Firefox read the URL after click() returns.
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
