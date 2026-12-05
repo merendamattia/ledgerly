@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { auth } from "../../core/auth.ts";
 import { config } from "../../core/config.ts";
 import { logger } from "../../core/logger.ts";
+import { isCacheable, serveCached } from "../../core/responseCache.ts";
 import { personalApiTokenRepository } from "../../repositories/personalApiToken.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -23,6 +24,7 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
       403,
     );
   }
+  if (isCacheable(c)) return serveCached(c, next, data.user.id);
   await next();
 });
 

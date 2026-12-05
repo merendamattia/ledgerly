@@ -1,6 +1,7 @@
 import type { CronRun, CronTrigger } from "@prisma/client";
 import { cronRepository } from "../../repositories/cron.ts";
 import { logger } from "../../core/logger.ts";
+import { bumpCacheGeneration } from "../../core/responseCache.ts";
 
 // Default retry policy for scheduled jobs: up to 5 attempts, 30s apart. Manual
 // triggers override maxAttempts to 1 so the HTTP request doesn't hang on retries.
@@ -38,6 +39,23 @@ export async function runTrackedJob(
   if (!job) throw new Error(`Unknown cron job: ${jobKey}`);
 
   const run = await cronRepository.startRun(job.id, triggeredBy);
+  try {
+    return await attemptRuns(job.id, jobKey, run.id, work, triggeredBy, maxAttempts, retryDelayMs);
+  } finally {
+    // Even a failed run may have written part of its work.
+    await bumpCacheGeneration();
+  }
+}
+
+async function attemptRuns(
+  jobId: string,
+  jobKey: string,
+  runId: string,
+  work: () => Promise<number>,
+  triggeredBy: CronTrigger,
+  maxAttempts: number,
+  retryDelayMs: number,
+): Promise<CronRun> {
   const log: string[] = [];
   let lastError = "";
 
@@ -45,9 +63,9 @@ export async function runTrackedJob(
     try {
       const items = await work();
       log.push(`[${stamp()}] attempt ${attempt}/${maxAttempts}: success — ${items} item(s)`);
-      await cronRepository.touchJob(job.id);
+      await cronRepository.touchJob(jobId);
       logger.info("Cron job succeeded", { jobKey, items, attempt, triggeredBy });
-      return cronRepository.finishRun(run.id, "SUCCESS", items, {
+      return cronRepository.finishRun(runId, "SUCCESS", items, {
         attempts: attempt,
         error: null,
         log: log.join("\n"),
@@ -63,14 +81,14 @@ export async function runTrackedJob(
     }
   }
 
-  await cronRepository.touchJob(job.id);
+  await cronRepository.touchJob(jobId);
   logger.error("Cron job failed after retries", {
     jobKey,
     attempts: maxAttempts,
     error: lastError,
     triggeredBy,
   });
-  return cronRepository.finishRun(run.id, "FAILED", 0, {
+  return cronRepository.finishRun(runId, "FAILED", 0, {
     attempts: maxAttempts,
     error: lastError,
     log: log.join("\n"),

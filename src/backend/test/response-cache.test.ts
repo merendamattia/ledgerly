@@ -1,0 +1,124 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { app } from "../src/api/app.ts";
+import { auth } from "../src/core/auth.ts";
+import { prisma } from "../src/core/db.ts";
+import { redis } from "../src/core/redis.ts";
+import { bumpCacheGeneration } from "../src/core/responseCache.ts";
+import { provisionUser } from "../src/services/userProvisioning.ts";
+
+const suffix = `${Date.now()}-${process.pid}`;
+const password = "response-cache-password-123";
+const ownerEmail = `cache-owner-${suffix}@example.com`;
+const otherEmail = `cache-other-${suffix}@example.com`;
+let ownerId = "";
+let otherId = "";
+let ownerCookie = "";
+let otherCookie = "";
+
+async function signIn(email: string) {
+  const response = await auth.handler(
+    new Request("http://localhost:3001/api/auth/sign-in/email", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    }),
+  );
+  const cookie = response.headers.get("set-cookie");
+  if (!cookie) throw new Error("Better Auth did not return a session cookie");
+  return cookie.split(";", 1)[0];
+}
+
+function request(path: string, cookie: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers);
+  headers.set("cookie", cookie);
+  return app.fetch(new Request(`http://localhost${path}`, { ...init, headers }));
+}
+
+async function accountNames(cookie: string) {
+  const response = await request("/api/accounts", cookie);
+  expect(response.status).toBe(200);
+  const accounts = (await response.json()) as { name: string }[];
+  return { cache: response.headers.get("X-Cache"), names: accounts.map((a) => a.name) };
+}
+
+beforeAll(async () => {
+  const owner = await auth.api.createUser({ body: { email: ownerEmail, password, name: "Cache Owner" } });
+  const other = await auth.api.createUser({ body: { email: otherEmail, password, name: "Cache Other" } });
+  ownerId = owner.user.id;
+  otherId = other.user.id;
+  await prisma.user.updateMany({ where: { id: { in: [ownerId, otherId] } }, data: { mustChangePassword: false } });
+  await provisionUser(ownerId);
+  await provisionUser(otherId);
+  ownerCookie = await signIn(ownerEmail);
+  otherCookie = await signIn(otherEmail);
+  await bumpCacheGeneration();
+});
+
+afterAll(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: [ownerId, otherId] } } });
+});
+
+test("a repeated GET is served from Redis until a write bumps the generation", async () => {
+  expect((await accountNames(ownerCookie)).cache).toBe("MISS");
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
+
+  // A write that bypasses the API is invisible until the cache is invalidated:
+  // proof the second read really came from Redis.
+  await prisma.cashAccount.create({ data: { userId: ownerId, name: "Out of band", currency: "EUR" } });
+  const stale = await accountNames(ownerCookie);
+  expect(stale.cache).toBe("HIT");
+  expect(stale.names).not.toContain("Out of band");
+
+  const created = await request("/api/accounts", ownerCookie, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Via API", currency: "EUR" }),
+  });
+  expect(created.status).toBeLessThan(300);
+
+  const fresh = await accountNames(ownerCookie);
+  expect(fresh.cache).toBe("MISS");
+  expect(fresh.names).toEqual(expect.arrayContaining(["Out of band", "Via API"]));
+});
+
+test("entries are per user", async () => {
+  await accountNames(ownerCookie);
+  const other = await accountNames(otherCookie);
+  expect(other.cache).toBe("MISS");
+  expect(other.names).not.toContain("Via API");
+});
+
+test("a malformed entry is a miss, not an error", async () => {
+  await accountNames(ownerCookie);
+  const keys = await redis.keys(`ledgerly:*:resp:*:${ownerId}:*`);
+  expect(keys.length).toBeGreaterThan(0);
+  await Promise.all(keys.map((key) => redis.set(key, "{not json", "EX", 60)));
+  const result = await accountNames(ownerCookie);
+  expect(result.cache).toBe("MISS");
+  expect(result.names).toContain("Via API");
+});
+
+test("live job state is never cached", async () => {
+  const response = await request("/api/analysis", ownerCookie);
+  expect(response.headers.get("X-Cache")).toBeNull();
+});
+
+test("reads and writes keep working while Redis is down", async () => {
+  redis.disconnect();
+  try {
+    const started = performance.now();
+    const result = await accountNames(ownerCookie);
+    expect(result.cache).toBe("MISS");
+    expect(result.names).toContain("Via API");
+    const created = await request("/api/accounts", ownerCookie, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Offline write", currency: "EUR" }),
+    });
+    expect(created.status).toBeLessThan(300);
+    expect(performance.now() - started).toBeLessThan(2_000);
+  } finally {
+    await redis.connect();
+  }
+  expect((await accountNames(ownerCookie)).names).toContain("Offline write");
+});

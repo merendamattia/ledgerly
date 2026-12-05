@@ -22,6 +22,10 @@ utils/      pure helpers (no I/O)
 - Routes must not touch Prisma directly — go through a repository via a service.
 - Providers are called only by `services/market` (backfill + nightly cron). Read paths
   (`quotes.latestPrice`, `fx.getFxRate`) are cache-first: Redis → Postgres, never a provider.
+- Authenticated GETs are served from a Redis response cache (`core/responseCache.ts`, 5 min TTL,
+  `X-Cache: HIT|MISS`). Any non-GET request, worker job, cron run or restart bumps one generation
+  counter, so writes show up on the next read. A writer outside those paths must call
+  `bumpCacheGeneration()` after it commits. Live job state (`/analysis`, `/cron`) is not cached.
 - Throw `AppError`/`NotFoundError`/`ConflictError` (`core/errors.ts`); `app.onError` maps them.
 - Keep every route chained on the exported app so `AppType` stays accurate for the RPC client.
 
