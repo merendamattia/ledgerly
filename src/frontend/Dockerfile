@@ -24,7 +24,8 @@ RUN bun run build
 FROM oven/bun:1.3-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
-COPY --from=build /app/src/frontend/.next/standalone ./
+# Owned by `bun` so Next can write its runtime cache (.next/cache: ISR, optimized images).
+COPY --from=build --chown=bun:bun /app/src/frontend/.next/standalone ./
 WORKDIR /app/src/frontend
 USER bun
 EXPOSE 3000
