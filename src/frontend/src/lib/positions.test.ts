@@ -32,3 +32,8 @@ test.each([
 ] as const)("sortPositions orders %s with desc=%s and breaks ties by ascending name", (key, desc, expected) => {
   expect(sortPositions(positions, { key, desc }).map((row) => row.name)).toEqual([...expected]);
 });
+
+test("the class column sorts by the label shown, not by its stored key", () => {
+  const labels = { BOND: "Obbligazione", CRYPTO: "Criptovaluta", ETF: "ETF" };
+  expect(sortPositions(rows, { key: "type", desc: false }, labels).map((r) => r.type)).toEqual(["CRYPTO", "CRYPTO", "ETF", "BOND"]);
+});

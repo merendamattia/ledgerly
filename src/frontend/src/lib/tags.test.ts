@@ -15,3 +15,7 @@ test("stripTags returns an empty note when it contains multiple tags and whitesp
 test("stripTags keeps sentence punctuation attached after removing a tag", () => {
   expect(stripTags("#work Lunch #client, then coffee! #travel")).toBe("Lunch, then coffee!");
 });
+
+test("stripTags leaves a note without tags as it was written", () => {
+  expect(stripTags("cena con amici :)")).toBe("cena con amici :)");
+});

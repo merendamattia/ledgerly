@@ -181,6 +181,15 @@ export function formatDateTime(value: string | Date, { seconds = false }: { seco
   }).format(date);
 }
 
+/** Time of day for logs, e.g. "09:08:07"; `seconds` for audit trails. */
+export function formatTime(value: string | Date, { seconds = false }: { seconds?: boolean } = {}): string {
+  return cachedDateFormatter(seconds ? "time-seconds" : "time", {
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(seconds ? { second: "2-digit" as const } : {}),
+  }).format(toDate(value));
+}
+
 /**
  * Elapsed time between a run's start and finish, e.g. "820 ms" / "3.4 s".
  * Returns "—" when the run is still in flight (no finish time).

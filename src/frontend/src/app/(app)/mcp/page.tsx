@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { McpSettings } from "@/components/mcp-settings";
 import { useMcpLogs, useMcpTokens, type McpLogEntry, type McpLogFilters } from "@/hooks/use-mcp-tokens";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatTime } from "@/lib/format";
 
 const PAGE = 50;
 type Outcome = "all" | "ok" | "error" | "denied";
@@ -105,15 +105,12 @@ export default function McpPage() {
     {
       header: t("time"),
       // Date over time on a phone, one line from md up.
-      cell: (row) => {
-        const [day, time] = formatDateTime(row.createdAt, { seconds: true }).split(", ");
-        return (
-          <span className="flex flex-col whitespace-nowrap tabular-nums md:flex-row md:gap-1">
-            <span>{time ? `${day},` : day}</span>
-            {time ? <span>{time}</span> : null}
-          </span>
-        );
-      },
+      cell: (row) => (
+        <span className="flex flex-col whitespace-nowrap tabular-nums md:flex-row md:gap-1">
+          <span>{formatDate(row.createdAt)},</span>
+          <span>{formatTime(row.createdAt, { seconds: true })}</span>
+        </span>
+      ),
     },
     {
       header: t("request"),

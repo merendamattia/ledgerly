@@ -121,8 +121,8 @@ export default function InvestmentsPage() {
     );
   const filteredHoldings = useMemo(
     () =>
-      sortPositions(classFilter === "ALL" ? holdings : holdings.filter((h) => h.type === classFilter), sort),
-    [classFilter, holdings, sort],
+      sortPositions(classFilter === "ALL" ? holdings : holdings.filter((h) => h.type === classFilter), sort, tickerTypes),
+    [classFilter, holdings, sort, tickerTypes],
   );
   const classLabel = (cls: string) => tickerTypes[cls as keyof typeof tickerTypes] ?? cls;
   const classes = [
@@ -257,7 +257,7 @@ export default function InvestmentsPage() {
                     type="button"
                     onClick={() => sortBy(key)}
                     className={cn(
-                      "flex items-center gap-1 uppercase transition-colors outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline",
+                      "flex items-center gap-1 uppercase transition-colors outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                       key !== "name" && key !== "type" && "justify-end",
                       active && "text-foreground",
                     )}

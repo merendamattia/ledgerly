@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatMonthYear,
   formatNumber,
+  formatTime,
   titleCase,
   setFormatLocale,
   toDate,
@@ -97,4 +98,9 @@ test("formatDateTime can show seconds without affecting minute-only formatting i
   expect(formatDateTime(time, { seconds: true })).toMatch(/^14 giu 2026.*09:08:07$/);
   expect(formatDateTime(time)).toMatch(/^14 giu 2026.*09:08$/);
   expect(formatDateTime(time, { seconds: false })).toBe(formatDateTime(time));
+});
+
+test("formatTime gives the time of day alone, with seconds for audit rows", () => {
+  expect(formatTime(new Date(2026, 5, 14, 9, 8, 7), { seconds: true })).toBe("09:08:07");
+  expect(formatTime(new Date(2026, 5, 14, 9, 8, 7))).toBe("09:08");
 });

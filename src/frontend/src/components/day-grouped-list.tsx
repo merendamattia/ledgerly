@@ -63,7 +63,14 @@ export function DayGroupedList<T>({
     layout();
     const observer = new ResizeObserver(layout);
     observer.observe(list);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      // No longer fitting (the cards stacked): every row shows again.
+      for (const el of list.querySelectorAll<HTMLElement>("[data-row], [data-group]")) {
+        el.hidden = false;
+        delete el.dataset.lastVisible;
+      }
+    };
   }, [fit, items]);
   return (
     <div ref={ref} className={cn(fit && "h-full overflow-hidden")}>
