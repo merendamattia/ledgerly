@@ -51,7 +51,7 @@ export const pensionRoutes = new Hono<AppEnv>()
     return c.json({ id: row.id }, 201);
   })
   .post("/funds/:id/valuations/import", zValidator("json", importPensionValuationsSchema), async (c) => {
-    const imported = await pensionRepository.upsertValuations(
+    const imported = await pensionRepository.replaceValuations(
       c.get("user").id,
       c.req.param("id"),
       c.req.valid("json").rows,

@@ -88,17 +88,16 @@ export const pensionRepository = {
     });
   },
 
-  /** Many valuations at once, each replacing the one already on its date. Returns how many, null without the fund. */
-  upsertValuations(userId: string, fundId: string, rows: ValuationData[]) {
+  /**
+   * Many valuations at once, each replacing the one already on its date (the last row of a date
+   * wins). Two statements whatever the size of the table. Returns how many days, null without the fund.
+   */
+  replaceValuations(userId: string, fundId: string, rows: ValuationData[]) {
+    const byDay = new Map(rows.map((row) => [row.date.getTime(), row]));
     return withLockedFund(userId, fundId, async (tx) => {
-      for (const { date, ...fields } of rows) {
-        await tx.pensionValuation.upsert({
-          where: { fundId_date: { fundId, date } },
-          create: { fundId, date, ...fields },
-          update: fields,
-        });
-      }
-      return rows.length;
+      await tx.pensionValuation.deleteMany({ where: { fundId, date: { in: [...byDay.values()].map((row) => row.date) } } });
+      await tx.pensionValuation.createMany({ data: [...byDay.values()].map((row) => ({ ...row, fundId })) });
+      return byDay.size;
     });
   },
 

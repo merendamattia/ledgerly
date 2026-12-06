@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { markedValues, pensionSeries, summarizePension, unitPriceStats } from "./pension.ts";
+import { Prisma } from "@prisma/client";
+import { markedValues, newContributions, pensionSeries, summarizePension, unitPriceStats } from "./pension.ts";
 
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
 // Q1 remittance (3 payslips): 3 × (250 TFR + 20 employee + 60 employer) = 990.
@@ -87,4 +88,17 @@ test("value follows unit prices after a valuation with units, until the next val
   expect(series.at(-1)).toMatchObject({ date: "2026-08-31", value: 1134, covered: 1980 });
   // Without units there is nothing to mark.
   expect(markedValues([{ date: d("2026-05-31"), value: 1000 }], ps)).toHaveLength(1);
+});
+
+test("an imported contribution is new unless an equal one is recorded, counted one for one", () => {
+  const day = new Date("2026-01-31T00:00:00Z");
+  const recorded = (tfr: string, note: string | null = null) =>
+    ({ date: day, tfr: new Prisma.Decimal(tfr), employee: new Prisma.Decimal("0"), employer: new Prisma.Decimal("0"), note });
+  const row = (tfr: number, note: string | null = null) => ({ date: day, tfr, employee: 0, employer: 0, note });
+  // Sent again: nothing is new. A second equal row is a second payment.
+  expect(newContributions([recorded("152.30")], [row(152.3)])).toEqual([]);
+  expect(newContributions([recorded("152.30")], [row(152.3), row(152.3)])).toHaveLength(1);
+  expect(newContributions([recorded("152.30", "payslip")], [row(152.3, "bonus")])).toHaveLength(1);
+  // 0.015 is stored as 0.02: it must match what the column holds, not the float's 0.01.
+  expect(newContributions([recorded("0.02")], [row(0.015)])).toEqual([]);
 });

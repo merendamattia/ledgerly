@@ -86,12 +86,13 @@ export const investmentImportService = {
         quantity: row.quantity,
         price: row.price,
       });
+      // Skipped rows count too: sending a table again after a failed recompute repairs the positions.
+      touched.add(row.tickerId);
       if (seen.has(key)) {
         skipped++;
         continue;
       }
       seen.add(key);
-      touched.add(row.tickerId);
       data.push({
         tickerId: row.tickerId,
         cashAccountId: row.cashAccountId,
@@ -104,10 +105,8 @@ export const investmentImportService = {
       });
     }
 
-    if (data.length > 0) {
-      await investmentTransactionRepository.createMany(userId, data);
-      await Promise.all([...touched].map((tickerId) => recomputeHolding(userId, tickerId)));
-    }
+    if (data.length > 0) await investmentTransactionRepository.createMany(userId, data);
+    await Promise.all([...touched].map((tickerId) => recomputeHolding(userId, tickerId)));
 
     return { imported: data.length, skipped };
   },

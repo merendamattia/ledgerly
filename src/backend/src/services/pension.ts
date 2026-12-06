@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { pensionRepository } from "../repositories/pension.ts";
 
 export interface ValuationInput {
@@ -195,10 +196,10 @@ export function unitPriceStats(prices: UnitPriceInput[]): UnitPriceStats {
   };
 }
 
-/** Every fund of the user with its history, summary and chart series. */
 type ContributionRow = { date: Date; tfr: unknown; employee: unknown; employer: unknown; note?: string | null };
-const contributionKey = (c: ContributionRow) =>
-  [isoDay(c.date), Number(c.tfr).toFixed(2), Number(c.employee).toFixed(2), Number(c.employer).toFixed(2), c.note ?? ""].join("|");
+// Two decimals as the column rounds them: 0.015 is stored as 0.02, where the float's own toFixed says 0.01.
+const cents = (amount: unknown) => new Prisma.Decimal(String(amount)).toFixed(2);
+const contributionKey = (c: ContributionRow) => [isoDay(c.date), cents(c.tfr), cents(c.employee), cents(c.employer), c.note ?? ""].join("|");
 
 /**
  * The rows of an imported table that are not recorded yet. Contributions have no natural key, so a
@@ -226,6 +227,7 @@ export async function importPensionContributions(
   return imported == null ? null : { imported, skipped: rows.length - imported };
 }
 
+/** Every fund of the user with its history, summary and chart series. */
 export async function listPensionFunds(userId: string) {
   const funds = await pensionRepository.listFunds(userId);
   return funds.map((fund) => {
