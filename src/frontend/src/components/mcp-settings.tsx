@@ -82,6 +82,68 @@ export function ChoiceField<T extends string>({
   );
 }
 
+const LEVELS: Level[] = ["none", "read", "write"];
+
+/** The scopes chosen per area, plus "delete" when asked for and some area can write. */
+export function scopesOf(levels: Record<Area, Level>, deletions: "no" | "yes") {
+  const areaScopes = AREAS.flatMap((area) => (levels[area] === "none" ? [] : [`${area}:${levels[area]}` as const]));
+  const canDelete = areaScopes.some((scope) => scope.endsWith(":write"));
+  return [...areaScopes, ...(canDelete && deletions === "yes" ? (["delete"] as const) : [])];
+}
+
+/**
+ * One level picker per area, then Deletions: the new-token dialog and the OAuth consent page.
+ * `offered` limits an area's levels (consent offers only what the app asked for); an area with
+ * nothing but "none" is left out, and Deletions shows only when `onDeletionsChange` is given.
+ */
+export function ScopeFields({
+  idPrefix,
+  levels,
+  onLevelsChange,
+  deletions,
+  onDeletionsChange,
+  offered = () => LEVELS,
+}: {
+  idPrefix: string;
+  levels: Record<Area, Level>;
+  onLevelsChange: (levels: Record<Area, Level>) => void;
+  deletions: "no" | "yes";
+  onDeletionsChange?: (deletions: "no" | "yes") => void;
+  offered?: (area: Area) => Level[];
+}) {
+  const t = useTranslations("mcp");
+  const labels: Record<Level, string> = { none: t("levelNone"), read: t("levelRead"), write: t("levelWrite") };
+  const canDelete = AREAS.some((area) => levels[area] === "write");
+  return (
+    <>
+      {AREAS.map((area) => {
+        const levelsHere = offered(area);
+        return levelsHere.length > 1 ? (
+          <ChoiceField
+            key={area}
+            id={`${idPrefix}-${area}`}
+            label={t(`area.${area}`)}
+            help={t(`areaHelp.${area}`)}
+            value={levels[area]}
+            items={Object.fromEntries(levelsHere.map((level) => [level, labels[level]])) as Record<Level, string>}
+            onChange={(level) => onLevelsChange({ ...levels, [area]: level })}
+          />
+        ) : null;
+      })}
+      {onDeletionsChange ? (
+        <ChoiceField
+          id={`${idPrefix}-deletions`}
+          label={t("deletions")}
+          help={t("deletionsHelp")}
+          value={canDelete ? deletions : "no"}
+          items={{ no: t("deletionsNo"), yes: t("deletionsYes") }}
+          onChange={onDeletionsChange}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function NewTokenDialog({
   open,
   onOpenChange,
@@ -97,13 +159,12 @@ function NewTokenDialog({
   const [levels, setLevels] = useState<Record<Area, Level>>({ activity: "read", wealth: "read", insights: "read" });
   const [deletions, setDeletions] = useState<"no" | "yes">("no");
   const [expiry, setExpiry] = useState<"7" | "30" | "90" | "365">("30");
-  const levelItems: Record<Level, string> = { none: t("levelNone"), read: t("levelRead"), write: t("levelWrite") };
   const expiryItems = Object.fromEntries(EXPIRY_DAYS.map((d) => [String(d), t("days", { count: d })])) as Record<
     typeof expiry,
     string
   >;
-  const scopes = AREAS.flatMap((area) => (levels[area] === "none" ? [] : [`${area}:${levels[area]}`]));
-  const canCreate = name.trim().length > 0 && scopes.length > 0 && !create.isPending;
+  const scopes = scopesOf(levels, deletions);
+  const canCreate = name.trim().length > 0 && scopes.some((scope) => scope !== "delete") && !create.isPending;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -111,7 +172,7 @@ function NewTokenDialog({
     try {
       const result = await create.mutateAsync({
         name: name.trim(),
-        scopes: [...scopes, ...(deletions === "yes" ? ["delete"] : [])] as CreateMcpTokenInput["scopes"],
+        scopes,
         expiresInDays: Number(expiry) as CreateMcpTokenInput["expiresInDays"],
       });
       onCreated(result.token);
@@ -135,24 +196,12 @@ function NewTokenDialog({
               <FieldLabel htmlFor="mcp-token-name">{t("name")}</FieldLabel>
               <Input id="mcp-token-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} required />
             </Field>
-            {AREAS.map((area) => (
-              <ChoiceField
-                key={area}
-                id={`mcp-area-${area}`}
-                label={t(`area.${area}`)}
-                help={t(`areaHelp.${area}`)}
-                value={levels[area]}
-                items={levelItems}
-                onChange={(level) => setLevels((current) => ({ ...current, [area]: level }))}
-              />
-            ))}
-            <ChoiceField
-              id="mcp-deletions"
-              label={t("deletions")}
-              help={t("deletionsHelp")}
-              value={deletions}
-              items={{ no: t("deletionsNo"), yes: t("deletionsYes") }}
-              onChange={setDeletions}
+            <ScopeFields
+              idPrefix="mcp-area"
+              levels={levels}
+              onLevelsChange={setLevels}
+              deletions={deletions}
+              onDeletionsChange={setDeletions}
             />
             <ChoiceField id="mcp-expiry" label={t("expiry")} value={expiry} items={expiryItems} onChange={setExpiry} />
           </FieldGroup>
@@ -189,11 +238,12 @@ function ScopeBadges({ scopes }: { scopes: readonly string[] }) {
   );
 }
 
-const hostOf = (uri: string) => {
+/** The host of a client-reported URL, or the text itself when it isn't one. */
+export const hostOf = (uri: string | null) => {
   try {
-    return new URL(uri).host;
+    return uri ? new URL(uri).host : "";
   } catch {
-    return uri;
+    return uri ?? "";
   }
 };
 

@@ -17,6 +17,10 @@ const INSTRUCTIONS =
   "dates are ISO (YYYY-MM-DD). Look ids up with the list_* tools before creating or editing. " +
   "Only the tools this token's scopes allow are listed.";
 
+let apiApp: (typeof import("../app.ts"))["app"] | undefined;
+
+const toolError = (text: string): CallToolResult => ({ isError: true, content: [{ type: "text", text }] });
+
 /** Runs one tool as an in-process call to the API route it points at. */
 async function callTool(
   tool: McpTool,
@@ -45,10 +49,10 @@ async function callTool(
   });
   internalPrincipals.set(request, principal.user);
   // Imported lazily: app.ts mounts the MCP route, which loads this module.
-  const { app } = await import("../app.ts");
-  const response = await app.fetch(request);
+  apiApp ??= (await import("../app.ts")).app;
+  const response = await apiApp.fetch(request);
   const text = await response.text();
-  if (!response.ok) return { isError: true, content: [{ type: "text", text: `HTTP ${response.status}: ${text}` }] };
+  if (!response.ok) return toolError(`HTTP ${response.status}: ${text}`);
   if (tool.project && text) {
     return { content: [{ type: "text", text: JSON.stringify(tool.project(JSON.parse(text), principal.scopes)) }] };
   }
@@ -66,40 +70,55 @@ function jsonSchema(tool: McpTool) {
   }) as { type: "object"; [key: string]: unknown };
 }
 
-const toolError = (text: string): CallToolResult => ({ isError: true, content: [{ type: "text", text }] });
+// Built once: the argument validator and the tools/list entry of every tool never change.
+const COMPILED = new Map(
+  MCP_TOOLS.map((tool) => [
+    tool.name,
+    {
+      tool,
+      input: inputSchema(tool),
+      listing: {
+        name: tool.name,
+        description: tool.description,
+        inputSchema: jsonSchema(tool),
+        annotations: {
+          readOnlyHint: tool.level === "read",
+          // Edits overwrite what was there; creations only add.
+          destructiveHint: tool.level === "delete" || tool.method === "PUT" || tool.method === "PATCH",
+          openWorldHint: tool.name === "search_assets", // asks the market data provider
+        },
+      },
+    },
+  ]),
+);
 
 /** Answers one MCP HTTP request (stateless: a fresh server per request) with the tools the scopes allow. */
-export async function handleMcpRequest(request: Request, principal: { user: AuthUser; scopes: string[] }) {
-  const tools = MCP_TOOLS.filter((tool) => allows(principal.scopes, tool));
+export async function handleMcpRequest(
+  request: Request,
+  principal: { user: AuthUser; scopes: string[] },
+  /** The body the endpoint already read; the transport answers -32700 itself when it is undefined. */
+  parsedBody: unknown,
+) {
+  const allowed = [...COMPILED.values()].filter(({ tool }) => allows(principal.scopes, tool));
   const server = new Server(
     { name: "ledgerly", version: "1.0.0" },
     { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
   );
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: tools.map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      inputSchema: jsonSchema(tool),
-      annotations: {
-        readOnlyHint: tool.level === "read",
-        // Edits overwrite what was there; creations only add.
-        destructiveHint: tool.level === "delete" || tool.method === "PUT" || tool.method === "PATCH",
-        openWorldHint: tool.name === "search_assets", // asks the market data provider
-      },
-    })),
-  }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: allowed.map((entry) => entry.listing) }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     // A tool outside the token's scopes is unknown to it: checked here, not only hidden from the list.
-    const tool = tools.find((t) => t.name === params.name);
-    if (!tool) throw new McpError(ErrorCode.InvalidParams, `Unknown tool, or not allowed by this token's scopes: ${params.name}`);
-    const args = inputSchema(tool).safeParse(params.arguments ?? {});
+    const entry = COMPILED.get(params.name);
+    if (!entry || !allows(principal.scopes, entry.tool)) {
+      throw new McpError(ErrorCode.InvalidParams, `Unknown tool, or not allowed by this token's scopes: ${params.name}`);
+    }
+    const args = entry.input.safeParse(params.arguments ?? {});
     if (!args.success) return toolError(z.prettifyError(args.error));
-    return callTool(tool, args.data, principal);
+    return callTool(entry.tool, args.data, principal);
   });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
   await server.connect(transport);
-  return transport.handleRequest(request);
+  return transport.handleRequest(request, { parsedBody });
 }

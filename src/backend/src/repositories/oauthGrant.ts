@@ -10,14 +10,18 @@ export const oauthGrantRepository = {
   async findAccessToken(token: string) {
     const row = await prisma.oauthAccessToken.findUnique({
       where: { token: hashToken(token) },
-      include: { client: { select: { clientId: true, name: true, disabled: true } }, user: true },
+      include: {
+        client: { select: { clientId: true, name: true, disabled: true } },
+        user: { include: { settings: { select: { mcpEnabled: true }, take: 1 } } },
+      },
     });
     if (!row?.user) return null;
-    const [consent, settings] = await Promise.all([
-      prisma.oauthConsent.findUnique({ where: { userId_clientId: { userId: row.user.id, clientId: row.clientId } }, select: { scopes: true } }),
-      prisma.settings.findUnique({ where: { userId: row.user.id }, select: { mcpEnabled: true } }),
-    ]);
-    return { ...row, consentScopes: consent?.scopes ?? null, enabled: settings?.mcpEnabled ?? false };
+    const consent = await prisma.oauthConsent.findUnique({
+      where: { userId_clientId: { userId: row.user.id, clientId: row.clientId } },
+      select: { scopes: true },
+    });
+    const { settings, ...user } = row.user;
+    return { ...row, user, consentScopes: consent?.scopes ?? null, enabled: settings[0]?.mcpEnabled ?? false };
   },
 
   /** Apps the user authorized, with the scopes granted and the latest token. */
@@ -27,24 +31,21 @@ export const oauthGrantRepository = {
       include: { client: { select: { clientId: true, name: true, uri: true, redirectUris: true } } },
       orderBy: { createdAt: "desc" },
     });
-    return Promise.all(
-      consents.map(async (consent) => {
-        const latest = await prisma.oauthAccessToken.findFirst({
-          where: { userId, clientId: consent.clientId },
-          orderBy: { createdAt: "desc" },
-          select: { createdAt: true },
-        });
-        return {
-          clientId: consent.clientId,
-          name: consent.client.name ?? consent.clientId,
-          uri: consent.client.uri,
-          redirectUris: consent.client.redirectUris,
-          scopes: consent.scopes,
-          authorizedAt: consent.createdAt?.toISOString() ?? null,
-          lastTokenAt: latest?.createdAt?.toISOString() ?? null,
-        };
-      }),
-    );
+    const latest = await prisma.oauthAccessToken.groupBy({
+      by: ["clientId"],
+      where: { userId },
+      _max: { createdAt: true },
+    });
+    const lastTokenAt = new Map(latest.map((row) => [row.clientId, row._max.createdAt]));
+    return consents.map((consent) => ({
+      clientId: consent.clientId,
+      name: consent.client.name ?? consent.clientId,
+      uri: consent.client.uri,
+      redirectUris: consent.client.redirectUris,
+      scopes: consent.scopes,
+      authorizedAt: consent.createdAt?.toISOString() ?? null,
+      lastTokenAt: lastTokenAt.get(consent.clientId)?.toISOString() ?? null,
+    }));
   },
 
   /**

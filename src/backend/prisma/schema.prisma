@@ -863,6 +863,7 @@ model OauthRefreshToken {
   scopes       String[]
   accessTokens OauthAccessToken[]
 
+  @@index([userId, clientId])
   @@map("oauth_refresh_token")
 }
 
@@ -882,6 +883,7 @@ model OauthAccessToken {
   createdAt   DateTime?
   scopes      String[]
 
+  @@index([userId, clientId, createdAt])
   @@map("oauth_access_token")
 }
 

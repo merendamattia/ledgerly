@@ -425,7 +425,6 @@ export const changePasswordSchema = z
 export const MCP_AREAS = ["activity", "wealth", "insights"] as const;
 export type McpArea = (typeof MCP_AREAS)[number];
 export const MCP_SCOPES = [...MCP_AREAS.flatMap((a) => [`${a}:read`, `${a}:write`] as const), "delete"] as const;
-export type McpScope = (typeof MCP_SCOPES)[number];
 export const MCP_EXPIRY_DAYS = [7, 30, 90, 365] as const;
 
 const mcpScopesSchema = z
@@ -438,10 +437,6 @@ export const createMcpTokenSchema = z.object({
   scopes: mcpScopesSchema,
   expiresInDays: z.literal(MCP_EXPIRY_DAYS),
 });
-
-export const updateMcpTokenSchema = z
-  .object({ name: z.string().trim().min(1).max(60).optional(), scopes: mcpScopesSchema.optional() })
-  .refine((v) => v.name !== undefined || v.scopes !== undefined, { message: "Nothing to update" });
 
 export const mcpAuditLogQuerySchema = z.object({
   tokenId: z.string().min(1).optional(),

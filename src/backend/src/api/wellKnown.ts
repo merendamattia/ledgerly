@@ -1,14 +1,9 @@
 import { Hono } from "hono";
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider";
-import { auth } from "../core/auth.ts";
-import { config } from "../core/config.ts";
+import { auth, MCP_RESOURCE, OAUTH_ISSUER } from "../core/auth.ts";
 import { MCP_SCOPES } from "../schemas/index.ts";
 
 // OAuth discovery lives at the origin root, outside the /api base path.
-const origin = new URL(config.BETTER_AUTH_URL).origin;
-export const MCP_RESOURCE = `${origin}/api/mcp`;
-export const MCP_RESOURCE_METADATA = `${origin}/.well-known/oauth-protected-resource/api/mcp`;
-const ISSUER = `${origin}/api/auth`;
 
 const authServerMetadata = oauthProviderAuthServerMetadata(auth, {
   headers: { "Access-Control-Allow-Origin": "*" },
@@ -19,7 +14,7 @@ const protectedResource = () =>
   Response.json(
     {
       resource: MCP_RESOURCE,
-      authorization_servers: [ISSUER],
+      authorization_servers: [OAUTH_ISSUER],
       scopes_supported: [...MCP_SCOPES, "offline_access"],
       bearer_methods_supported: ["header"],
       resource_name: "Ledgerly",

@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { KeyRound, ListFilter } from "lucide-react";
+import { KeyRound, ListFilter, RefreshCw } from "lucide-react";
 import { DataTable, type Column } from "@/components/data-table";
 import { FilterChoice } from "@/components/filter-choice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { McpSettings } from "@/components/mcp-settings";
@@ -23,8 +24,9 @@ function OutcomeBadge({ outcome }: { outcome: string }) {
 }
 
 const client = (row: McpLogEntry) => [row.clientName, row.clientVersion].filter(Boolean).join(" ") || "—";
-// ponytail: the first X-Forwarded-For hop is the caller when Ledgerly sits behind a proxy; both stay in the detail view.
-const callerIp = (row: McpLogEntry) => row.forwardedFor?.split(",")[0]?.trim() || row.ip || "—";
+// The last X-Forwarded-For hop is the one the reverse proxy appended (earlier hops are client-supplied),
+// the same address the backend rate-limits on; both raw values stay in the detail view.
+const callerIp = (row: McpLogEntry) => row.forwardedFor?.split(",").at(-1)?.trim() || row.ip || "—";
 
 /** Every field of one audit row, arguments included. */
 function LogDetail({ entry, onClose }: { entry: McpLogEntry | null; onClose: () => void }) {
@@ -32,7 +34,9 @@ function LogDetail({ entry, onClose }: { entry: McpLogEntry | null; onClose: () 
   if (!entry) return null;
   const rows: [string, string | number | null][] = [
     [t("time"), `${formatDateTime(entry.createdAt)} · ${entry.createdAt}`],
-    [t("token"), entry.tokenName ? `${entry.tokenName} (${entry.tokenPrefix}…)` : "—"],
+    [t("token"), entry.tokenName ? (entry.tokenPrefix ? `${entry.tokenName} (${entry.tokenPrefix}…)` : entry.tokenName) : "—"],
+    [t("authMethod"), t(entry.authMethod === "oauth" ? "authOauth" : "authToken")],
+    [t("oauthClientId"), entry.oauthClientId],
     [t("client"), client(entry)],
     [t("method"), entry.method],
     [t("tool"), entry.toolName],
@@ -91,8 +95,8 @@ export default function McpPage() {
   const [selected, setSelected] = useState<McpLogEntry | null>(null);
   const filters: McpLogFilters = {
     limit,
-    ...(tokenId !== "all" ? { tokenId } : {}),
-    ...(outcome !== "all" ? { outcome } : {}),
+    tokenId: tokenId === "all" ? undefined : tokenId,
+    outcome: outcome === "all" ? undefined : outcome,
   };
   const logs = useMcpLogs(filters);
   const items = logs.data?.items;
@@ -162,6 +166,16 @@ export default function McpPage() {
                 { value: "denied", label: t("outcome.denied") },
               ]}
             />
+            <Button
+              type="button"
+              variant="outline"
+              className="ms-auto"
+              disabled={logs.isFetching}
+              onClick={() => void logs.refetch()}
+            >
+              {logs.isFetching ? <Spinner data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}
+              {t("refresh")}
+            </Button>
           </div>
           {logs.isError ? <p className="text-sm text-destructive-ink">{t("loadFailed")}</p> : null}
           <DataTable
@@ -172,7 +186,7 @@ export default function McpPage() {
             onRowClick={setSelected}
             emptyState={t("empty")}
           />
-          {items && logs.data && items.length < logs.data.total ? (
+          {logs.data && logs.data.items.length < logs.data.total ? (
             <Button
               type="button"
               variant="outline"
@@ -180,7 +194,7 @@ export default function McpPage() {
               disabled={logs.isFetching}
               onClick={() => setLimit((current) => current + PAGE)}
             >
-              {t("loadMore", { shown: items.length, total: logs.data.total })}
+              {t("loadMore", { shown: logs.data.items.length, total: logs.data.total })}
             </Button>
           ) : null}
         </CardContent>

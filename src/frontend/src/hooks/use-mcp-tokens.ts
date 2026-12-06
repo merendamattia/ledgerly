@@ -57,11 +57,8 @@ export function useMcpLogs(filters: McpLogFilters) {
     queryFn: async () =>
       unwrap<McpLogPage>(
         await api.mcp.logs.$get({
-          query: {
-            ...(filters.tokenId ? { tokenId: filters.tokenId } : {}),
-            ...(filters.outcome ? { outcome: filters.outcome } : {}),
-            limit: String(filters.limit),
-          },
+          // hc leaves undefined filters out of the query string.
+          query: { ...filters, limit: String(filters.limit) },
         }),
       ),
     placeholderData: keepWhileLimitGrows<McpLogPage>(filters),
@@ -92,7 +89,7 @@ export function useRevokeOAuthApp() {
 /** Public details (name, site) of the OAuth client asking for access, for the consent page. */
 export function useOAuthClient(clientId: string | null) {
   return useQuery({
-    queryKey: ["oauth-client", clientId],
+    queryKey: queryKeys.oauthClient(clientId),
     enabled: Boolean(clientId),
     queryFn: async () => {
       const { data, error } = await authClient.$fetch<{ client_id: string; client_name?: string; client_uri?: string }>(

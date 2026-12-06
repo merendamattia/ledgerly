@@ -452,3 +452,451 @@ test("OAuth clients get the scopes the user consented to, refresh, and lose acce
   });
   expect(late.status).toBeGreaterThanOrEqual(400);
 });
+
+function mcpResultJson<T>(response: Awaited<ReturnType<typeof call>>): T {
+  expect(response.status).toBe(200);
+  expect(response.body.error).toBeUndefined();
+  expect(response.body.result.isError).toBeUndefined();
+  return JSON.parse(response.body.result.content[0].text) as T;
+}
+
+test("every advertised MCP tool maps to a registered API method and path", () => {
+  const routes = new Set(app.routes.map(({ method, path }) => `${method} ${path}`));
+  const missing = MCP_TOOLS.flatMap(({ name, method, path }) => {
+    const route = `${method} /api${path}`;
+    return routes.has(route) ? [] : [`${name}: ${route}`];
+  });
+
+  expect(missing).toEqual([]);
+});
+
+test("tools/list returns the exact inventory for every effective grant", async () => {
+  const owner = await newUser();
+  const levels = ["none", "read", "write"] as const;
+  const assignments = levels.flatMap((activity) =>
+    levels.flatMap((wealth) =>
+      levels.map((insights) => ({ activity, wealth, insights })),
+    ),
+  );
+  const visibleLevels = {
+    none: [],
+    read: ["read"],
+    write: ["read", "write"],
+    writeWithDelete: ["read", "write", "delete"],
+  } as const;
+
+  for (const assignment of assignments) {
+    const areaScopes = Object.entries(assignment).flatMap(([area, level]) =>
+      level === "none" ? [] : [`${area}:${level}`],
+    );
+    if (areaScopes.length === 0) continue;
+
+    for (const deleteAllowed of [false, true]) {
+      const scopes = deleteAllowed ? [...areaScopes, "delete"] : areaScopes;
+      const { token } = await newToken(owner.cookie, scopes);
+      const expected = MCP_TOOLS.filter(({ area, level }) => {
+        const grant = assignment[area];
+        const allowed: readonly string[] =
+          visibleLevels[grant === "write" && deleteAllowed ? "writeWithDelete" : grant];
+        return allowed.includes(level);
+      }).map(({ name }) => name).sort();
+
+      expect({ scopes, names: (await toolNames(token)).sort() })
+        .toEqual({ scopes, names: expected });
+    }
+  }
+}, 30_000);
+
+test("expiry accepts only 7, 30, 90 or 365 days and audits expired credentials", async () => {
+  const owner = await newUser();
+  const day = 86_400_000;
+
+  for (const expiresInDays of [undefined, null, 0, 8, 366, "30"]) {
+    const response = await request("/api/mcp/tokens", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "test", scopes: ["activity:read"], expiresInDays }),
+    }, owner.cookie);
+    expect(response.status).toBe(400);
+  }
+  expect(await prisma.mcpToken.count({ where: { userId: owner.id } })).toBe(0);
+
+  for (const days of [7, 30, 90, 365]) {
+    const before = Date.now();
+    const { token, metadata } = await newToken(owner.cookie, ["activity:read"], days);
+    const expiry = Date.parse(metadata.expiresAt);
+    expect(expiry).toBeGreaterThanOrEqual(before + days * day);
+    expect(expiry).toBeLessThanOrEqual(Date.now() + days * day);
+
+    if (days !== 7) continue;
+    await prisma.mcpToken.update({
+      where: { id: metadata.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    expect((await mcp(token, "tools/list")).status).toBe(401);
+
+    const logs = await request(`/api/mcp/logs?tokenId=${metadata.id}`, {}, owner.cookie);
+    expect(logs.status).toBe(200);
+    const { items, total } = await logs.json() as {
+      items: { durationMs: number }[];
+      total: number;
+    };
+    expect(total).toBe(1);
+    expect(items[0]).toMatchObject({
+      tokenId: metadata.id,
+      tokenName: "test",
+      authMethod: "token",
+      method: "HTTP POST",
+      outcome: "denied",
+      error: "token_expired",
+      httpStatus: 401,
+    });
+    expect(items[0].durationMs).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test("rotation preserves the grant and renews the original lifetime", async () => {
+  const owner = await newUser();
+  const other = await newUser();
+  const scopes = ["activity:read", "wealth:write", "delete"];
+  const { token, metadata } = await newToken(owner.cookie, scopes, 30);
+  const rotatePath = `/api/mcp/tokens/${metadata.id}/rotate`;
+  const day = 86_400_000;
+  const now = Date.now();
+
+  // An aged 30-day token with only 10 days left.
+  await prisma.mcpToken.update({
+    where: { id: metadata.id },
+    data: { createdAt: new Date(now - 20 * day), expiresAt: new Date(now + 10 * day) },
+  });
+  expect((await request(rotatePath, { method: "POST" }, other.cookie)).status).toBe(404);
+  const originalTools = (await toolNames(token)).sort();
+
+  const before = Date.now();
+  const response = await request(rotatePath, { method: "POST" }, owner.cookie);
+  const after = Date.now();
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  const rotated = await response.json() as {
+    token: string;
+    metadata: { id: string; scopes: string[]; expiresAt: string };
+  };
+  expect(rotated.token).not.toBe(token);
+  expect(rotated.metadata).toMatchObject({ id: metadata.id, scopes });
+  expect(Date.parse(rotated.metadata.expiresAt)).toBeGreaterThanOrEqual(before + 30 * day);
+  expect(Date.parse(rotated.metadata.expiresAt)).toBeLessThanOrEqual(after + 30 * day);
+
+  const stored = await prisma.mcpToken.findUniqueOrThrow({ where: { id: metadata.id } });
+  expect(stored.tokenHash).toBe(new Bun.CryptoHasher("sha256").update(rotated.token).digest("hex"));
+  expect((await mcp(token, "tools/list")).status).toBe(401);
+  expect((await toolNames(rotated.token)).sort()).toEqual(originalTools);
+
+  const list = await request("/api/mcp/tokens", {}, owner.cookie);
+  expect(list.status).toBe(200);
+  const text = await list.text();
+  expect(text).not.toContain(token);
+  expect(text).not.toContain(rotated.token);
+  expect(text).not.toContain(stored.tokenHash);
+  expect(await (await request("/api/mcp/tokens", {}, other.cookie)).json())
+    .toEqual({ tokens: [] });
+});
+
+test("Wealth writes and Insights totals stay with the authenticated owner", async () => {
+  const owner = await newUser();
+  const other = await newUser();
+  const mine = (await newToken(owner.cookie, ["wealth:write", "delete"])).token;
+  const theirs = (await newToken(other.cookie, ["wealth:write", "delete"])).token;
+  const myInsights = (await newToken(owner.cookie, ["insights:read"])).token;
+  const theirInsights = (await newToken(other.cookie, ["insights:read"])).token;
+
+  const createAccount = async (token: string, name: string, balance: number) =>
+    mcpResultJson<{ id: string; userId: string }>(await call(token, "create_account", {
+      data: { name, currency: "EUR", balance },
+    }));
+  const myAccount = await createAccount(mine, "Owner cash", 137);
+  const theirAccount = await createAccount(theirs, "Other cash", 911);
+  expect(myAccount.userId).toBe(owner.id);
+  expect(theirAccount.userId).toBe(other.id);
+
+  const listed = mcpResultJson<{ id: string }[]>(await call(mine, "list_accounts", {}));
+  expect(listed.map(({ id }) => id)).toEqual([myAccount.id]);
+
+  const update = (token: string) => call(token, "update_account", {
+    id: myAccount.id,
+    data: { balance: 211 },
+  });
+  for (const denied of [
+    await update(theirs),
+    await call(theirs, "delete_account", { id: myAccount.id }),
+  ]) {
+    expect(denied.body.result.isError).toBe(true);
+    expect(denied.body.result.content[0].text).toMatch(/^HTTP 404:/);
+  }
+
+  const total = async (token: string) =>
+    mcpResultJson<{ netWorth: { total: number } }>(
+      await call(token, "get_dashboard", {}),
+    ).netWorth.total;
+
+  expect(await total(myInsights)).toBe(137);
+  expect(await total(theirInsights)).toBe(911);
+  expect(mcpResultJson<{ balance: number }>(await update(mine)).balance).toBe(211);
+  expect(await total(myInsights)).toBe(211);
+  expect(await total(theirInsights)).toBe(911);
+});
+
+test("refresh_analysis requires Insights write and queues only its owner's forecast", async () => {
+  const { financialForecastQueue } = await import("../src/core/financialAnalysisQueue.ts");
+  const owner = await newUser();
+  const other = await newUser();
+  const reader = (await newToken(owner.cookie, ["insights:read", "wealth:write"])).token;
+  const writer = (await newToken(owner.cookie, ["insights:write"])).token;
+  const otherReader = (await newToken(other.cookie, ["insights:read"])).token;
+  const ownerState = () => prisma.financialForecastState.findUnique({
+    where: { userId: owner.id },
+  });
+
+  try {
+    expect(await toolNames(reader)).not.toContain("refresh_analysis");
+    expect((await call(reader, "refresh_analysis", {})).body.error.code).toBe(-32602);
+    expect(await ownerState()).toBeNull();
+
+    expect(await toolNames(writer)).toContain("refresh_analysis");
+    expect(mcpResultJson(await call(writer, "refresh_analysis", {})))
+      .toEqual({ status: "QUEUED" });
+
+    const state = await ownerState();
+    expect(state).toMatchObject({ status: "PENDING", queueJobId: expect.any(String) });
+    // A worker running alongside the tests (local dev) may already have taken and removed the job.
+    const job = await financialForecastQueue.getJob(state!.queueJobId!);
+    if (job) expect(job.data).toEqual({ userId: owner.id, generationId: state!.queueJobId });
+
+    expect(mcpResultJson(await call(reader, "get_analysis", {})))
+      .toMatchObject({ generation: { status: "PENDING" } });
+    expect(mcpResultJson(await call(otherReader, "get_analysis", {})))
+      .toMatchObject({ generation: null, forecast: null });
+  } finally {
+    const state = await ownerState();
+    if (state?.queueJobId) await financialForecastQueue.remove(state.queueJobId);
+  }
+});
+
+test("OAuth discovery leads to public registration, required PKCE and bounded consent", async () => {
+  const { wellKnownRoutes } = await import("../src/api/wellKnown.ts");
+  const { config } = await import("../src/core/config.ts");
+  const owner = await newUser();
+  const origin = new URL(config.BETTER_AUTH_URL).origin;
+  const resource = `${origin}/api/mcp`;
+  const issuer = `${origin}/api/auth`;
+  const metadataUrl = `${origin}/.well-known/oauth-protected-resource/api/mcp`;
+  const scopes = [
+    "activity:read", "activity:write", "wealth:read", "wealth:write",
+    "insights:read", "insights:write", "delete", "offline_access",
+  ].sort();
+
+  const denied = await request("/api/mcp", { method: "POST" });
+  expect(denied.status).toBe(401);
+  expect(denied.headers.get("www-authenticate")).toBe(`Bearer resource_metadata="${metadataUrl}"`);
+
+  const resourceResponse = await wellKnownRoutes.request(metadataUrl);
+  expect(resourceResponse.status).toBe(200);
+  const resourceDoc = await resourceResponse.json() as { scopes_supported: string[] };
+  expect(resourceDoc).toMatchObject({
+    resource,
+    authorization_servers: [issuer],
+    bearer_methods_supported: ["header"],
+  });
+  expect(resourceDoc.scopes_supported.sort()).toEqual(scopes);
+
+  const serverResponse = await wellKnownRoutes.request(
+    `${origin}/.well-known/oauth-authorization-server/api/auth`,
+  );
+  expect(serverResponse.status).toBe(200);
+  const metadata = await serverResponse.json() as {
+    authorization_endpoint: string;
+    token_endpoint: string;
+    registration_endpoint: string;
+    scopes_supported: string[];
+  };
+  expect(metadata).toMatchObject({
+    issuer,
+    authorization_endpoint: `${issuer}/oauth2/authorize`,
+    token_endpoint: `${issuer}/oauth2/token`,
+    registration_endpoint: `${issuer}/oauth2/register`,
+    response_types_supported: ["code"],
+    code_challenge_methods_supported: ["S256"],
+    token_endpoint_auth_methods_supported: expect.arrayContaining(["none"]),
+    grant_types_supported: expect.arrayContaining(["authorization_code", "refresh_token"]),
+  });
+  expect(metadata.scopes_supported.sort()).toEqual(scopes);
+
+  const json = { "content-type": "application/json" };
+  const redirectUri = "http://127.0.0.1:33419/callback";
+  const registration = await app.fetch(new Request(metadata.registration_endpoint, {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({
+      client_name: "MCP discovery test",
+      redirect_uris: [redirectUri],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code"],
+      response_types: ["code"],
+    }),
+  }));
+  expect([200, 201]).toContain(registration.status);
+  const { client_id: clientId } = await registration.json() as { client_id: string };
+  expect(clientId).toBeString();
+  expect(clientId.length).toBeGreaterThan(0);
+
+  try {
+    const authorize = async (pkce: Record<string, string>) => {
+      const url = new URL(metadata.authorization_endpoint);
+      url.search = new URLSearchParams({
+        response_type: "code",
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        scope: "activity:read activity:write wealth:read",
+        state: "mcp-discovery",
+        resource,
+        ...pkce,
+      }).toString();
+      const response = await app.fetch(new Request(url, {
+        headers: { cookie: owner.cookie, accept: "application/json" },
+      }));
+      expect(response.status).toBe(200);
+      return new URL((await response.json() as { url: string }).url);
+    };
+
+    const missingPkce = await authorize({});
+    expect(missingPkce.searchParams.get("error")).toBe("invalid_request");
+    expect(missingPkce.searchParams.has("code")).toBe(false);
+
+    const verifier = crypto.randomUUID() + crypto.randomUUID();
+    const challenge = new Bun.CryptoHasher("sha256").update(verifier).digest("base64url");
+    const consentUrl = await authorize({ code_challenge: challenge, code_challenge_method: "S256" });
+    expect(consentUrl.pathname).toBe("/oauth/consent");
+
+    const consent = (scope: string) => app.fetch(new Request(`${issuer}/oauth2/consent`, {
+      method: "POST",
+      headers: { ...json, cookie: owner.cookie, origin: new URL(config.FRONTEND_URL).origin },
+      body: JSON.stringify({ accept: true, scope, oauth_query: consentUrl.search.slice(1) }),
+    }));
+
+    const widened = await consent("activity:read wealth:write");
+    expect(widened.status).toBe(400);
+    expect(await widened.json()).toMatchObject({ error: "invalid_request" });
+    expect(await (await request("/api/mcp/oauth-apps", {}, owner.cookie)).json())
+      .toEqual({ apps: [] });
+
+    const narrowed = await consent("activity:read");
+    expect(narrowed.status).toBe(200);
+    const callbackBody = await narrowed.json() as { url?: string; redirect_uri?: string };
+    const callback = new URL(callbackBody.url ?? callbackBody.redirect_uri!);
+    const code = callback.searchParams.get("code");
+    expect(code).toBeString();
+
+    const exchange = await app.fetch(new Request(metadata.token_endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        client_id: clientId,
+        code: code!,
+        redirect_uri: redirectUri,
+        code_verifier: verifier,
+        resource,
+      }),
+    }));
+    expect(exchange.status).toBe(200);
+    const issued = await exchange.json() as { access_token: string; scope: string };
+    expect(issued.scope).toBe("activity:read");
+    expect(await toolNames(issued.access_token)).toContain("list_transactions");
+    expect((await call(issued.access_token, "update_account", {})).body.error.code).toBe(-32602);
+  } finally {
+    // Anonymous DCR records and unexchanged codes do not cascade from the user.
+    await prisma.verification.deleteMany({
+      where: { value: { contains: `"client_id":"${clientId}"` } },
+    });
+    await prisma.oauthClient.deleteMany({ where: { clientId } });
+  }
+});
+
+test("the MCP SDK connects over HTTP and the audit log records its socket IP", async () => {
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+  const { StreamableHTTPClientTransport } = await import(
+    "@modelcontextprotocol/sdk/client/streamableHttp.js"
+  );
+  const owner = await newUser();
+  const { token, metadata } = await newToken(owner.cookie, ["activity:read"]);
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (req, bunServer) => app.fetch(req, bunServer),
+  });
+  const client = new Client({ name: "ledgerly-sdk-test", version: "1.0.0" });
+
+  try {
+    await client.connect(new StreamableHTTPClientTransport(new URL("/api/mcp", server.url), {
+      requestInit: { headers: { authorization: `Bearer ${token}` } },
+    }));
+    expect(client.getServerVersion()?.name).toBe("ledgerly");
+    const { tools } = await client.listTools();
+    expect(tools.map(({ name }) => name)).toContain("list_transactions");
+    const result = await client.callTool({ name: "list_transactions", arguments: { limit: 1 } });
+    expect(result.isError).toBeUndefined();
+
+    const logs = await request(`/api/mcp/logs?tokenId=${metadata.id}`, {}, owner.cookie);
+    expect(logs.status).toBe(200);
+    expect(await logs.json()).toMatchObject({
+      items: expect.arrayContaining([expect.objectContaining({
+        method: "tools/call",
+        toolName: "list_transactions",
+        clientName: "ledgerly-sdk-test",
+        clientVersion: "1.0.0",
+        ip: "127.0.0.1",
+        outcome: "ok",
+      })]),
+    });
+  } finally {
+    try {
+      await client.close();
+    } finally {
+      await server.stop(true);
+    }
+  }
+});
+
+test("refusals of a known token are audited, secret-looking arguments are masked, users are rate-limited", async () => {
+  const owner = await newUser();
+  const { token, metadata } = await newToken(owner.cookie, ["activity:read"]);
+  const headers = {
+    authorization: `Bearer ${token}`,
+    "content-type": "application/json",
+    accept: "application/json, text/event-stream",
+  };
+  expect((await request("/api/mcp", { headers })).status).toBe(405);
+  const foreign = await request("/api/mcp", {
+    method: "POST",
+    headers: { ...headers, origin: "https://evil.example" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  expect(foreign.status).toBe(403);
+  await call(token, "list_transactions", { limit: 1, password: "hunter2", note: "a\u0000b" });
+
+  const rows = await prisma.mcpAuditLog.findMany({ where: { tokenId: metadata.id }, orderBy: { createdAt: "asc" } });
+  expect(rows.map((row) => [row.method, row.outcome, row.error])).toEqual([
+    ["HTTP GET", "denied", "method_not_allowed"],
+    ["HTTP POST", "denied", "origin_not_allowed"],
+    ["tools/call", "ok", null],
+  ]);
+  expect(rows[2].arguments).toEqual({ limit: 1, password: "[redacted]", note: "ab" });
+
+  // 300 messages a minute per user: seven full batches of 50 cross it.
+  const batch = JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ jsonrpc: "2.0", id: i, method: "tools/list" })));
+  const statuses: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    statuses.push((await request("/api/mcp", { method: "POST", headers, body: batch })).status);
+  }
+  expect(statuses.slice(0, 5)).toEqual([200, 200, 200, 200, 200]);
+  expect(statuses.at(-1)).toBe(429);
+});

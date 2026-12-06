@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { config } from "./config.ts";
-import { bumpCacheGeneration } from "./responseCache.ts";
+import { bumpCacheGeneration, UNCACHED_MODELS } from "./responseCache.ts";
 
 // Single Prisma client instance, reused across hot reloads in development.
 // Prisma 7 connects through a driver adapter (pg) instead of a schema-level URL.
@@ -43,9 +43,9 @@ const extended = base.$extends({
   query: {
     async $allOperations({ model, operation, args, query }) {
       const result = await query(args);
-      // The MCP audit log (append, prune past retention) is never served from the cache:
-      // logging every MCP read must not flush every cached page.
-      if (model === "McpAuditLog") return result;
+      // Audit rows, tokens and sessions are never served from the cache: writing them (every MCP call,
+      // every sign-in or OAuth refresh) must not flush every cached page.
+      if (model && UNCACHED_MODELS.has(model)) return result;
       if (!READ_OPERATIONS.has(operation) && !isGetOrCreate(operation, args)) void bumpCacheGeneration();
       return result;
     },

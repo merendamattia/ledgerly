@@ -59,6 +59,21 @@ public browser configuration. Rebuild the frontend when public URLs change. Gene
 once with `bunx web-push generate-vapid-keys` if enabling push; keep the private key secret and
 use a real public contact for `VAPID_SUBJECT`. See [Integrations](integrations.md) for data flows.
 
+### MCP server
+
+The MCP endpoint needs no extra variables. It lives on the backend at `<BETTER_AUTH_URL>/api/mcp`,
+and OAuth discovery answers at `<BETTER_AUTH_URL>/.well-known/oauth-protected-resource/api/mcp`
+and `/.well-known/oauth-authorization-server/api/auth`, so route every path of the backend domain to
+port 3001 (the Coolify default), not only `/api`. `BETTER_AUTH_URL` must be the public HTTPS
+origin: it is the issuer and resource URL that clients such as Claude validate. The consent page is
+served by the frontend at `<FRONTEND_URL>/oauth/consent`. Users turn MCP on per account on the
+MCP page; it is off by default.
+
+The per-address rate limit (600 requests a minute) keys on the last `X-Forwarded-For` hop, the one
+Traefik appends. With a CDN or another proxy in front of Traefik, that hop is the proxy's address;
+the per-user limit (300 JSON-RPC messages a minute) still applies. Audit rows older than 90 days
+are pruned when the same user next calls the endpoint.
+
 ## Scheduled operations
 
 The backend registers croner tasks from enabled, seeded `CronJob` rows. No separate Coolify

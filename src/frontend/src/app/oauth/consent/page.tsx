@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, X } from "lucide-react";
 import { AppLogo } from "@/components/app-logo";
-import { AREAS, ChoiceField, type Area, type Level } from "@/components/mcp-settings";
+import { AREAS, ScopeFields, hostOf, scopesOf, type Area, type Level } from "@/components/mcp-settings";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,14 +15,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { useOAuthClient } from "@/hooks/use-mcp-tokens";
 import { authClient } from "@/lib/auth-client";
 
-const hostOf = (uri: string | null) => {
-  try {
-    return uri ? new URL(uri).host : "";
-  } catch {
-    return uri ?? "";
-  }
-};
-
 /**
  * OAuth consent for an MCP client (Claude, …). The backend sends the signed-in user here with the
  * signed authorization query; the user narrows what was requested per area, and the answer goes back
@@ -30,7 +22,6 @@ const hostOf = (uri: string | null) => {
  */
 function ConsentForm() {
   const t = useTranslations("oauthConsent");
-  const tm = useTranslations("mcp");
   const params = useSearchParams();
   const clientId = params.get("client_id");
   const requested = new Set((params.get("scope") ?? "").split(" ").filter(Boolean));
@@ -56,18 +47,15 @@ function ConsentForm() {
     );
   }
 
-  const name = client.data?.client_name || t("unknownApp");
-  const areaScopes = AREAS.flatMap((area) => (levels[area] === "none" ? [] : [`${area}:${levels[area]}`]));
-  const canDelete = requested.has("delete") && areaScopes.some((scope) => scope.endsWith(":write"));
+  const clientName = client.data?.client_name;
+  const name = clientName || t("unknownApp");
+  const granted = scopesOf(levels, requested.has("delete") ? deletions : "no");
+  const areaScopes = granted.filter((scope) => scope !== "delete");
 
   async function answer(accept: boolean) {
     setPending(accept ? "allow" : "deny");
     setFailed(false);
-    const scope = [
-      ...areaScopes,
-      ...(canDelete && deletions === "yes" ? ["delete"] : []),
-      ...(requested.has("offline_access") ? ["offline_access"] : []),
-    ].join(" ");
+    const scope = [...granted, ...(requested.has("offline_access") ? ["offline_access"] : [])].join(" ");
     const { data, error } = await authClient.$fetch<{ url?: string; redirect_uri?: string }>("/oauth2/consent", {
       method: "POST",
       body: accept ? { accept, scope } : { accept },
@@ -81,41 +69,25 @@ function ConsentForm() {
     window.location.assign(next);
   }
 
-  const levelLabels: Record<Level, string> = { none: tm("levelNone"), read: tm("levelRead"), write: tm("levelWrite") };
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-2xl">
-          {client.isPending ? <Skeleton className="h-8 w-64" /> : t("title", { name })}
+          {client.isPending ? <Skeleton className="h-8 w-64" /> : clientName ? t("title", { name }) : t("titleUnknown")}
         </CardTitle>
         <CardDescription>{t("description", { name })}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <p className="text-xs text-muted-foreground">{t("selfReported", { host: hostOf(params.get("redirect_uri")) })}</p>
         <FieldGroup>
-          {AREAS.map((area) =>
-            offered(area).length > 1 ? (
-              <ChoiceField
-                key={area}
-                id={`consent-${area}`}
-                label={tm(`area.${area}`)}
-                help={tm(`areaHelp.${area}`)}
-                value={levels[area]}
-                items={Object.fromEntries(offered(area).map((level) => [level, levelLabels[level]])) as Record<Level, string>}
-                onChange={(level) => setLevels((current) => ({ ...current, [area]: level }))}
-              />
-            ) : null,
-          )}
-          {requested.has("delete") ? (
-            <ChoiceField
-              id="consent-deletions"
-              label={tm("deletions")}
-              help={tm("deletionsHelp")}
-              value={canDelete ? deletions : "no"}
-              items={{ no: tm("deletionsNo"), yes: tm("deletionsYes") }}
-              onChange={setDeletions}
-            />
-          ) : null}
+          <ScopeFields
+            idPrefix="consent"
+            levels={levels}
+            onLevelsChange={setLevels}
+            offered={offered}
+            deletions={deletions}
+            onDeletionsChange={requested.has("delete") ? setDeletions : undefined}
+          />
         </FieldGroup>
         {failed ? (
           <Alert variant="destructive">

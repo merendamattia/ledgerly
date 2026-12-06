@@ -42,7 +42,7 @@ import {
 } from "../../schemas/index.ts";
 
 /** read: sees data · write: adds and edits (needs `<area>:write`) · delete: also needs the "delete" scope. */
-export type McpLevel = "read" | "write" | "delete";
+type McpLevel = "read" | "write" | "delete";
 
 export type McpTool = {
   name: string;
@@ -72,13 +72,21 @@ const t = (
   schemas: Pick<McpTool, "query" | "body" | "project"> = {},
 ): McpTool => ({ area, level, name, method, path, description, ...schemas });
 
-/** Insights are aggregates: the dashboard's movement and position rows need the area that owns them. */
+/**
+ * Insights are aggregates: the dashboard's movement and position rows need the area that owns them.
+ * An allowlist, so a field added to /dashboard later stays hidden until it is listed here.
+ */
 function projectDashboard(data: Record<string, any>, scopes: readonly string[]) {
   const canRead = (area: McpArea) => allows(scopes, { area, level: "read" });
+  const { holdings, ...totals } = data.netWorth ?? {};
   return {
-    ...data,
-    recentTransactions: canRead("activity") ? data.recentTransactions : undefined,
-    netWorth: data.netWorth && !canRead("wealth") ? { ...data.netWorth, holdings: undefined } : data.netWorth,
+    netWorth: data.netWorth && { ...totals, ...(canRead("wealth") ? { holdings } : {}) },
+    snapshots: data.snapshots,
+    cashFlowMonth: data.cashFlowMonth,
+    cashFlowSeries: data.cashFlowSeries,
+    categoryBreakdown: data.categoryBreakdown,
+    categoryBreakdownMonth: data.categoryBreakdownMonth,
+    ...(canRead("activity") ? { recentTransactions: data.recentTransactions } : {}),
   };
 }
 

@@ -1,5 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../core/db.ts";
+import { hashSecret, newSecretToken } from "../utils/secretToken.ts";
 
 export type PersonalApiTokenMetadata = {
   prefix: string;
@@ -13,15 +13,6 @@ export type CreatedPersonalApiToken = {
 };
 
 const TOKEN_PREFIX = "ledgerly_";
-const TOKEN_BYTES = 32;
-
-function generateSecret(): string {
-  return `${TOKEN_PREFIX}${randomBytes(TOKEN_BYTES).toString("base64url")}`;
-}
-
-function hashSecret(secret: string): string {
-  return createHash("sha256").update(secret).digest("hex");
-}
 
 function toMetadata(record: { prefix: string; suffix: string; createdAt: Date }): PersonalApiTokenMetadata {
   return {
@@ -31,13 +22,9 @@ function toMetadata(record: { prefix: string; suffix: string; createdAt: Date })
   };
 }
 
-function tokenData(userId: string, secret: string) {
-  return {
-    userId,
-    tokenHash: hashSecret(secret),
-    prefix: secret.slice(0, 10),
-    suffix: secret.slice(-4),
-  };
+function newToken(userId: string) {
+  const { token, ...stored } = newSecretToken(TOKEN_PREFIX, 10);
+  return { token, data: { userId, ...stored } };
 }
 
 export const personalApiTokenRepository = {
@@ -50,17 +37,16 @@ export const personalApiTokenRepository = {
   },
 
   async create(userId: string): Promise<CreatedPersonalApiToken> {
-    const token = generateSecret();
+    const { token, data } = newToken(userId);
     const record = await prisma.personalApiToken.create({
-      data: tokenData(userId, token),
+      data,
       select: { prefix: true, suffix: true, createdAt: true },
     });
     return { token, metadata: toMetadata(record) };
   },
 
   async rotate(userId: string): Promise<CreatedPersonalApiToken> {
-    const token = generateSecret();
-    const data = tokenData(userId, token);
+    const { token, data } = newToken(userId);
     const record = await prisma.personalApiToken.upsert({
       where: { userId },
       create: data,

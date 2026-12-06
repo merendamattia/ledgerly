@@ -6,6 +6,12 @@ import { MCP_SCOPES } from "../schemas/index.ts";
 import { prisma } from "./db.ts";
 import { config } from "./config.ts";
 
+// The MCP endpoint is the OAuth resource (RFC 8707) and Better Auth the issuer, both on the backend origin.
+const BACKEND_ORIGIN = new URL(config.BETTER_AUTH_URL).origin;
+export const MCP_RESOURCE = `${BACKEND_ORIGIN}/api/mcp`;
+export const OAUTH_ISSUER = `${BACKEND_ORIGIN}/api/auth`;
+export const MCP_RESOURCE_METADATA = `${BACKEND_ORIGIN}/.well-known/oauth-protected-resource/api/mcp`;
+
 // Better Auth instance (email/password, Prisma adapter). Public registration is
 // disabled; the bootstrap path and the admin-only users route use Better Auth's
 // server-side account-management APIs instead.
@@ -51,7 +57,7 @@ export const auth = betterAuth({
       // A client that asks for nothing gets everything offered; the consent page narrows it.
       clientRegistrationDefaultScopes: ["offline_access", ...MCP_SCOPES],
       // MCP clients send RFC 8707 `resource` = the MCP endpoint (as discovery advertises it).
-      validAudiences: [`${new URL(config.BETTER_AUTH_URL).origin}/api/mcp`, `${new URL(config.BETTER_AUTH_URL).origin}/api/auth`],
+      validAudiences: [MCP_RESOURCE, OAUTH_ISSUER],
       accessTokenExpiresIn: 3600,
       refreshTokenExpiresIn: 30 * 86_400,
     }),

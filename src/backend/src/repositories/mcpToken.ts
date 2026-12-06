@@ -1,13 +1,14 @@
-import { createHash, randomBytes } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../core/db.ts";
+import { hashSecret, newSecretToken } from "../utils/secretToken.ts";
 
 // MCP tokens: like the personal integration token, only the SHA-256 of the
 // secret is stored and the full secret is returned once, at creation/rotation.
 
 const TOKEN_PREFIX = "ledgerly_mcp_";
 const DAY_MS = 86_400_000;
-// lastUsedAt is a write, and every write invalidates the response cache:
-// refresh it at most this often so reads through MCP stay cached.
+// lastUsedAt is a write on every MCP call: keep it coarse (McpToken writes no longer flush the
+// response cache, see UNCACHED_MODELS, but each still costs a row update).
 const LAST_USED_RESOLUTION_MS = 3_600_000;
 
 const metadataSelect = {
@@ -23,20 +24,7 @@ const metadataSelect = {
   createdAt: true,
 } as const;
 
-type MetadataRecord = {
-  id: string;
-  name: string;
-  prefix: string;
-  suffix: string;
-  scopes: string[];
-  expiresAt: Date;
-  lastUsedAt: Date | null;
-  clientName: string | null;
-  clientVersion: string | null;
-  createdAt: Date;
-};
-
-export type McpTokenMetadata = ReturnType<typeof toMetadata>;
+type MetadataRecord = Prisma.McpTokenGetPayload<{ select: typeof metadataSelect }>;
 
 function toMetadata(r: MetadataRecord) {
   return {
@@ -53,14 +41,7 @@ function toMetadata(r: MetadataRecord) {
   };
 }
 
-function hashSecret(secret: string): string {
-  return createHash("sha256").update(secret).digest("hex");
-}
-
-function newSecret() {
-  const token = `${TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
-  return { token, tokenHash: hashSecret(token), prefix: token.slice(0, 16), suffix: token.slice(-4) };
-}
+const newSecret = () => newSecretToken(TOKEN_PREFIX, 16);
 
 export const mcpTokenRepository = {
   async list(userId: string) {
@@ -85,12 +66,6 @@ export const mcpTokenRepository = {
       select: metadataSelect,
     });
     return { token, metadata: toMetadata(record) };
-  },
-
-  async update(userId: string, id: string, data: { name?: string; scopes?: string[] }) {
-    const owned = await prisma.mcpToken.findFirst({ where: { id, userId }, select: { id: true } });
-    if (!owned) return null;
-    return toMetadata(await prisma.mcpToken.update({ where: { id }, data, select: metadataSelect }));
   },
 
   /** New secret and a fresh expiry of the same length; name and scopes stay. */
@@ -129,15 +104,12 @@ export const mcpTokenRepository = {
         lastUsedAt: true,
         clientName: true,
         clientVersion: true,
-        user: true,
+        user: { include: { settings: { select: { mcpEnabled: true }, take: 1 } } },
       },
     });
     if (!record) return null;
-    const settings = await prisma.settings.findUnique({
-      where: { userId: record.user.id },
-      select: { mcpEnabled: true },
-    });
-    return { ...record, enabled: settings?.mcpEnabled ?? false };
+    const { settings, ...user } = record.user;
+    return { ...record, user, enabled: settings[0]?.mcpEnabled ?? false };
   },
 
   /** Records use (at most hourly: each write invalidates the response cache) and the client, when it changed. */

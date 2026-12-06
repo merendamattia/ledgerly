@@ -20,7 +20,8 @@ logger.info("Backend started", { port: config.PORT });
 export default {
   port: config.PORT,
   fetch: (request: Request, server: unknown) =>
-    new URL(request.url).pathname.startsWith("/.well-known/")
+    // No URL parse per request: the path starts at the first "/" after "scheme://".
+    request.url.startsWith("/.well-known/", request.url.indexOf("/", 8))
       ? wellKnownRoutes.fetch(request, server)
       : app.fetch(request, server),
 };

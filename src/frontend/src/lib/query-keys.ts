@@ -28,6 +28,7 @@ export const queryKeys = {
   mcpTokens: ["mcp", "tokens"] as const,
   mcpLogs: ["mcp", "logs"] as const,
   oauthApps: ["mcp", "oauth-apps"] as const,
+  oauthClient: (clientId: string | null) => ["oauth-client", clientId] as const,
   notifications: ["notifications"] as const,
   pushNotifications: ["notifications", "push"] as const,
   users: ["users"] as const,

@@ -127,7 +127,7 @@
   },
   "advanced": {
     "title": "Advanced",
-    "description": "Connect Apple Pay, AI assistants (MCP) and browser notifications.",
+    "description": "Connect Apple Pay and configure browser notifications.",
     "applePayTitle": "Apple Pay Shortcut",
     "applePayDescription": "Forward the complete Wallet transaction to Ledgerly. The worker extracts and normalizes the details for you.",
     "shortcutLink": "iCloud Shortcut link",
@@ -1287,11 +1287,17 @@
     "allOutcomes": "All",
     "empty": "No MCP requests yet.",
     "loadFailed": "The MCP log could not be loaded. Try again.",
-    "loadMore": "Load more ({shown} of {total})"
+    "loadMore": "Load more ({shown} of {total})",
+    "authMethod": "Sign-in",
+    "authToken": "MCP token",
+    "authOauth": "OAuth app",
+    "oauthClientId": "OAuth client ID",
+    "refresh": "Refresh"
   },
   "oauthConsent": {
     "title": "Connect {name} to Ledgerly",
     "description": "{name} is asking to use your Ledgerly data through MCP. Choose what it can do. You can disconnect it at any time on the MCP page.",
+    "titleUnknown": "Connect an app to Ledgerly",
     "unknownApp": "An app",
     "selfReported": "The name is chosen by the app itself. After you answer you return to {host}.",
     "noAccess": "Choose at least one area.",

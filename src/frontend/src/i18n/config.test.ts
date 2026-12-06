@@ -31,3 +31,16 @@ test("Activity insights copy is available in both catalogs", () => {
   expect(getMessages("it").transactionsPage.activityInsights).toBe("Analisi attività");
   expect(getMessages("it").transactionsPage.incomeByCategory).toBe("Entrate per categoria");
 });
+
+test("the MCP, MCP logs and OAuth consent catalogs have the same keys in English and Italian", async () => {
+  // Raw catalogs: getMessages("it") would hide a missing key behind the English fallback.
+  const en = (await import("./messages/en.json")).default as Record<string, unknown>;
+  const it = (await import("./messages/it.json")).default as Record<string, unknown>;
+  const leaves = (value: unknown, prefix = ""): string[] =>
+    value && typeof value === "object"
+      ? Object.entries(value).flatMap(([key, child]) => leaves(child, `${prefix}${key}.`))
+      : [prefix.slice(0, -1)];
+  for (const namespace of ["mcp", "mcpLogs", "oauthConsent"]) {
+    expect(leaves(it[namespace]).sort()).toEqual(leaves(en[namespace]).sort());
+  }
+});
