@@ -51,13 +51,13 @@ export function DayGroupedList<T>({
       const rows = [...list.querySelectorAll<HTMLElement>("[data-row]")];
       const groupEls = [...list.querySelectorAll<HTMLElement>("[data-group]")];
       for (const el of [...rows, ...groupEls]) el.hidden = false;
+      for (const row of rows) delete row.dataset.lastVisible; // also when everything fits again
       const bottom = list.getBoundingClientRect().bottom;
       // Rows are in order, so the first one that spills hides itself and every later one.
       const spill = rows.findIndex((row) => row.getBoundingClientRect().bottom > bottom + 0.5);
       if (spill === -1) return;
       for (const row of rows.slice(spill)) row.hidden = true;
       for (const group of groupEls) group.hidden = !group.querySelector("[data-row]:not([hidden])");
-      for (const row of rows) delete row.dataset.lastVisible;
       if (spill > 0) rows[spill - 1].dataset.lastVisible = "";
     };
     layout();

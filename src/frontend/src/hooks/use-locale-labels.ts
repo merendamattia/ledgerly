@@ -1,9 +1,11 @@
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
 /** Returns localized labels for Ledgerly-owned API enum values. */
 export function useLocaleLabels() {
   const t = useTranslations("enums");
-  return {
+  // One object per locale, so a caller can depend on it.
+  return useMemo(() => ({
     directions: { INCOME: t("income"), EXPENSE: t("expense") },
     tickerTypes: {
       ETF: t("etf"),
@@ -18,5 +20,5 @@ export function useLocaleLabels() {
       CREDIT: t("credits"),
       OTHER_ASSET: t("otherAssets"),
     },
-  };
+  }), [t]);
 }
