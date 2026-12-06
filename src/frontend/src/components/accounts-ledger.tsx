@@ -42,7 +42,7 @@ import {
   useUpdateDebt,
   type Debt,
 } from "@/hooks/use-debts";
-import { formatDate, shortDate, todayISO } from "@/lib/format";
+import { formatDate, numericDate, shortDate, todayISO } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
 import { DatePicker } from "@/components/date-picker";
 import { Hint } from "@/components/hint";
@@ -374,7 +374,10 @@ export function AccountsLedger({ currency }: { currency: string }) {
                       <TableCell className="text-center font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                         {row.updated ? (
                           <Hint label={t("lastSnapshotOn", { date: formatDate(row.updated) })}>
-                            <time dateTime={row.updated}>{shortDate(row.updated)}</time>
+                            <time dateTime={row.updated}>
+                              <span className="md:hidden">{numericDate(row.updated)}</span>
+                              <span className="hidden md:inline">{shortDate(row.updated)}</span>
+                            </time>
                           </Hint>
                         ) : (
                           "—"

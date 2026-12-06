@@ -45,9 +45,12 @@ test("every year pins opaque asset and ticker cells above scrolling values", () 
   expect(pinned).toHaveLength(8);
   for (const [index, cell] of pinned.entries()) {
     const classes = cell[2].split(" ");
-    expect(classes).toContain(index % 2 === 0 ? "left-0" : "left-60");
+    // Pinned from md up only: on a phone every column scrolls.
+    expect(classes).toContain("md:sticky");
+    expect(classes).not.toContain("sticky");
+    expect(classes).toContain(index % 2 === 0 ? "md:left-0" : "md:left-60");
     expect(classes).toContain(cell[1] === "th" ? "bg-muted" : "bg-card");
-    expect(classes).toContain(cell[1] === "th" ? "z-30" : "z-20");
+    expect(classes).toContain(cell[1] === "th" ? "md:z-30" : "md:z-20");
     expect(classes.some((value) => /^(bg-.*\/|opacity-)/.test(value))).toBe(false);
   }
 });

@@ -11,12 +11,12 @@ import type { AssetMatrix } from "@/hooks/use-asset-matrix";
 import { currentPeriodDelta } from "./matrix-delta";
 
 // Sticky left columns: Asset (0) · Today (12rem) · MoM (19rem) · YTD (24.5rem). Month columns scroll.
-const ASSET = "sticky left-0 z-20 w-48 min-w-48 px-4 py-2.5 text-left";
-const VALUE = "sticky left-48 z-20 w-28 min-w-28 px-3.5 py-2.5 text-right";
-const DELTA = "sticky left-[19rem] z-20 w-[5.5rem] min-w-[5.5rem] px-3 py-2.5 text-right";
-const YTD_COL = "sticky left-[24.5rem] z-20 w-24 min-w-24 px-3.5 py-2.5 text-right";
+const ASSET = "md:sticky md:left-0 md:z-20 w-48 min-w-48 px-4 py-2.5 text-left";
+const VALUE = "md:sticky md:left-48 md:z-20 w-28 min-w-28 px-3.5 py-2.5 text-right";
+const DELTA = "md:sticky md:left-[19rem] md:z-20 w-[5.5rem] min-w-[5.5rem] px-3 py-2.5 text-right";
+const YTD_COL = "md:sticky md:left-[24.5rem] md:z-20 w-24 min-w-24 px-3.5 py-2.5 text-right";
 const MONTH = "w-[5.75rem] min-w-[5.75rem] px-3 py-2.5 text-right";
-const SPAN = 4; // sticky columns before the month columns
+const SPAN = 4; // columns before the month columns (pinned from md up; on a phone they scroll too)
 
 // Current column highlight tint.
 const CURRENT = "bg-accent";
@@ -145,12 +145,12 @@ export function MatrixTable({ data, isLoading, action }: { data?: AssetMatrix; i
   const head = (valueLabel: string) => (
     <thead>
       <tr className="bg-card text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <th className={cn(ASSET, "z-30 border-b border-r border-border bg-card")}>{t("asset")}</th>
-        <th className={cn(VALUE, "z-30 border-b border-r", CURRENT_BORDER, CURRENT, "text-accent-foreground")}>
+        <th className={cn(ASSET, "md:z-30 border-b border-r border-border bg-card")}>{t("asset")}</th>
+        <th className={cn(VALUE, "md:z-30 border-b border-r", CURRENT_BORDER, CURRENT, "text-accent-foreground")}>
           {valueLabel}
         </th>
-        <th className={cn(DELTA, "z-30 border-b border-r border-border bg-card")}>{t("mom")}</th>
-        <th className={cn(YTD_COL, "z-30 border-b border-r border-border bg-card text-right")}>{t("ytd")}</th>
+        <th className={cn(DELTA, "md:z-30 border-b border-r border-border bg-card")}>{t("mom")}</th>
+        <th className={cn(YTD_COL, "md:z-30 border-b border-r border-border bg-card text-right")}>{t("ytd")}</th>
         {months.map((m, i) => (
           <th
             key={m}

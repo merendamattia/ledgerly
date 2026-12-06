@@ -168,16 +168,26 @@ export function formatDate(value: string | Date): string {
   return cachedDateFormatter("date", { day: "2-digit", month: "short", year: "numeric" }).format(date);
 }
 
-/** Human-readable date and time for logs and cron run metadata. */
-export function formatDateTime(value: string | Date): string {
+/** Human-readable date and time for logs and cron run metadata; `seconds` for audit trails. */
+export function formatDateTime(value: string | Date, { seconds = false }: { seconds?: boolean } = {}): string {
   const date = toDate(value);
-  return cachedDateFormatter("date-time", {
+  return cachedDateFormatter(seconds ? "date-time-seconds" : "date-time", {
     day: "2-digit",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    ...(seconds ? { second: "2-digit" as const } : {}),
   }).format(date);
+}
+
+/** Time of day for logs, e.g. "09:08:07"; `seconds` for audit trails. */
+export function formatTime(value: string | Date, { seconds = false }: { seconds?: boolean } = {}): string {
+  return cachedDateFormatter(seconds ? "time-seconds" : "time", {
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(seconds ? { second: "2-digit" as const } : {}),
+  }).format(toDate(value));
 }
 
 /**

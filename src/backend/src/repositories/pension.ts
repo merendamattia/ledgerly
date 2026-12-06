@@ -1,6 +1,20 @@
-import type { Prisma } from "@prisma/client";
-import { prisma } from "../core/db.ts";
+import type { PensionContribution, Prisma } from "@prisma/client";
+import { prisma, type TransactionClient } from "../core/db.ts";
 import { sortByText } from "../utils/sort.ts";
+
+type ContributionData = Omit<Prisma.PensionContributionUncheckedCreateInput, "fundId">;
+type ValuationData = { date: Date; value: number; units?: number | null; note?: string | null };
+
+/**
+ * One transaction holding the fund's row lock: imports into the same fund run one after the other
+ * (two copies of a table sent together must not both insert), and a failure saves nothing.
+ */
+function withLockedFund<T>(userId: string, fundId: string, operation: (tx: TransactionClient) => Promise<T>): Promise<T | null> {
+  return prisma.$transaction(async (tx) => {
+    const found = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM pension_fund WHERE id = ${fundId} AND "userId" = ${userId} FOR UPDATE`;
+    return found.length ? operation(tx) : null;
+  });
+}
 
 // Data access for pension funds, their official valuations and contributions.
 // Valuations/contributions are owned through their fund's userId.
@@ -63,7 +77,7 @@ export const pensionRepository = {
   async upsertValuation(
     userId: string,
     fundId: string,
-    data: { date: Date; value: number; units?: number | null; note?: string | null },
+    data: ValuationData,
   ) {
     if (!(await this.findFund(userId, fundId))) return null;
     const { date, ...fields } = data;
@@ -71,6 +85,19 @@ export const pensionRepository = {
       where: { fundId_date: { fundId, date } },
       create: { fundId, date, ...fields },
       update: fields,
+    });
+  },
+
+  /**
+   * Many valuations at once, each replacing the one already on its date (the last row of a date
+   * wins). Two statements whatever the size of the table. Returns how many days, null without the fund.
+   */
+  replaceValuations(userId: string, fundId: string, rows: ValuationData[]) {
+    const byDay = new Map(rows.map((row) => [row.date.getTime(), row]));
+    return withLockedFund(userId, fundId, async (tx) => {
+      await tx.pensionValuation.deleteMany({ where: { fundId, date: { in: [...byDay.values()].map((row) => row.date) } } });
+      await tx.pensionValuation.createMany({ data: [...byDay.values()].map((row) => ({ ...row, fundId })) });
+      return byDay.size;
     });
   },
 
@@ -88,10 +115,22 @@ export const pensionRepository = {
   async createContribution(
     userId: string,
     fundId: string,
-    data: Omit<Prisma.PensionContributionUncheckedCreateInput, "fundId">,
+    data: ContributionData,
   ) {
     if (!(await this.findFund(userId, fundId))) return null;
     return prisma.pensionContribution.create({ data: { ...data, fundId } });
+  },
+
+  /**
+   * Adds the contributions `pick` chooses after seeing what the fund already holds (read under the
+   * lock). Returns how many were added, null without the fund.
+   */
+  addContributions(userId: string, fundId: string, pick: (recorded: PensionContribution[]) => ContributionData[]) {
+    return withLockedFund(userId, fundId, async (tx) => {
+      const rows = pick(await tx.pensionContribution.findMany({ where: { fundId } }));
+      if (rows.length) await tx.pensionContribution.createMany({ data: rows.map((row) => ({ ...row, fundId })) });
+      return rows.length;
+    });
   },
 
   async updateContribution(userId: string, id: string, data: Prisma.PensionContributionUpdateInput) {

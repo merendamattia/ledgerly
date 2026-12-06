@@ -61,7 +61,8 @@ function memberValues(
       }
     }
   }
-  return out.sort((a, b) => compareText(a.name, b.name));
+  // Largest first, so empty members (0%) end up last; ties by name.
+  return out.sort((a, b) => b.value - a.value || compareText(a.name, b.name));
 }
 
 /**

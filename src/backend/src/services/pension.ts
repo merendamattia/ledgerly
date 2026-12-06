@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { pensionRepository } from "../repositories/pension.ts";
 
 export interface ValuationInput {
@@ -193,6 +194,37 @@ export function unitPriceStats(prices: UnitPriceInput[]): UnitPriceStats {
     oneYearPct: pct(last.price, closes.get(key - 12)),
     sincePct: sorted.length > 1 ? pct(last.price, sorted[0].price) : null,
   };
+}
+
+type ContributionRow = { date: Date; tfr: unknown; employee: unknown; employer: unknown; note?: string | null };
+// Two decimals as the column rounds them: 0.015 is stored as 0.02, where the float's own toFixed says 0.01.
+const cents = (amount: unknown) => new Prisma.Decimal(String(amount)).toFixed(2);
+const contributionKey = (c: ContributionRow) => [isoDay(c.date), cents(c.tfr), cents(c.employee), cents(c.employer), c.note ?? ""].join("|");
+
+/**
+ * The rows of an imported table that are not recorded yet. Contributions have no natural key, so a
+ * row counts as recorded once for every recorded contribution equal to it (same day, amounts and
+ * note): sending the same table again adds nothing, and two equal rows in one table stay two.
+ */
+export function newContributions<T extends ContributionRow>(recorded: ContributionRow[], rows: T[]): T[] {
+  const left = new Map<string, number>();
+  for (const c of recorded) left.set(contributionKey(c), (left.get(contributionKey(c)) ?? 0) + 1);
+  return rows.filter((row) => {
+    const key = contributionKey(row);
+    const matches = left.get(key) ?? 0;
+    if (matches) left.set(key, matches - 1);
+    return !matches;
+  });
+}
+
+/** Imports a table of contributions in one transaction; null when the fund is not the user's. */
+export async function importPensionContributions(
+  userId: string,
+  fundId: string,
+  rows: (ContributionInput & { note?: string | null })[],
+) {
+  const imported = await pensionRepository.addContributions(userId, fundId, (recorded) => newContributions(recorded, rows));
+  return imported == null ? null : { imported, skipped: rows.length - imported };
 }
 
 /** Every fund of the user with its history, summary and chart series. */

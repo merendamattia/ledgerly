@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import { getConnInfo } from "hono/bun";
+import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
 import { logger } from "../../core/logger.ts";
 import { redis } from "../../core/redis.ts";
 import { mcpAuditLogRepository, type McpAuditEntry } from "../../repositories/mcpAuditLog.ts";
@@ -8,10 +9,8 @@ import { config } from "../../core/config.ts";
 import { mcpTokenRepository } from "../../repositories/mcpToken.ts";
 import { oauthGrantRepository } from "../../repositories/oauthGrant.ts";
 import type { AppEnv, AuthUser } from "../types.ts";
-import { handleMcpRequest } from "./server.ts";
-import { MCP_TOOLS, allows } from "./tools.ts";
-
-const TOOLS_BY_NAME = new Map(MCP_TOOLS.map((tool) => [tool.name, tool]));
+import { handleMcpRequest, resolveTool } from "./server.ts";
+import { allows } from "./tools.ts";
 
 type RpcMessage = { id?: string | number | null; method?: string; params?: Record<string, unknown> };
 type RpcOutcome = { error?: string; bytes: number };
@@ -112,13 +111,21 @@ function clientAddress(c: Context<AppEnv>): string | null {
   return hops?.at(-1)?.trim() || connectionIp(c);
 }
 
-/** Arguments as stored in the audit: secret-looking fields masked, NUL dropped (jsonb rejects it), bounded. */
+/**
+ * Arguments as stored in the audit: secret-looking fields masked, NUL dropped (jsonb rejects it), bounded.
+ * Past the bound (a CSV import) the long strings go, so what the call was about (kind, fundId) stays.
+ */
 function auditArguments(value: unknown): McpAuditEntry["arguments"] {
   if (value === undefined) return undefined;
-  const text = JSON.stringify(value, (key, field) =>
-    SECRET_KEY.test(key) ? "[redacted]" : typeof field === "string" ? field.replaceAll("\u0000", "") : field,
-  );
+  const stringify = (maxString: number) =>
+    JSON.stringify(value, (key, field) => {
+      if (SECRET_KEY.test(key)) return "[redacted]";
+      if (typeof field !== "string") return field;
+      return field.length > maxString ? `[${field.length} characters]` : field.replaceAll("\u0000", "");
+    });
+  let text = stringify(Infinity);
   if (text === undefined) return undefined;
+  if (text.length > AUDIT_ARGUMENTS_MAX_CHARS) text = stringify(200);
   return text.length > AUDIT_ARGUMENTS_MAX_CHARS ? { truncated: true, chars: text.length } : JSON.parse(text);
 }
 
@@ -296,13 +303,24 @@ export async function serveMcp(c: Context<AppEnv>) {
     clientVersion: clientInfo?.version ?? principal.audit.clientVersion,
   };
   const audited = refusal?.[0] === "batch_too_large" || !messages.length ? [{ method: `HTTP ${c.req.method}` }] : messages;
+  const version = shared.protocolVersion;
+  // Clients of a newer protocol (2026-07-28) probe with server/discover first; the SDK answers
+  // 400 "Unsupported protocol version", which per spec makes them fall back to initialize. Any other
+  // 400 (a malformed message) is still a failure.
+  const versionRefused =
+    !refusal &&
+    response.status === 400 &&
+    !!version &&
+    version > LATEST_PROTOCOL_VERSION && // versions are dates
+    (await response.clone().text()).includes("Unsupported protocol version");
   const entries: McpAuditEntry[] = audited.map((message) => {
     const isCall = message.method === "tools/call";
     const toolName = isCall ? String(message.params?.name ?? "").slice(0, 100) || null : null;
-    const tool = toolName ? TOOLS_BY_NAME.get(toolName) : undefined;
+    const tool = toolName ? resolveTool(toolName)?.tool : undefined;
     const outcome = message.id == null ? undefined : outcomes.get(String(message.id));
     const outOfScope = tool !== undefined && !allows(principal.scopes, tool);
-    const failed = outcome?.error !== undefined || response.status >= 400;
+    const negotiated = versionRefused && message.method === "server/discover";
+    const failed = !negotiated && (outcome?.error !== undefined || response.status >= 400);
     return {
       ...shared,
       method: String(message.method ?? "unknown").slice(0, 100),
@@ -312,7 +330,9 @@ export async function serveMcp(c: Context<AppEnv>) {
       level: tool?.level ?? null,
       arguments: auditArguments(isCall ? message.params?.arguments : message.params),
       outcome: refusal || outOfScope ? "denied" : failed ? "error" : "ok",
-      error: refusal?.[0] ?? outcome?.error ?? (response.status >= 400 ? `HTTP ${response.status}` : null),
+      error: negotiated
+        ? null
+        : (refusal?.[0] ?? outcome?.error ?? (response.status >= 400 ? `HTTP ${response.status}` : null)),
       responseBytes: outcome?.bytes ?? null,
     };
   });

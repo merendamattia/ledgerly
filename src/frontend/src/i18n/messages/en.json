@@ -344,6 +344,8 @@
     "notEnoughHistory": "Not enough history yet — snapshots build the portfolio curve over time.",
     "allocation": "Allocation by position",
     "positions": "Positions",
+    "sortedAscending": "sorted ascending",
+    "sortedDescending": "sorted descending",
     "all": "All",
     "asset": "Asset",
     "class": "Class",
@@ -1096,7 +1098,8 @@
     "exportCsv": "Export CSV",
     "assetUnavailable": "Asset matrix unavailable",
     "assetLoadFailed": "Unable to load the asset matrix.",
-    "assetScrollHint": "Scroll horizontally to see older snapshots. The first four columns stay fixed.",
+    "assetScrollHint": "Scroll horizontally to see older snapshots.",
+    "assetPinnedHint": "The first four columns stay fixed.",
     "plPositive": "P/L positive",
     "plNegative": "P/L negative",
     "tableEmpty": "No snapshots yet. Record balances and prices to build your history.",
@@ -1183,7 +1186,7 @@
     "since": {
       "1M": "in the last month",
       "3M": "in the last 3 months",
-      "YTD": "this year",
+      "YTD": "year to date",
       "1Y": "in the last 12 months",
       "Max": "all time"
     }

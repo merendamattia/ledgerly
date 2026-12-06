@@ -1,7 +1,7 @@
 # Frontend image. Build context must be the REPO ROOT (bun workspace).
 #   docker build -f src/frontend/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://api.example .
 # NEXT_PUBLIC_API_URL is baked into the client bundle at build time.
-FROM oven/bun:1.3 AS build
+FROM oven/bun:1.4 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY src/backend/package.json ./src/backend/package.json
@@ -22,7 +22,7 @@ ENV NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL=$NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL
 RUN NEXT_SKIP_TYPECHECK=1 bun run build
 
 # Runtime ships only the traced standalone server (no node_modules, no sources).
-FROM oven/bun:1.3-slim AS runtime
+FROM oven/bun:1.4-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 # Owned by `bun` so Next can write its runtime cache (.next/cache: ISR, optimized images).

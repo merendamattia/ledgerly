@@ -103,7 +103,9 @@ export const snapshotImportService = {
           result.errors.push({ line, message: `Invalid number "${raw}"` });
           continue;
         }
-        if (target.kind === "CASH") cash.push({ accountId: target.id, balance: value });
+        // parseLocaleNumber keeps digits only. An overdrawn account "-1.234,56" keeps its sign; a debt is
+        // the amount owed, so a sheet that writes it as a negative number means the same amount.
+        if (target.kind === "CASH") cash.push({ accountId: target.id, balance: raw.startsWith("-") ? -value : value });
         else debt.push({ debtId: target.id, amount: value });
       }
       if (cash.length === 0 && debt.length === 0) return;

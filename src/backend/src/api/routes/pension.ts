@@ -2,9 +2,11 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { requireAuth } from "../middlewares/auth.ts";
 import { pensionRepository } from "../../repositories/pension.ts";
-import { listPensionFunds } from "../../services/pension.ts";
+import { importPensionContributions, listPensionFunds } from "../../services/pension.ts";
 import {
   createPensionFundSchema,
+  importPensionContributionsSchema,
+  importPensionValuationsSchema,
   pensionContributionSchema,
   pensionUnitPricesSchema,
   pensionValuationSchema,
@@ -48,6 +50,15 @@ export const pensionRoutes = new Hono<AppEnv>()
     if (!row) throw new NotFoundError("Pension fund not found");
     return c.json({ id: row.id }, 201);
   })
+  .post("/funds/:id/valuations/import", zValidator("json", importPensionValuationsSchema), async (c) => {
+    const imported = await pensionRepository.replaceValuations(
+      c.get("user").id,
+      c.req.param("id"),
+      c.req.valid("json").rows,
+    );
+    if (imported == null) throw new NotFoundError("Pension fund not found");
+    return c.json({ imported }, 201);
+  })
   .put("/valuations/:id", zValidator("json", updatePensionValuationSchema), async (c) => {
     const row = await pensionRepository.updateValuation(
       c.get("user").id,
@@ -71,6 +82,11 @@ export const pensionRoutes = new Hono<AppEnv>()
     );
     if (!row) throw new NotFoundError("Pension fund not found");
     return c.json({ id: row.id }, 201);
+  })
+  .post("/funds/:id/contributions/import", zValidator("json", importPensionContributionsSchema), async (c) => {
+    const result = await importPensionContributions(c.get("user").id, c.req.param("id"), c.req.valid("json").rows);
+    if (!result) throw new NotFoundError("Pension fund not found");
+    return c.json(result, 201);
   })
   .put("/contributions/:id", zValidator("json", updatePensionContributionSchema), async (c) => {
     const row = await pensionRepository.updateContribution(

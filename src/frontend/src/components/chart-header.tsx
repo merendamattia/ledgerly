@@ -31,14 +31,15 @@ export function ChartHeader({
         <h2 className="truncate text-sm font-medium text-muted-foreground">{title}</h2>
         {children ? <div className="-mr-2 flex shrink-0 items-center">{children}</div> : null}
       </div>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      {/* One row even on a phone: the figure column wraps its period line, the key keeps its width. */}
+      <div className="flex items-end justify-between gap-x-4 sm:gap-x-6">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="font-mono text-3xl leading-none font-semibold tracking-tight tabular-nums">{figure}</p>
           {performance ? <div className="mt-1">{performance}</div> : null}
           {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
         </div>
         {legend?.length ? (
-          <dl className="grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-1 text-sm">
+          <dl className="grid shrink-0 grid-cols-[auto_auto] items-center gap-x-3 gap-y-1 text-sm sm:gap-x-4">
             {legend.map((item) => (
               <div key={item.label} className="contents">
                 <dt className="flex items-center gap-2 text-muted-foreground">

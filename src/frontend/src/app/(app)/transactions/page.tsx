@@ -20,6 +20,7 @@ import {
 } from "@/components/reui/filters/filters";
 import { CategoryIcon } from "@/components/category-badge";
 import { TagChips } from "@/components/tag-input";
+import { extractTags } from "@/lib/tags";
 import { DayGroupedList } from "@/components/day-grouped-list";
 import { UpcomingMovement } from "@/components/cashflow/upcoming-movement";
 import { RecurringList } from "@/components/recurring-list";
@@ -468,7 +469,8 @@ export default function TransactionsPage() {
                             />
                           ) : null}
                         </span>
-                        {t.note ? (
+                        {/* A tagged movement shows its chips alone; the note is in the edit dialog. */}
+                        {t.note && !extractTags(t.note).length ? (
                           <span className="truncate text-xs text-muted-foreground">{t.note}</span>
                         ) : null}
                         <TagChips note={t.note} onTagClick={applyTag} />
