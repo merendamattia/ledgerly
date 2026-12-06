@@ -100,7 +100,8 @@ export function CategoryBreakdownCard({
 
   return (
     <Card className={cn("gap-0 p-4", className)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      {/* Title left, menu and "view all" top right, on every width (no wrap under the title). */}
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-display text-base font-semibold">{title}</p>
           {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}

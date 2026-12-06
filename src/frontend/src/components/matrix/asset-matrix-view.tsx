@@ -154,6 +154,7 @@ export function AssetMatrixView() {
           <span className="flex items-center gap-2">
             <Info className="size-3.5" />
             {t("assetScrollHint")}
+            <span className="hidden md:inline">{t("assetPinnedHint")}</span>
           </span>
           <span className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">

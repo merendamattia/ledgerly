@@ -138,6 +138,9 @@ export default function OverviewPage() {
   const { data, isLoading } = useDashboard(12);
   // Phones show the last 6 of the 12 months; the bars stay readable.
   const isMobile = useIsMobile();
+  // Below lg the cards stack one per row: the recent lists show 5 rows at their natural height.
+  const stacked = useIsMobile(1024);
+  const recent = <T,>(items: T[] | undefined) => (stacked ? (items ?? []).slice(0, 5) : (items ?? []));
   const investmentTx = useInvestmentTransactions({ limit: 15 });
   const accounts = useAccounts();
   const cashSnapshots = useCashSnapshots();
@@ -415,8 +418,9 @@ export default function OverviewPage() {
       />
 
       {/* Recent expenses & income */}
-      {/* Both recent cards share one fixed height; each list fills it with the rows that fit. */}
-      <Card className={cn("col-span-12 h-[30rem] gap-0 p-4 animate-fu lg:col-span-6")}>
+      {/* Side by side (lg+) both recent cards share one fixed height and each list fills it with the
+          rows that fit; stacked, each shows its last 5 at their natural height. */}
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-6 lg:h-[30rem]")}>
         <div className="flex items-center justify-between">
           <p className="font-display text-base font-semibold">{tr("recentMovements")}</p>
           <Link href="/transactions" className="text-sm font-semibold text-positive">
@@ -430,8 +434,8 @@ export default function OverviewPage() {
             <p className="py-8 text-center text-sm text-muted-foreground">{tr("noTransactions")}</p>
           ) : (
             <DayGroupedList
-              fit
-              items={data?.recentTransactions ?? []}
+              fit={!stacked}
+              items={recent(data?.recentTransactions)}
               getKey={(t) => t.id}
               getDate={(t) => t.date}
               renderItem={(t: RecentTx) => (
@@ -460,7 +464,7 @@ export default function OverviewPage() {
       </Card>
 
       {/* Recent investment movements */}
-      <Card className={cn("col-span-12 h-[30rem] gap-0 p-4 animate-fu lg:col-span-6")}>
+      <Card className={cn("col-span-12 gap-0 p-4 animate-fu lg:col-span-6 lg:h-[30rem]")}>
         <div className="flex items-center justify-between">
           <p className="font-display text-base font-semibold">{tr("recentInvestments")}</p>
           <Link href="/investments" className="text-sm font-semibold text-positive">
@@ -476,8 +480,8 @@ export default function OverviewPage() {
             </p>
           ) : (
             <DayGroupedList
-              fit
-              items={investmentTx.data ?? []}
+              fit={!stacked}
+              items={recent(investmentTx.data)}
               getKey={(t) => t.id}
               getDate={(t) => t.date}
               renderItem={(t) => {

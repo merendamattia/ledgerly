@@ -138,7 +138,7 @@ function CategoryInsightCard({
 
   return (
     <Card className="gap-0">
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <CardHeader className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <CardTitle>{title}</CardTitle>
           <CardDescription className="mt-1">{periodLabel}</CardDescription>

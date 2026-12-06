@@ -19,8 +19,8 @@ import { cn, compareText } from "@/lib/utils";
 import { formatDate, formatMoney, formatPercent, shortMonth } from "@/lib/format";
 import { useAssetReturnMatrix, type AssetReturnMatrix } from "@/hooks/use-asset-return-matrix";
 
-const ASSET = "sticky left-0 z-20 w-60 min-w-60 px-3 py-2 text-left";
-const TICKER = "sticky left-60 z-20 w-28 min-w-28 px-3 py-2 text-left";
+const ASSET = "md:sticky md:left-0 md:z-20 w-44 min-w-44 md:w-60 md:min-w-60 px-3 py-2 text-left";
+const TICKER = "md:sticky md:left-60 md:z-20 w-28 min-w-28 px-3 py-2 text-left";
 const VALUE = "w-24 min-w-24 px-3 py-2 text-right";
 
 type AssetOption = {
@@ -210,8 +210,8 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
                     </tr>
                   ) : null}
                   <tr className="bg-muted text-xs font-bold uppercase text-foreground">
-                    <th className={cn(ASSET, "z-30 border-y border-r border-border bg-muted")}>{t("asset")}</th>
-                    <th className={cn(TICKER, "z-30 border-y border-r border-border bg-muted")}>{t("ticker")}</th>
+                    <th className={cn(ASSET, "md:z-30 border-y border-r border-border bg-muted")}>{t("asset")}</th>
+                    <th className={cn(TICKER, "md:z-30 border-y border-r border-border bg-muted")}>{t("ticker")}</th>
                     <th className={cn(VALUE, "border-y border-r border-border text-foreground")}>
                       {yearBlock.year - 1}
                     </th>

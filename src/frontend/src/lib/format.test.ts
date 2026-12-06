@@ -3,6 +3,7 @@ import {
   axisBounds,
   compactMoney,
   formatDate,
+  formatDateTime,
   formatMoney,
   formatMonthYear,
   formatNumber,
@@ -82,4 +83,18 @@ test("a YYYY-MM-DD string is that calendar day in any time zone", () => {
     if (originalTz === undefined) delete process.env.TZ;
     else process.env.TZ = originalTz;
   }
+});
+
+test("numericDate writes DD/MM/YYYY", async () => {
+  const { numericDate } = await import("./format");
+  expect(numericDate("2026-12-06")).toBe("06/12/2026");
+  expect(numericDate("2026-01-31")).toBe("31/01/2026");
+});
+
+test("formatDateTime can show seconds without affecting minute-only formatting in the active locale", () => {
+  const time = new Date(2026, 5, 14, 9, 8, 7);
+  setFormatLocale("it");
+  expect(formatDateTime(time, { seconds: true })).toMatch(/^14 giu 2026.*09:08:07$/);
+  expect(formatDateTime(time)).toMatch(/^14 giu 2026.*09:08$/);
+  expect(formatDateTime(time, { seconds: false })).toBe(formatDateTime(time));
 });

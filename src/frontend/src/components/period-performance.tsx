@@ -41,10 +41,10 @@ export function PeriodPerformance({
   const Icon = isNegative ? TrendingDown : TrendingUp;
   return (
     <p className={cn("flex flex-wrap items-center gap-x-1.5 text-sm", className)}>
-      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isNegative ? "text-negative-ink" : "text-positive")}>
+      <span className={cn("inline-flex flex-wrap items-center gap-x-1.5 font-semibold", isNegative ? "text-negative-ink" : "text-positive")}>
         <Icon className="size-4 shrink-0" aria-hidden />
-        <PrivateNumber text={amountText ?? signedMoney(amount, currency)} className="tabular-nums" />
-        <PrivateNumber text={`(${formatPercent(pct)})`} className="font-medium tabular-nums" />
+        <PrivateNumber text={amountText ?? signedMoney(amount, currency)} className="whitespace-nowrap tabular-nums" />
+        <PrivateNumber text={`(${formatPercent(pct)})`} className="font-medium whitespace-nowrap tabular-nums" />
       </span>
       <span className="text-muted-foreground">{periodLabel ?? t(period as "1M")}</span>
     </p>

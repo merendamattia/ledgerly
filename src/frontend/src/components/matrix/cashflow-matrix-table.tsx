@@ -10,7 +10,7 @@ import { formatNumber, formatPercent, monthLabel } from "@/lib/format";
 import type { CashflowMatrix } from "@/hooks/use-cashflow-matrix";
 
 // Sticky left column: Category (0). Every value column scrolls to its right.
-const CAT = "sticky left-0 z-20 w-44 min-w-44 px-4 py-2.5 text-left";
+const CAT = "md:sticky md:left-0 md:z-20 w-44 min-w-44 px-4 py-2.5 text-left";
 const MONTH = "w-[5.25rem] min-w-[5.25rem] px-3 py-2.5 text-right";
 // Per-year summary columns (average + year total) stand out from the months.
 const SUMMARY = "bg-accent border-primary/25 font-semibold";
@@ -104,7 +104,7 @@ export function CashflowMatrixTable({
   const head = (
     <thead>
       <tr className="bg-card text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <th className={cn(CAT, "z-30 border-b border-r border-border bg-card")}>{t("category")}</th>
+        <th className={cn(CAT, "md:z-30 border-b border-r border-border bg-card")}>{t("category")}</th>
         {columns.map((c, i) => (
           <th
             key={i}

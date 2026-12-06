@@ -23,6 +23,8 @@ import { formatNumber, formatPercent, formatShare } from "@/lib/format";
 import { cn, compareText } from "@/lib/utils";
 import { useLocaleLabels } from "@/hooks/use-locale-labels";
 import { Hint } from "@/components/hint";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { sortPositions, type PositionSortKey } from "@/lib/positions";
 
 const PositionTransactionsDialog = dynamic(
   () => import("@/components/position-transactions-dialog").then((mod) => mod.PositionTransactionsDialog),
@@ -111,12 +113,16 @@ export default function InvestmentsPage() {
     [holdings],
   );
 
+  // Click a column to sort by it (numbers largest first, text A–Z), again to flip; default by weight.
+  const [sort, setSort] = useState<{ key: PositionSortKey; desc: boolean }>({ key: "weight", desc: true });
+  const sortBy = (key: PositionSortKey) =>
+    setSort((current) =>
+      current.key === key ? { key, desc: !current.desc } : { key, desc: key !== "name" && key !== "type" },
+    );
   const filteredHoldings = useMemo(
     () =>
-      (classFilter === "ALL" ? [...holdings] : holdings.filter((h) => h.type === classFilter)).sort(
-        (a, b) => compareText(a.name, b.name),
-      ),
-    [classFilter, holdings],
+      sortPositions(classFilter === "ALL" ? holdings : holdings.filter((h) => h.type === classFilter), sort),
+    [classFilter, holdings, sort],
   );
   const classLabel = (cls: string) => tickerTypes[cls as keyof typeof tickerTypes] ?? cls;
   const classes = [
@@ -230,15 +236,38 @@ export default function InvestmentsPage() {
                 POS_COLS,
               )}
             >
-              <span>{t("asset")}</span>
-              <span>{t("class")}</span>
-              <span className="text-right">{t("quantity")}</span>
-              <span className="text-right">{t("averageCost")}</span>
-              <span className="text-right">{t("price")}</span>
-              <span className="text-right">{t("invested")}</span>
-              <span className="text-right">{t("value")}</span>
-              <span className="text-right">{t("profitLoss")}</span>
-              <span className="text-right">{t("weight")}</span>
+              {(
+                [
+                  ["name", t("asset")],
+                  ["type", t("class")],
+                  ["quantity", t("quantity")],
+                  ["avgCost", t("averageCost")],
+                  ["price", t("price")],
+                  ["cost", t("invested")],
+                  ["value", t("value")],
+                  ["gain", t("profitLoss")],
+                  ["weight", t("weight")],
+                ] as const
+              ).map(([key, label]) => {
+                const active = sort.key === key;
+                const Arrow = sort.desc ? ArrowDown : ArrowUp;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => sortBy(key)}
+                    className={cn(
+                      "flex items-center gap-1 uppercase transition-colors outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline",
+                      key !== "name" && key !== "type" && "justify-end",
+                      active && "text-foreground",
+                    )}
+                  >
+                    {label}
+                    {active ? <Arrow className="size-3 shrink-0" aria-hidden /> : null}
+                    {active ? <span className="sr-only">{t(sort.desc ? "sortedDescending" : "sortedAscending")}</span> : null}
+                  </button>
+                );
+              })}
             </div>
             {isLoading ? (
               <div className="px-2 py-10 text-center text-sm text-muted-foreground">{t("loading")}</div>

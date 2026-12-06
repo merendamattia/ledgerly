@@ -43,3 +43,8 @@ export function removeTagFromNote(note: string, rawTag: string): string {
   const re = new RegExp(`#${tag}\\b`, "giu");
   return note.replace(re, "").replace(/\s{2,}/g, " ").trim();
 }
+
+/** The note without its #tags (shown as chips beside it), whitespace tidied; "" when only tags. */
+export function stripTags(note?: string | null): string {
+  return (note ?? "").replace(TAG_RE, "").replace(/\s+([,.;:!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
+}

@@ -33,7 +33,7 @@ function LogDetail({ entry, onClose }: { entry: McpLogEntry | null; onClose: () 
   const t = useTranslations("mcpLogs");
   if (!entry) return null;
   const rows: [string, string | number | null][] = [
-    [t("time"), `${formatDateTime(entry.createdAt)} · ${entry.createdAt}`],
+    [t("time"), `${formatDateTime(entry.createdAt, { seconds: true })} · ${entry.createdAt}`],
     [t("token"), entry.tokenName ? (entry.tokenPrefix ? `${entry.tokenName} (${entry.tokenPrefix}…)` : entry.tokenName) : "—"],
     [t("authMethod"), t(entry.authMethod === "oauth" ? "authOauth" : "authToken")],
     [t("oauthClientId"), entry.oauthClientId],
@@ -102,11 +102,23 @@ export default function McpPage() {
   const items = logs.data?.items;
 
   const columns: Column<McpLogEntry>[] = [
-    { header: t("time"), cell: (row) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(row.createdAt)}</span> },
+    {
+      header: t("time"),
+      // Date over time on a phone, one line from md up.
+      cell: (row) => {
+        const [day, time] = formatDateTime(row.createdAt, { seconds: true }).split(", ");
+        return (
+          <span className="flex flex-col whitespace-nowrap tabular-nums md:flex-row md:gap-1">
+            <span>{time ? `${day},` : day}</span>
+            {time ? <span>{time}</span> : null}
+          </span>
+        );
+      },
+    },
     {
       header: t("request"),
       cell: (row) => (
-        <span className="flex flex-col">
+        <span className="flex flex-col whitespace-normal [overflow-wrap:anywhere]">
           <span className="font-medium">{row.toolName ?? row.method}</span>
           {row.toolName ? <span className="text-xs text-muted-foreground">{row.method}</span> : null}
         </span>
