@@ -38,9 +38,9 @@ const FIELD_DOCS: Record<string, string> = {
   "save_asset.id": "Asset id (list_wealth entity=assets). Required for rename and set_price.",
   "delete_activity.id": `Id of the record to delete (${LIST}).`,
   "delete_wealth.id": "Id of the record to delete: from list_wealth, list_investment_transactions, or wealth_history for a snapshot.",
-  "find_transactions.id": "Return only the movement with this id; the filters are ignored.",
+  "find_transactions.id": "Return only the movement with this id. Send it alone: a filter beside it is refused.",
   "mark_notifications_read.id": "Notification to mark read (list_activity entity=notifications).",
-  "mark_notifications_read.all": "true marks every notification read. Required when id is not given.",
+  "mark_notifications_read.all": "true marks every notification read. Required when id is not given; not with id.",
   "save_pension.fundId": "Pension fund id (list_wealth entity=pension_funds). Required to add a valuation, a contribution or unit values; not used with id.",
   "import_wealth_csv.fundId": "Pension fund id (list_wealth entity=pension_funds). Required for the three pension kinds.",
   "delete_balance_history.category": "Account category whose whole balance history is deleted: LIQUIDITY, CREDIT or OTHER_ASSET. Required for account_category.",
@@ -49,7 +49,7 @@ const FIELD_DOCS: Record<string, string> = {
   // Movements, categories, recurring rules
   amount: "Positive amount in the base currency (get_settings); direction gives the sign.",
   direction: "INCOME (money in) or EXPENSE (money out).",
-  categoryId: "Category id (list_activity entity=categories), of the same kind as direction; null or omitted for none.",
+  categoryId: "Category id (list_activity entity=categories); pick one whose kind equals direction (it is not checked). null or omitted for none.",
   date: "Day of the movement, YYYY-MM-DD.",
   note: "Free text, at most 280 characters; words starting with # are tags (\"dinner #travel\"). null clears it.",
   "save_activity.category.name": "Category name, at most 60 characters; stored lowercase, unique per kind.",
@@ -80,8 +80,8 @@ const FIELD_DOCS: Record<string, string> = {
   tickerId: "Asset id (list_wealth entity=assets); track a new one with save_asset. It cannot change when editing.",
   quantity: "Units, above zero (fractions allowed, up to 10 decimals).",
   avgCost: "Average purchase price of one unit, in the asset's currency.",
-  cashAccountId: "Id of the broker account the trade settles on (list_wealth entity=accounts, type BROKER).",
-  "save_wealth.holding.cashAccountId": "Id of the broker account holding the position (list_wealth entity=accounts); null or omitted for none.",
+  cashAccountId: "Id of the account the trade settles on (list_wealth entity=accounts); normally one of type BROKER.",
+  "save_wealth.holding.cashAccountId": "Id of the broker account holding the position (list_wealth entity=accounts); null for none (omitted when editing keeps the current one).",
   "save_wealth.investment_transaction.date": "Trade day, YYYY-MM-DD.",
   side: "BUY or SELL.",
   price: "Price of one unit, in the asset's currency.",
@@ -147,7 +147,7 @@ const FIELD_DOCS: Record<string, string> = {
 };
 
 const CSV_RULES =
-  "The csv argument is the table as text: a header row with the column names, then one row per record, separated by commas, semicolons or tabs (quote a cell that contains the separator). Dates are YYYY-MM-DD, numbers like 1234.56 without thousands separators (amounts of money with at most two decimals), an empty cell means no value. Every line is checked first: if one is wrong nothing is written and the answer lists \"line N: why\".";
+  "The csv argument is the table as text: a header row with the column names, then one row per record, separated by commas, semicolons or tabs (quote a cell that contains the separator). Use only the columns listed: any other column name is refused. Dates are YYYY-MM-DD, numbers like 1234.56 without thousands separators (amounts of money with at most two decimals), an empty cell means no value. Every line is checked first: if one is wrong nothing is written and the answer lists \"line N: why\".";
 
 const ROUTE_BY_NAME = new Map(ROUTES.map((route) => [route.name, route]));
 const CONSTRAINTS = ["minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minItems", "maxItems"];
@@ -287,7 +287,8 @@ function build(
   const pick: McpTool["pick"] =
     options.pick ??
     ((args) => {
-      const label = selector ? String(args[selector] ?? options.fallback ?? "") : labels[0];
+      const chosen = selector ? (args[selector] ?? options.fallback) : labels[0];
+      const label = typeof chosen === "string" ? chosen : ""; // ["account"] is not "account"
       const member = members.find((candidate) => candidate.label === label);
       if (!member) return `${selector} must be one of: ${labels.join(", ")}`;
       return member.routes[1] && args.id != null ? member.routes[1] : member.routes[0];
@@ -338,9 +339,11 @@ export const MCP_TOOLS: McpTool[] = [
     { one: ["", "mark_notification_read"], all: ["", "mark_all_notifications_read"] },
     {
       pick: (args) =>
-        args.id != null
-          ? route("mark_notification_read")
-          : args.all === true
+        args.id != null && args.all != null
+          ? "Pass id or all, not both"
+          : args.id != null
+            ? route("mark_notification_read")
+            : args.all === true
             ? route("mark_all_notifications_read")
             : "Pass id for one notification, or all: true for every one",
       extra: { all: { type: "boolean", description: FIELD_DOCS["mark_notifications_read.all"] } },
@@ -355,7 +358,7 @@ export const MCP_TOOLS: McpTool[] = [
   one(
     "import_transactions",
     "import_transactions_csv",
-    `Import many income and expense movements in one call. ${CSV_RULES} Columns: date (required), amount (required, positive), direction (required: INCOME or EXPENSE), category (its name; created when missing), note (text; #words are tags). A row equal to an existing movement is skipped, so the same file can be sent again.`,
+    `Import many income and expense movements in one call. ${CSV_RULES} Columns: date (required), amount (required, positive), direction (required: INCOME or EXPENSE), category (its name; created when missing), note (text; #words are tags). A row equal to an existing movement is skipped, so the same file can be sent again. At most 5000 rows per call.`,
   ),
 
   // Wealth: accounts, debts, investments, pension, target portfolio.
@@ -386,7 +389,7 @@ export const MCP_TOOLS: McpTool[] = [
     returns: ["price and yearly return of every asset, month by month", "asset_return_matrix"],
   }),
   one("search_assets"),
-  build("save_wealth", `Create or edit an account, a debt, a position, a buy or sell, or a target allocation group. ${SAVE}`, "entity", {
+  build("save_wealth", `Create or edit an account, a debt, a position, a buy or sell, or a target allocation group. ${SAVE} The exception is a buy or sell, which is replaced whole.`, "entity", {
     account: ["a bank, cash, card or broker account, a credit, or another asset valued by hand; a new balance becomes the snapshot of snapshotDate", "create_account", "update_account"],
     debt: ["a loan or mortgage; a new amount becomes the snapshot of snapshotDate", "create_debt", "update_debt"],
     holding: ["a position entered directly, without a buy movement", "create_holding", "update_holding"],
@@ -424,25 +427,25 @@ export const MCP_TOOLS: McpTool[] = [
     account_category: ["every snapshot of the accounts in one category (needs category)", "delete_account_snapshots_by_category"],
     all_debts: ["every snapshot of every debt", "delete_all_debt_snapshots"],
   }),
-  build("import_wealth_csv", `Import many rows in one call. ${CSV_RULES}`, "kind", {
+  build("import_wealth_csv", `Import many rows in one call. ${CSV_RULES} At most 5000 rows per call (600 for the pension kinds).`, "kind", {
     investment_transactions: [
       "buys and sells. Columns: date, side (BUY or SELL), asset (ticker symbol as in list_wealth entity=assets, or its id), account (name or id of the broker account), quantity, price (one unit, asset currency), all required; fee, note. A row with the same asset, date, side, quantity and price as an existing movement is skipped",
       "import_investment_transactions",
     ],
     balance_snapshots: [
-      "dated balances. Columns: date, then one column per account or debt headed by its exact name or id; a cell is the balance (account) or the amount owed (debt) that day, empty to skip. A date already recorded is replaced",
+      "dated balances. Columns: date, then one column per account or debt headed by its exact name or id; a cell is the balance (account; negative when overdrawn) or the amount owed (debt; no minus sign) that day, empty to skip. A date already recorded is replaced; a day in the future is refused. At most 20000 cells",
       "import_balance_snapshots",
     ],
     pension_contributions: [
-      "money paid into a fund (needs fundId). Columns: date (required), tfr, employee, employer (at least one above 0), note. A row equal to a recorded contribution (same date, amounts and note) is skipped",
+      "money paid into a fund (needs fundId). Columns: date (required), tfr, employee, employer (at least one above 0), note. A row equal to a recorded contribution (same date, amounts and note) is skipped, so the same file can be sent again. The rows are saved together or not at all",
       "import_pension_contributions",
     ],
     pension_valuations: [
-      "position values of a fund (needs fundId). Columns: date, value (required), units, note. A date already recorded is replaced",
+      "position values of a fund (needs fundId). Columns: date, value (required), units, note. A date already recorded is replaced. The rows are saved together or not at all",
       "import_pension_valuations",
     ],
     pension_unit_prices: [
-      "month-end unit values of a fund (needs fundId). Columns: date, price (required). A date already recorded is replaced",
+      "month-end unit values of a fund (needs fundId). Columns: date, price (required, at most 6 decimals). A date already recorded is replaced",
       "import_pension_unit_prices",
     ],
   }),

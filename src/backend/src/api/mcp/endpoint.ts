@@ -9,11 +9,8 @@ import { config } from "../../core/config.ts";
 import { mcpTokenRepository } from "../../repositories/mcpToken.ts";
 import { oauthGrantRepository } from "../../repositories/oauthGrant.ts";
 import type { AppEnv, AuthUser } from "../types.ts";
-import { handleMcpRequest } from "./server.ts";
-import { MCP_TOOLS } from "./catalog.ts";
+import { handleMcpRequest, resolveTool } from "./server.ts";
 import { allows } from "./tools.ts";
-
-const TOOLS_BY_NAME = new Map(MCP_TOOLS.map((tool) => [tool.name, tool]));
 
 type RpcMessage = { id?: string | number | null; method?: string; params?: Record<string, unknown> };
 type RpcOutcome = { error?: string; bytes: number };
@@ -307,17 +304,22 @@ export async function serveMcp(c: Context<AppEnv>) {
   };
   const audited = refusal?.[0] === "batch_too_large" || !messages.length ? [{ method: `HTTP ${c.req.method}` }] : messages;
   const version = shared.protocolVersion;
-  const newerProtocol = !!version && version > LATEST_PROTOCOL_VERSION; // versions are dates
+  // Clients of a newer protocol (2026-07-28) probe with server/discover first; the SDK answers
+  // 400 "Unsupported protocol version", which per spec makes them fall back to initialize. Any other
+  // 400 (a malformed message) is still a failure.
+  const versionRefused =
+    !refusal &&
+    response.status === 400 &&
+    !!version &&
+    version > LATEST_PROTOCOL_VERSION && // versions are dates
+    (await response.clone().text()).includes("Unsupported protocol version");
   const entries: McpAuditEntry[] = audited.map((message) => {
     const isCall = message.method === "tools/call";
     const toolName = isCall ? String(message.params?.name ?? "").slice(0, 100) || null : null;
-    const tool = toolName ? TOOLS_BY_NAME.get(toolName) : undefined;
+    const tool = toolName ? resolveTool(toolName)?.tool : undefined;
     const outcome = message.id == null ? undefined : outcomes.get(String(message.id));
     const outOfScope = tool !== undefined && !allows(principal.scopes, tool);
-    // Clients of a newer protocol (2026-07-28) probe with server/discover first; the SDK answers
-    // 400 "unsupported protocol version", which per spec makes them fall back to initialize.
-    const negotiated =
-      !refusal && message.method === "server/discover" && response.status === 400 && newerProtocol;
+    const negotiated = versionRefused && message.method === "server/discover";
     const failed = !negotiated && (outcome?.error !== undefined || response.status >= 400);
     return {
       ...shared,

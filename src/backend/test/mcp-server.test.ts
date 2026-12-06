@@ -961,9 +961,13 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
     ['2026-01-31,10,EXPENSE,ok\n2026-02-01,20,EXPENSE,"unfinished', "never closed"],
     ["2026-01-31,10,EXPENSE,lunch,partner", "5 cells under 4 columns"],
     ["2026,10,EXPENSE,", "is not a date"],
-    ["2026-01-31,10.005,EXPENSE,", "more than two decimals"],
+    ["2026-01-31,10.005,EXPENSE,", "more than 2 decimals"],
     ["2026-01-31,1000000000000000000,EXPENSE,", "too large"],
+    // '"1"2' must not be read as 12.
+    ['2026-01-31,"1"2,EXPENSE,', "text after a closing quote"],
   ]) expect(failure(await importCsv("import_transactions_csv", { csv: head + rows }))).toContain(why);
+  // A misspelt column would drop its values and still say "imported".
+  expect(failure(await importCsv("import_transactions_csv", { csv: "date,amount,direction,description\n2026-01-31,10,EXPENSE,lunch" }))).toContain("does not take: description. Its columns are: date, amount, direction, category, note");
   expect(failure(await importCsv("import_transactions_csv", { csv: "date;amount;direction\n2026-01-31;1.234,56;EXPENSE" }))).toContain("is not a number");
   expect(failure(await importCsv("import_transactions_csv", { csv: "date,amount,AMOUNT,direction\n2026-01-31,10,20,EXPENSE" }))).toContain("twice: amount");
   expect(await prisma.transaction.count({ where: { userId: owner.id } })).toBe(0);
@@ -996,6 +1000,11 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
     csv: "date,side,asset,account,quantity,price\n2026-01-15,BUY,NOPE,Directa,3,128.70",
   }));
   expect(unknown).toContain('line 2: no asset "NOPE"');
+  // A trade is checked line by line like every other table: no quantity, a fee in thousandths.
+  const tradeHead = "date,side,asset,account,quantity,price,fee\n";
+  expect(failure(await importCsv("import_wealth_csv", { kind: "investment_transactions", csv: `${tradeHead}2026-01-15,BUY,GOLDBAR,Directa,,58.70,` }))).toContain("line 2:");
+  expect(failure(await importCsv("import_wealth_csv", { kind: "investment_transactions", csv: `${tradeHead}2026-01-15,BUY,GOLDBAR,Directa,3,58.70,0.001` }))).toContain("more than 2 decimals");
+  expect(await prisma.investmentTransaction.count({ where: { userId: owner.id } })).toBe(0);
   const trades = "date,side,asset,account,quantity,price,fee,note\n2026-01-15,BUY,goldbar,directa,3,58.70,1.50,monthly plan\n2026-02-15,SELL,GOLDBAR,Directa,1,61,,";
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "investment_transactions", csv: trades }));
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "investment_transactions", csv: trades }));
@@ -1008,6 +1017,9 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
   expect(failure(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: "date,Nowhere\n2026-01-31,5" }))).toContain('no account or debt "nowhere"');
   expect(failure(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: "date,Directa,directa\n2026-01-31,5,6" }))).toContain("same account or debt");
   expect(failure(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: `date,Directa,${broker.id}\n2026-01-31,5,6` }))).toContain("same account or debt");
+  // A debt is the amount owed: a minus sign would turn it into money owned. A day to come is no balance yet.
+  expect(failure(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: "date,Mutuo casa\n2026-01-31,-98000" }))).toContain("without a minus sign");
+  expect(failure(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: "date,Directa\n2999-01-31,5" }))).toContain("in the future");
   const balances = "date,Directa,Mutuo casa\n2026-01-31,-120.50,98000\n2026-02-28,5650.20,";
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: balances }));
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: balances.replace("5650.20", "5700") }));
@@ -1019,6 +1031,15 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
   ]);
   const owed = await prisma.debtSnapshot.findMany({ where: { debtId: debt.id, date: imported }, orderBy: { date: "asc" } });
   expect(owed.map((row) => [row.date.toISOString().slice(0, 10), Number(row.amount)])).toEqual([["2026-01-31", 98000]]);
+  // The web import's own commit reads a sheet that writes the debt as a negative number the same way.
+  const sheet = await request("/api/snapshots/import/commit", {
+    method: "POST",
+    headers: { cookie: owner.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ dateColumn: 0, columns: [{ action: "existing", index: 1, kind: "DEBT", id: debt.id }], rows: [["2026-01-15", "-97.000,00"]] }),
+  });
+  expect(sheet.status).toBeLessThan(300);
+  expect(Number((await prisma.debtSnapshot.findFirstOrThrow({ where: { debtId: debt.id, date: new Date("2026-01-15") } })).amount)).toBe(97000);
+  await prisma.debtSnapshot.deleteMany({ where: { debtId: debt.id, date: new Date("2026-01-15") } });
 
   // Pension: the three tables of a fund, by fundId.
   const fund = mcpResultJson<{ id: string }>(await call(token, "save_pension", { entity: "fund", data: { name: "Fon.Te. Dinamico" } }));
@@ -1027,12 +1048,21 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
   expect(mcpResultJson<unknown>(await importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: contributions }))).toEqual({ imported: 2, skipped: 0 });
   expect(mcpResultJson<unknown>(await importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: `${contributions}\n2026-03-31,160,45,45,` }))).toEqual({ imported: 1, skipped: 2 });
   expect(failure(await importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: "date,tfr\n2026-04-30,0" }))).toContain("line 2:");
+  expect(failure(await importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: "date,tfr,employeer\n2026-04-30,20,45" }))).toContain("does not take: employeer");
   expect(await prisma.pensionContribution.count({ where: { fundId: fund.id } })).toBe(3);
   // Two payments of the same day and size are two rows when their notes tell them apart.
   const sameDay = "date,employee,note\n2026-04-30,10,payslip\n2026-04-30,10,bonus";
   expect(mcpResultJson<unknown>(await importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: sameDay }))).toEqual({ imported: 2, skipped: 0 });
   expect(mcpResultJson<unknown>(await importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: sameDay }))).toEqual({ imported: 0, skipped: 2 });
-  await prisma.pensionContribution.deleteMany({ where: { fundId: fund.id, date: new Date("2026-04-30") } });
+  // Two equal rows in one table are two payments; sent again, both are already there.
+  const twins = "date,employee\n2026-05-31,10\n2026-05-31,10";
+  expect(mcpResultJson<unknown>(await importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: twins }))).toEqual({ imported: 2, skipped: 0 });
+  expect(mcpResultJson<unknown>(await importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: twins }))).toEqual({ imported: 0, skipped: 2 });
+  // The same table sent twice at once: the fund's lock makes the second see what the first saved.
+  const racing = "date,employer\n2026-06-30,33";
+  const both = await Promise.all([1, 2].map(() => importCsv("import_wealth_csv", { kind: "pension_contributions", fundId: fund.id, csv: racing })));
+  expect(both.map((response) => mcpResultJson<{ imported: number }>(response).imported).sort()).toEqual([0, 1]);
+  await prisma.pensionContribution.deleteMany({ where: { fundId: fund.id, date: { gte: new Date("2026-04-30") } } });
 
   const valuations = "date,value,units,note\n2026-01-31,25430.12,1012.4567,member area\n2026-02-28,25800,,";
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "pension_valuations", fundId: fund.id, csv: valuations }));
@@ -1043,6 +1073,7 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
     ["2026-02-28", 25900, null],
   ]);
 
+  expect(failure(await importCsv("import_wealth_csv", { kind: "pension_unit_prices", fundId: fund.id, csv: "date,price\n2026-01-31,0.0000001" }))).toContain("more than 6 decimals");
   const prices = "date,price\n2026-01-31,25.118\n2026-02-28,25.304";
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "pension_unit_prices", fundId: fund.id, csv: prices }));
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "pension_unit_prices", fundId: fund.id, csv: prices.replace("25.304", "25.4") }));
@@ -1083,6 +1114,14 @@ test("a client with the tool list from before the grouping keeps working, within
   expect(await prisma.pensionValuation.count({ where: { fundId: fund.id } })).toBe(1);
   // No delete flag on this token: the old delete name is as unknown as the new one.
   expect((await call(token, "delete_transaction", { id: created.id })).body.error.code).toBe(-32602);
+  // The log knows a former name for what it is: its area and level, and a scope refusal as "denied".
+  const logged = await prisma.mcpAuditLog.findMany({ where: { userId: owner.id, toolName: { in: ["update_transaction", "delete_transaction"] } } });
+  expect(logged.map((row) => [row.toolName, row.area, row.level, row.outcome]).sort()).toEqual([
+    ["delete_transaction", "activity", "delete", "denied"],
+    ["update_transaction", "activity", "write", "ok"],
+  ]);
+  // The CSV imports are new: they have no former name.
+  expect((await call(token, "import_transactions", { csv: "date,amount,direction\n2026-01-31,1,EXPENSE" })).body.error.code).toBe(-32602);
   const reader = (await newToken(owner.cookie, ["insights:read"])).token;
   expect((await call(reader, "list_transactions", {})).body.error.code).toBe(-32602);
   expect((await call(reader, "asset_matrix", {})).body.error.code).toBe(-32602);
@@ -1110,10 +1149,24 @@ test("a grouped tool refuses fields of another record kind and names the ones it
   // A date that is not a date string would be stored as 1970.
   expect(await text("save_activity", { entity: "transaction", data: { date: null, amount: 5, direction: "EXPENSE" } })).toBe("data.date must be a date like 2026-01-31");
   expect(await text("find_transactions", { from: 2026 })).toBe("from must be a date like 2026-01-31");
+  // ...a day that does not exist as the 3rd of March, and a time as another day; lists are checked too.
+  expect(await text("save_activity", { entity: "transaction", data: { date: "2026-02-31", amount: 5, direction: "EXPENSE" } })).toBe("data.date must be a date like 2026-01-31");
+  expect(await text("save_activity", { entity: "transaction", data: { date: "2026-01-31 10:00", amount: 5, direction: "EXPENSE" } })).toBe("data.date must be a date like 2026-01-31");
+  const priced = mcpResultJson<{ id: string }>(await call(token, "save_pension", { entity: "fund", data: { name: "Priced" } }));
+  expect(await text("save_pension", { entity: "unit_price", fundId: priced.id, data: { prices: [{ date: "2026-01-31", price: 1 }, { date: null, price: 2 }] } })).toBe("data.prices[1].date must be a date like 2026-01-31");
+  expect(await prisma.pensionUnitPrice.count({ where: { fundId: priced.id } })).toBe(0);
+  expect(await text("mark_notifications_read", { id: "cjld2cjxh0000qzrmn831i7rn", all: true })).toBe("Pass id or all, not both");
+  expect(await text("save_wealth", { entity: ["account"], data: {} })).toContain("entity must be one of");
   expect(await prisma.transaction.count({ where: { userId: owner.id } })).toBe(0);
   // Clients that send null for every optional argument still get an answer.
   mcpResultJson(await call(token, "find_transactions", { search: null, from: null, id: null, limit: 5 }));
   mcpResultJson(await call(token, "summarize_transactions", { by: null, search: null }));
+  // null is a value where a field can be cleared: a rule that never ends has no end date.
+  const rule = mcpResultJson<{ id: string }>(await call(token, "save_activity", {
+    entity: "recurring",
+    data: { amount: 5, direction: "EXPENSE", intervalUnit: "MONTH", intervalCount: 1, startDate: "2027-01-01", endMode: "NEVER", endDate: null },
+  }));
+  expect((await prisma.recurringExpense.findUniqueOrThrow({ where: { id: rule.id } })).endDate).toBeNull();
 
   // Editing one field of a fund leaves the others alone, its currency included.
   const fund = mcpResultJson<{ id: string }>(await call(token, "save_pension", { entity: "fund", data: { name: "US plan", currency: "usd" } }));

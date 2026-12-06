@@ -79,19 +79,48 @@ async function callRoute(route: McpRoute, args: Record<string, unknown>, princip
   return toolResult(route.project ? route.project(data, principal.scopes, args) : data);
 }
 
-const isDate = (schema: unknown): boolean => {
-  let inner = schema as { unwrap?: () => unknown };
-  while (typeof inner?.unwrap === "function") inner = inner.unwrap() as typeof inner;
-  return inner instanceof z.ZodDate;
-};
+/** A day that exists, as YYYY-MM-DD (midnight UTC of that day is the same day). */
+function isDay(value: unknown): boolean {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?Z)?$/.test(value)) return false;
+  const day = value.slice(0, 10);
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+
+/**
+ * Where a date field holds something the API would misread without saying so, or null: it coerces
+ * null and numbers to 1970, "2026-02-31" to the 3rd of March and a time to another day. Follows the
+ * schema into `data` and lists (`data.prices[0].date`); null stays valid where the field takes it.
+ */
+function badDate(schema: unknown, value: unknown, path = ""): string | null {
+  let inner = schema;
+  let nullable = false;
+  while (inner instanceof z.ZodOptional || inner instanceof z.ZodNullable || inner instanceof z.ZodDefault) {
+    nullable ||= inner instanceof z.ZodNullable;
+    inner = inner.unwrap();
+  }
+  if (value === undefined || (value === null && nullable)) return null;
+  if (inner instanceof z.ZodDate) return isDay(value) ? null : path;
+  if (inner instanceof z.ZodArray && Array.isArray(value)) {
+    return value.map((item, index) => badDate(inner.element, item, `${path}[${index}]`)).find((found) => found !== null) ?? null;
+  }
+  if (inner instanceof z.ZodObject && value && typeof value === "object" && !Array.isArray(value)) {
+    for (const [key, field] of Object.entries(inner.shape)) {
+      const found = badDate(field, (value as Record<string, unknown>)[key], path ? `${path}.${key}` : key);
+      if (found !== null) return found;
+    }
+  }
+  return null;
+}
 
 /**
  * What the chosen route would drop or misread without saying so: an argument or a data field of
  * another branch (a filter the route ignores, a field it does not store), and a date that is not
- * a date string (the API coerces null or a number to 1970).
+ * a day (see badDate).
  */
 function misuse(tool: McpTool, route: McpRoute, raw: Record<string, unknown>): string | null {
-  const shape = VALIDATORS.get(route)!.shape as Record<string, unknown>;
+  const validator = VALIDATORS.get(route)!;
+  const shape = validator.shape as Record<string, unknown>;
   const own = TOOL_ONLY.get(tool)!;
   const unused = Object.keys(raw).filter((key) => !(key in shape) && !own.includes(key));
   if (unused.length) {
@@ -103,14 +132,8 @@ function misuse(tool: McpTool, route: McpRoute, raw: Record<string, unknown>): s
     const stray = Object.keys(data).filter((key) => !(key in fields));
     if (stray.length) return `data has fields this record does not take: ${stray.join(", ")}. Its fields are: ${Object.keys(fields).join(", ")}.`;
   }
-  for (const [where, schemas, values] of [["", shape, raw], ["data.", fields ?? {}, data]] as const) {
-    for (const [key, value] of Object.entries(values)) {
-      if (isDate(schemas[key]) && !(typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value))) {
-        return `${where}${key} must be a date like 2026-01-31`;
-      }
-    }
-  }
-  return null;
+  const date = badDate(validator, raw);
+  return date === null ? null : `${date} must be a date like 2026-01-31`;
 }
 
 // Built once: the tools/list entry of every tool, and the argument validator of every route.
@@ -136,8 +159,17 @@ const COMPILED = new Map(
 const VALIDATORS = new Map(MCP_TOOLS.flatMap((tool) => tool.routes).map((route) => [route, inputSchema(route)]));
 // ponytail: a client that listed the tools before they were grouped still calls a route by its own
 // name. It keeps answering, with the scopes of the tool that now holds it and the same checks, and is
-// never listed. Delete this map once the connected clients have refreshed their list.
-const BY_ROUTE_NAME = new Map(MCP_TOOLS.flatMap((tool) => tool.routes.map((route) => [route.name, { tool, route }] as const)));
+// never listed. The CSV imports are new: they never had a name of their own. Delete this map (and
+// its two uses) once the connected clients have refreshed their list.
+const BY_ROUTE_NAME = new Map(
+  MCP_TOOLS.flatMap((tool) => tool.routes.filter((route) => !route.run).map((route) => [route.name, { tool, route }] as const)),
+);
+
+/** The tool a `tools/call` name stands for (a former route name included), and the route when it is one. */
+export function resolveTool(name: string): { tool: McpTool; route?: McpRoute } | undefined {
+  const listed = COMPILED.get(name)?.tool;
+  return listed ? { tool: listed } : BY_ROUTE_NAME.get(name);
+}
 // Arguments that belong to the tool itself (its selector, `all`), not to one of its routes.
 const TOOL_ONLY = new Map(
   MCP_TOOLS.map((tool) => {
@@ -161,19 +193,20 @@ export async function handleMcpRequest(
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: allowed.map((entry) => entry.listing) }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     // A tool outside the token's scopes is unknown to it: checked here, not only hidden from the list.
-    const former = COMPILED.has(params.name) ? undefined : BY_ROUTE_NAME.get(params.name);
-    const tool = COMPILED.get(params.name)?.tool ?? former?.tool;
+    const { tool, route: former } = resolveTool(params.name) ?? {};
     if (!tool || !allows(principal.scopes, tool)) {
       throw new McpError(ErrorCode.InvalidParams, `Unknown tool, or not allowed by this token's scopes: ${params.name}`);
     }
     // Some clients fill every optional argument with null: at the top level that is "not given".
     const raw = Object.fromEntries(Object.entries(params.arguments ?? {}).filter(([, value]) => value !== null));
     // The pension "add" tools used to take the fund as `id`.
-    if (former && pathParams(former.route.path).includes("fundId") && raw.fundId === undefined) {
+    if (former && pathParams(former.path).includes("fundId") && raw.fundId === undefined) {
       raw.fundId = raw.id;
       delete raw.id;
     }
-    const route = former?.route ?? tool.pick(raw);
+    // ...and list_transactions returned 100 rows by default: a caller paging by that must not skip half.
+    if (former?.name === "list_transactions") raw.limit ??= 100;
+    const route = former ?? tool.pick(raw);
     if (typeof route === "string") return toolError(route);
     const wrong = misuse(tool, route, raw);
     if (wrong) return toolError(wrong);

@@ -193,7 +193,9 @@ function projectSnapshots(parent: "cashAccount" | "debt", value: "balance" | "am
   return (rows: Row[], _scopes: readonly string[], args: Row) => {
     // Every account has years of daily balances: without dates, the last 12 months.
     const lastYear = new Date(Date.now());
+    const month = lastYear.getUTCMonth();
     lastYear.setUTCFullYear(lastYear.getUTCFullYear() - 1);
+    if (lastYear.getUTCMonth() !== month) lastYear.setUTCDate(0); // from 29 February: the 28th, not 1 March
     const window = args.from || args.to ? args : { ...args, from: lastYear.toISOString().slice(0, 10) };
     return sampleSeries(
       rows.filter((row) => !args[idKey] || row[idKey] === args[idKey]),
@@ -203,7 +205,10 @@ function projectSnapshots(parent: "cashAccount" | "debt", value: "balance" | "am
     ).map((row) => ({
       id: row.id,
       date: row.date,
+      // Two accounts can share a name and differ in currency: the id and the currency say which.
+      [idKey]: row[idKey],
       [parent === "cashAccount" ? "account" : "debt"]: row[parent]?.name,
+      currency: row[parent]?.currency,
       [value]: row[value],
       note: row.note,
     }));
@@ -319,8 +324,8 @@ export const ROUTES: McpRoute[] = [
   t("activity", "write", "import_transactions", "POST", "/expenses/import/commit", "Income and expense movements. Columns: date, amount, direction, category, note.", { shape: csv("date,amount,direction,category,note\n2026-01-31,12.50,EXPENSE,groceries,weekly shop #family\n2026-01-27,2100,INCOME,salary,"), run: importTransactions }),
   t("wealth", "write", "import_investment_transactions", "POST", "/investment-transactions/import/commit", "Buy and sell movements. Columns: date, side, asset, account, quantity, price, fee, note.", { shape: csv("date,side,asset,account,quantity,price,fee,note\n2026-01-15,BUY,VWCE.DE,Directa,3,128.70,1.50,monthly plan"), run: importInvestmentTransactions }),
   t("wealth", "write", "import_balance_snapshots", "POST", "/snapshots/import/commit", "Dated balances of accounts and debts. Columns: date, then one column per account or debt.", { shape: csv("date,Banca Intesa,Revolut,Mutuo casa\n2026-01-31,5400.00,850.00,98000\n2026-02-28,5650.20,,97500"), run: importBalanceSnapshots }),
-  t("wealth", "write", "import_pension_contributions", "POST", "/pension/funds/:fundId/contributions", "Contributions paid into a pension fund. Columns: date, tfr, employee, employer, note.", { shape: csv("date,tfr,employee,employer,note\n2026-01-31,152.30,45.00,45.00,January payslip"), run: importPensionContributions }),
-  t("wealth", "write", "import_pension_valuations", "POST", "/pension/funds/:fundId/valuations", "Position values of a pension fund. Columns: date, value, units, note.", { shape: csv("date,value,units,note\n2026-01-31,25430.12,1012.4567,member area"), run: importPensionValuations }),
+  t("wealth", "write", "import_pension_contributions", "POST", "/pension/funds/:fundId/contributions/import", "Contributions paid into a pension fund. Columns: date, tfr, employee, employer, note.", { shape: csv("date,tfr,employee,employer,note\n2026-01-31,152.30,45.00,45.00,January payslip"), run: importPensionContributions }),
+  t("wealth", "write", "import_pension_valuations", "POST", "/pension/funds/:fundId/valuations/import", "Position values of a pension fund. Columns: date, value, units, note.", { shape: csv("date,value,units,note\n2026-01-31,25430.12,1012.4567,member area"), run: importPensionValuations }),
   t("wealth", "write", "import_pension_unit_prices", "POST", "/pension/funds/:fundId/prices", "Month-end unit values of a pension fund. Columns: date, price.", { shape: csv("date,price\n2026-01-31,25.118\n2026-02-28,25.304"), run: importPensionUnitPrices }),
   t("wealth", "read", "list_rebalance_groups", "GET", "/rebalance-groups", "Target allocation groups with current vs target weights."),
   t("wealth", "write", "create_rebalance_group", "POST", "/rebalance-groups", "Create a target allocation group.", { body: createRebalanceGroupSchema }),

@@ -147,11 +147,15 @@ argument (`entity`, `kind`, `action`), not in the tool name.
 Writes take the record in `data`. Its schema describes every field: what it means, its limits, which
 kind of record it belongs to and whether a new record needs it. A field of another kind of record is
 refused by name instead of being ignored, and nothing is written; so is an argument the chosen kind
-does not use (a filter it would ignore) and a date that is not a `YYYY-MM-DD` string. Editing changes
-only the fields sent, except a buy or sell, which is replaced whole. A client that connected before the
-tools were grouped has to refresh its list (reconnect the connector) to see them; until it does, the
-former per-route names (`list_transactions`, `create_transaction`, …) keep answering with the same
-scopes and checks, without being listed.
+does not use (a filter it would ignore) and a date that is not a real `YYYY-MM-DD` day, also inside a
+list (`2026-02-31`, a number or a time are refused; `null` is accepted where the field can be cleared).
+Editing changes only the fields sent, except a buy or sell, which is replaced whole. A client that
+connected before the tools were grouped has to refresh its list (reconnect the connector) to see them;
+until it does, the former per-route names (`list_transactions`, `create_transaction`, …) keep
+answering without being listed, with the scopes of the tool that now holds them and the same checks.
+They answer in the new, smaller shapes (balance histories sampled per month over the last 12 months
+unless `from`/`to` are given); `list_transactions` keeps its former default of 100 rows. The asset
+matrix is Wealth under either name: a token with only Insights no longer reaches it.
 
 ### CSV imports
 
@@ -159,19 +163,24 @@ scopes and checks, without being listed.
 the column names (any case), then one row per record, separated by commas, semicolons or tabs; a cell
 holding the separator goes in double quotes. Dates are `YYYY-MM-DD` (`DD/MM/YYYY` is read too),
 numbers `1234.56` without thousands separators (`1234,56` when the separator is not a comma; amounts
-of money with at most two decimals), an empty cell is no value. Every line is checked first: if one is wrong nothing is written and the answer
-lists `line N: why` (up to 20). Up to 5000 rows per call (20,000 cells for balances), 600 for the
-pension tables. They go through
-the same import paths as the web app, so the same table can be sent again.
+of money with at most two decimals), an empty cell is no value. A column the import does not have is
+refused by name, so a misspelt header never drops its values. Every line is checked first: if one is
+wrong nothing is written and the answer lists `line N: why` (up to 20). Up to 5000 rows per call
+(20,000 cells for balances), 600 for the pension tables. The same table can be sent again.
+
+Movements, buys and sells and balances go through the import paths of the web app; the three pension
+tables are each saved in one transaction, all rows or none. Balances are applied day by day and buys
+and sells are inserted before the positions are recomputed: if the database fails halfway, send the
+table again.
 
 | Tool · `kind` | Columns (**required**) | Sent again |
 | --- | --- | --- |
 | `import_transactions_csv` | **date**, **amount** (positive), **direction** (INCOME or EXPENSE), category (name; created when missing), note (#words are tags) | Equal rows are skipped |
 | `investment_transactions` | **date**, **side** (BUY or SELL), **asset** (symbol or id of a tracked asset), **account** (name or id), **quantity**, **price**, fee, note | A row with the same asset, date, side, quantity and price is skipped |
-| `balance_snapshots` | **date**, then one column per account or debt, headed by its name or id; a cell is the balance (or the amount owed) that day | The date is replaced |
-| `pension_contributions` + `fundId` | **date**, tfr, employee, employer (at least one above 0), note | A row with the same date, amounts and note is skipped |
+| `balance_snapshots` | **date**, then one column per account or debt, headed by its name or id; a cell is the balance (negative when overdrawn) or the amount owed (no minus sign) that day; not in the future | The date is replaced |
+| `pension_contributions` + `fundId` | **date**, tfr, employee, employer (at least one above 0), note | A row is skipped once for each recorded contribution with the same date, amounts and note |
 | `pension_valuations` + `fundId` | **date**, **value**, units, note | The date is replaced |
-| `pension_unit_prices` + `fundId` | **date**, **price** | The date is replaced |
+| `pension_unit_prices` + `fundId` | **date**, **price** (at most 6 decimals) | The date is replaced |
 
 ```csv
 date,amount,direction,category,note
@@ -238,7 +247,7 @@ Every MCP message is recorded (audit log at the bottom of the **MCP** page): tim
 outcome (ok / error / denied), HTTP status, duration, response size, token or app, auth method,
 client name and version, IP address, `X-Forwarded-For`, user agent, origin and protocol version.
 Refused requests of a known token or app are logged too; unknown credentials go to the server log.
-Rows are kept for 90 days: older ones are pruned on the user's first call of each day.
+Rows are kept for 90 days: older ones are pruned on one of the user's calls, at most once every 24 hours.
 
 Limits: bodies over 1 MiB and batches over 50 messages get `413`; a browser `Origin` other than
 the Ledgerly frontend gets `403`; `GET /api/mcp` (no server-initiated stream) gets `405`.

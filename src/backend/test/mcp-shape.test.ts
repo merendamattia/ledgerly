@@ -103,13 +103,13 @@ test.each([
   const clock = spyOn(Date, "now").mockReturnValue(Date.parse("2026-07-01T12:00:00Z"));
   try {
     expect(project(rows, [], input.parse({}))).toEqual([
-      { id: cutoff.id, date: cutoff.date, [label]: "Primary", [amount]: 20, note: cutoff.note },
-      { id: other.id, date: other.date, [label]: "Secondary", [amount]: 40, note: other.note },
-      { id: latest.id, date: latest.date, [label]: "Primary", [amount]: 50, note: latest.note },
+      { id: cutoff.id, date: cutoff.date, [idKey]: "first", [label]: "Primary", currency: "EUR", [amount]: 20, note: cutoff.note },
+      { id: other.id, date: other.date, [idKey]: "second", [label]: "Secondary", currency: "EUR", [amount]: 40, note: other.note },
+      { id: latest.id, date: latest.date, [idKey]: "first", [label]: "Primary", currency: "EUR", [amount]: 50, note: latest.note },
     ]);
     const filter = input.parse({ [idKey]: "first", to: "2025-06-30", interval: "day" });
     expect(project([other, old, row(old.date, "second", 60)], [], filter)).toEqual([
-      { id: old.id, date: old.date, [label]: "Primary", [amount]: 10, note: old.note },
+      { id: old.id, date: old.date, [idKey]: "first", [label]: "Primary", currency: "EUR", [amount]: 10, note: old.note },
     ]);
   } finally {
     clock.mockRestore();
@@ -126,6 +126,9 @@ test("the 12-month snapshot window includes the same calendar date across a leap
     expect(project([row], [], input.parse({}))).toMatchObject([
       { date: row.date, account: "Savings", balance: 100 },
     ]);
+    // On 29 February the window starts on the 28th of the year before, not on 1 March.
+    clock.mockReturnValue(Date.parse("2024-02-29T12:00:00Z"));
+    expect(project([{ ...row, date: "2023-02-28T00:00:00.000Z" }], [], input.parse({}))).toHaveLength(1);
   } finally {
     clock.mockRestore();
   }
@@ -240,7 +243,7 @@ test("a tool sends the call to the route its entity names, and to the editing ro
 });
 
 test("parseCsv reads comma, semicolon and tab tables with quoted cells and keeps line numbers", () => {
-  const comma = parseCsv('﻿Date,Note,Amount\n2026-01-31,"lunch, with ""Ada""",12.5\n\n2026-02-01,,3\n');
+  const comma = parseCsv('\uFEFFDate,Note,Amount\n2026-01-31,"lunch, with ""Ada""",12.5\n\n2026-02-01,,3\n');
   expect(comma.header).toEqual(["date", "note", "amount"]);
   expect(comma.rows.map((row) => [row.line, row.cell("date"), row.cell("note"), row.cell("amount"), row.cell("missing")])).toEqual([
     [2, "2026-01-31", 'lunch, with "Ada"', "12.5", ""],
