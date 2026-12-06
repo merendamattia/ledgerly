@@ -177,6 +177,9 @@ export const pensionContributionSchema = z
   .refine((c) => c.tfr + c.employee + c.employer > 0, {
     message: "A contribution needs at least one positive amount",
   });
+/** A table of contributions or valuations imported in one request: all rows are saved, or none. */
+export const importPensionContributionsSchema = z.object({ rows: z.array(pensionContributionSchema).min(1).max(600) });
+export const importPensionValuationsSchema = z.object({ rows: z.array(pensionValuationSchema).min(1).max(600) });
 export const updatePensionContributionSchema = z.object({
   date: z.coerce.date().optional(),
   tfr: z.number().nonnegative().optional(),

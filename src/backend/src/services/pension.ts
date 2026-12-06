@@ -196,6 +196,36 @@ export function unitPriceStats(prices: UnitPriceInput[]): UnitPriceStats {
 }
 
 /** Every fund of the user with its history, summary and chart series. */
+type ContributionRow = { date: Date; tfr: unknown; employee: unknown; employer: unknown; note?: string | null };
+const contributionKey = (c: ContributionRow) =>
+  [isoDay(c.date), Number(c.tfr).toFixed(2), Number(c.employee).toFixed(2), Number(c.employer).toFixed(2), c.note ?? ""].join("|");
+
+/**
+ * The rows of an imported table that are not recorded yet. Contributions have no natural key, so a
+ * row counts as recorded once for every recorded contribution equal to it (same day, amounts and
+ * note): sending the same table again adds nothing, and two equal rows in one table stay two.
+ */
+export function newContributions<T extends ContributionRow>(recorded: ContributionRow[], rows: T[]): T[] {
+  const left = new Map<string, number>();
+  for (const c of recorded) left.set(contributionKey(c), (left.get(contributionKey(c)) ?? 0) + 1);
+  return rows.filter((row) => {
+    const key = contributionKey(row);
+    const matches = left.get(key) ?? 0;
+    if (matches) left.set(key, matches - 1);
+    return !matches;
+  });
+}
+
+/** Imports a table of contributions in one transaction; null when the fund is not the user's. */
+export async function importPensionContributions(
+  userId: string,
+  fundId: string,
+  rows: (ContributionInput & { note?: string | null })[],
+) {
+  const imported = await pensionRepository.addContributions(userId, fundId, (recorded) => newContributions(recorded, rows));
+  return imported == null ? null : { imported, skipped: rows.length - imported };
+}
+
 export async function listPensionFunds(userId: string) {
   const funds = await pensionRepository.listFunds(userId);
   return funds.map((fund) => {
