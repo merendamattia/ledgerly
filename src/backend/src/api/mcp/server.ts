@@ -8,10 +8,26 @@ import {
   type CallToolResult,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { config } from "../../core/config.ts";
 import { internalPrincipals } from "../internalPrincipals.ts";
 import type { AuthUser } from "../types.ts";
 import { MCP_TOOLS, type McpTool } from "./catalog.ts";
 import { allows, compact, inputSchema, pathParams, type McpRoute } from "./tools.ts";
+
+// What a client may show for the server (MCP 2025-11-25). ponytail: ChatGPT does not read it yet
+// (its connector form asks for icon and description by hand); Claude and other clients can.
+const FRONTEND = new URL(config.FRONTEND_URL).origin;
+const SERVER_INFO = {
+  name: "ledgerly",
+  title: "Ledgerly",
+  version: "1.0.0",
+  description: "Personal finances: income and expenses, accounts, debts, investments, pension funds, net worth and cash flow.",
+  websiteUrl: FRONTEND,
+  icons: [
+    { src: `${FRONTEND}/icons/icon-192.png`, mimeType: "image/png", sizes: ["192x192"] },
+    { src: `${FRONTEND}/icons/icon-512.png`, mimeType: "image/png", sizes: ["512x512"] },
+  ],
+};
 
 const INSTRUCTIONS =
   "Ledgerly is the user's personal finance ledger. Amounts are in the account or base currency (get_settings); " +
@@ -189,7 +205,7 @@ export async function handleMcpRequest(
 ) {
   const allowed = [...COMPILED.values()].filter(({ tool }) => allows(principal.scopes, tool));
   const server = new Server(
-    { name: "ledgerly", version: "1.0.0" },
+    SERVER_INFO,
     { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: allowed.map((entry) => entry.listing) }));

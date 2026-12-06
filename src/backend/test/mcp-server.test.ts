@@ -210,12 +210,16 @@ test("every MCP message is audited with client, network and outcome; logs are ow
     "x-forwarded-for": "203.0.113.7",
   };
   const post = (body: unknown) => request("/api/mcp", { method: "POST", headers, body: JSON.stringify(body) });
-  await post({
+  const initialized = await post({
     jsonrpc: "2.0",
     id: 1,
     method: "initialize",
     params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "audit-client", version: "9.9" } },
   });
+  // A client that shows servers gets a name, a line about it and an icon without typing them in.
+  const { serverInfo } = ((await initialized.json()) as { result: { serverInfo: Record<string, any> } }).result;
+  expect(serverInfo).toMatchObject({ name: "ledgerly", title: "Ledgerly", description: expect.stringContaining("pension") });
+  expect(serverInfo.icons.map((icon: { src: string }) => new URL(icon.src).pathname)).toEqual(["/icons/icon-192.png", "/icons/icon-512.png"]);
   await post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "find_transactions", arguments: { limit: 1 } } });
   await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "save_activity", arguments: { entity: "transaction", data: {} } } });
 

@@ -266,6 +266,13 @@ the Ledgerly frontend gets `403`; `GET /api/mcp` (no server-initiated stream) ge
   then `/mcp` → Authenticate; sign in and approve in the browser.
 - **claude.ai / Claude Desktop**: Settings → Connectors → Add custom connector, URL
   `https://<your-ledgerly-host>/api/mcp`. Ledgerly must be reachable from the internet for claude.ai.
+- **ChatGPT**: with Developer mode on, create an app (connector) with the same URL and OAuth. The
+  form asks for the name, description and icon itself and does not read them from the server: use
+  "Ledgerly", the description below and `https://<your-frontend-host>/icons/icon-512.png`.
+
+The server announces itself to clients that do read it (`initialize` → `serverInfo`): title
+"Ledgerly", the description "Personal finances: income and expenses, accounts, debts, investments,
+pension funds, net worth and cash flow.", the web app's address and its 192 and 512 px icons.
 
 Then ask, for example, "How much did I spend on travel this year?" or "Record a 12.50 € lunch today".
 
