@@ -148,8 +148,10 @@ Writes take the record in `data`. Its schema describes every field: what it mean
 kind of record it belongs to and whether a new record needs it. A field of another kind of record is
 refused by name instead of being ignored, and nothing is written; so is an argument the chosen kind
 does not use (a filter it would ignore) and a date that is not a `YYYY-MM-DD` string. Editing changes
-only the fields sent, except a buy or sell, which is replaced whole. A client that connected before a
-change of this list has to refresh its tools (reconnect the connector) to see the new one.
+only the fields sent, except a buy or sell, which is replaced whole. A client that connected before the
+tools were grouped has to refresh its list (reconnect the connector) to see them; until it does, the
+former per-route names (`list_transactions`, `create_transaction`, …) keep answering with the same
+scopes and checks, without being listed.
 
 ### CSV imports
 

@@ -1067,6 +1067,27 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
   expect(await toolNames((await newToken(owner.cookie, ["wealth:read", "activity:read"])).token)).not.toContain("import_wealth_csv");
 }, 30_000);
 
+test("a client with the tool list from before the grouping keeps working, within the same scopes", async () => {
+  const owner = await newUser();
+  const token = (await newToken(owner.cookie, ["activity:write", "wealth:write"])).token;
+  expect(await toolNames(token)).not.toContain("create_transaction");
+  const created = mcpResultJson<{ id: string }>(await call(token, "create_transaction", {
+    data: { date: "2026-12-01", amount: 9, direction: "EXPENSE", note: "old name" },
+  }));
+  expect(mcpResultJson<{ id: string }[]>(await call(token, "list_transactions", { search: "old name" })).map((row) => row.id)).toEqual([created.id]);
+  mcpResultJson(await call(token, "update_transaction", { id: created.id, data: { amount: 10 } }));
+  expect(Number((await prisma.transaction.findUniqueOrThrow({ where: { id: created.id } })).amount)).toBe(10);
+  // The pension "add" tools took the fund as `id`.
+  const fund = mcpResultJson<{ id: string }>(await call(token, "create_pension_fund", { data: { name: "Old fund" } }));
+  mcpResultJson(await call(token, "add_pension_valuation", { id: fund.id, data: { date: "2026-01-31", value: 100 } }));
+  expect(await prisma.pensionValuation.count({ where: { fundId: fund.id } })).toBe(1);
+  // No delete flag on this token: the old delete name is as unknown as the new one.
+  expect((await call(token, "delete_transaction", { id: created.id })).body.error.code).toBe(-32602);
+  const reader = (await newToken(owner.cookie, ["insights:read"])).token;
+  expect((await call(reader, "list_transactions", {})).body.error.code).toBe(-32602);
+  expect((await call(reader, "asset_matrix", {})).body.error.code).toBe(-32602);
+});
+
 test("a grouped tool refuses fields of another record kind and names the ones it takes", async () => {
   const owner = await newUser();
   const token = (await newToken(owner.cookie, ["activity:write", "wealth:write"])).token;

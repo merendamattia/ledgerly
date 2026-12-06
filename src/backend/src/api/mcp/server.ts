@@ -134,6 +134,10 @@ const COMPILED = new Map(
   ]),
 );
 const VALIDATORS = new Map(MCP_TOOLS.flatMap((tool) => tool.routes).map((route) => [route, inputSchema(route)]));
+// ponytail: a client that listed the tools before they were grouped still calls a route by its own
+// name. It keeps answering, with the scopes of the tool that now holds it and the same checks, and is
+// never listed. Delete this map once the connected clients have refreshed their list.
+const BY_ROUTE_NAME = new Map(MCP_TOOLS.flatMap((tool) => tool.routes.map((route) => [route.name, { tool, route }] as const)));
 // Arguments that belong to the tool itself (its selector, `all`), not to one of its routes.
 const TOOL_ONLY = new Map(
   MCP_TOOLS.map((tool) => {
@@ -157,15 +161,21 @@ export async function handleMcpRequest(
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: allowed.map((entry) => entry.listing) }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     // A tool outside the token's scopes is unknown to it: checked here, not only hidden from the list.
-    const entry = COMPILED.get(params.name);
-    if (!entry || !allows(principal.scopes, entry.tool)) {
+    const former = COMPILED.has(params.name) ? undefined : BY_ROUTE_NAME.get(params.name);
+    const tool = COMPILED.get(params.name)?.tool ?? former?.tool;
+    if (!tool || !allows(principal.scopes, tool)) {
       throw new McpError(ErrorCode.InvalidParams, `Unknown tool, or not allowed by this token's scopes: ${params.name}`);
     }
     // Some clients fill every optional argument with null: at the top level that is "not given".
     const raw = Object.fromEntries(Object.entries(params.arguments ?? {}).filter(([, value]) => value !== null));
-    const route = entry.tool.pick(raw);
+    // The pension "add" tools used to take the fund as `id`.
+    if (former && pathParams(former.route.path).includes("fundId") && raw.fundId === undefined) {
+      raw.fundId = raw.id;
+      delete raw.id;
+    }
+    const route = former?.route ?? tool.pick(raw);
     if (typeof route === "string") return toolError(route);
-    const wrong = misuse(entry.tool, route, raw);
+    const wrong = misuse(tool, route, raw);
     if (wrong) return toolError(wrong);
     const args = VALIDATORS.get(route)!.safeParse(raw);
     if (!args.success) return toolError(z.prettifyError(args.error));
