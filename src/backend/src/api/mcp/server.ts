@@ -165,6 +165,8 @@ const BY_ROUTE_NAME = new Map(
   MCP_TOOLS.flatMap((tool) => tool.routes.filter((route) => !route.run).map((route) => [route.name, { tool, route }] as const)),
 );
 
+const FORMER_LIMITS: Record<string, number> = { list_transactions: 100, list_investment_transactions: 5000 };
+
 /** The tool a `tools/call` name stands for (a former route name included), and the route when it is one. */
 export function resolveTool(name: string): { tool: McpTool; route?: McpRoute } | undefined {
   const listed = COMPILED.get(name)?.tool;
@@ -204,8 +206,9 @@ export async function handleMcpRequest(
       raw.fundId = raw.id;
       delete raw.id;
     }
-    // ...and list_transactions returned 100 rows by default: a caller paging by that must not skip half.
-    if (former?.name === "list_transactions") raw.limit ??= 100;
+    // ...and the two movement lists had other defaults (100 rows, every buy and sell): a caller
+    // counting on them must not get half the rows without a sign.
+    if (former && former.name in FORMER_LIMITS) raw.limit ??= FORMER_LIMITS[former.name];
     const route = former ?? tool.pick(raw);
     if (typeof route === "string") return toolError(route);
     const wrong = misuse(tool, route, raw);

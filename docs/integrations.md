@@ -154,7 +154,8 @@ connected before the tools were grouped has to refresh its list (reconnect the c
 until it does, the former per-route names (`list_transactions`, `create_transaction`, …) keep
 answering without being listed, with the scopes of the tool that now holds them and the same checks.
 They answer in the new, smaller shapes (balance histories sampled per month over the last 12 months
-unless `from`/`to` are given); `list_transactions` keeps its former default of 100 rows. The asset
+unless `from`/`to` are given); the two movement lists keep their former defaults (100 movements,
+every buy and sell). The asset
 matrix is Wealth under either name: a token with only Insights no longer reaches it.
 
 ### CSV imports
@@ -171,7 +172,8 @@ wrong nothing is written and the answer lists `line N: why` (up to 20). Up to 50
 Movements, buys and sells and balances go through the import paths of the web app; the three pension
 tables are each saved in one transaction, all rows or none. Balances are applied day by day and buys
 and sells are inserted before the positions are recomputed: if the database fails halfway, send the
-table again.
+table again (the days are replaced; the positions of every asset in the table are recomputed, also
+when all its rows are already there).
 
 | Tool · `kind` | Columns (**required**) | Sent again |
 | --- | --- | --- |

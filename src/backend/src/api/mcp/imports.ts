@@ -43,7 +43,7 @@ export function parseCsv(text: string): { header: string[]; rows: CsvRow[] } {
     }
     if (quoted) return void (cell += "\n"); // a quoted cell spanning lines
     cells.push(closed ? cell : cell.trim());
-    if (cells.some(Boolean)) records.push({ line: start, cells });
+    if (cells.some((value) => value.trim())) records.push({ line: start, cells });
     cells = [];
     cell = "";
     closed = false;
@@ -52,7 +52,7 @@ export function parseCsv(text: string): { header: string[]; rows: CsvRow[] } {
   if (quoted) throw new Error(`The quoted cell opened on line ${start} is never closed`);
   const [head, ...body] = records;
   // Trailing empty cells don't count, in the header or in a row: "a,b,," under "a,b" is fine.
-  const filled = (values: string[]) => values.findLastIndex(Boolean) + 1;
+  const filled = (values: string[]) => values.findLastIndex((value) => value.trim()) + 1;
   const header = (head?.cells ?? []).slice(0, filled(head?.cells ?? [])).map((name) => name.trim().toLowerCase());
   const at = new Map(header.map((name, index) => [name, index] as const).reverse()); // first of a repeated name
   return {
@@ -78,6 +78,8 @@ function decimal(raw: string, places: number): number | undefined {
   if (!/^-?\d+(\.\d+)?$/.test(text) || !Number.isFinite(value)) throw new Error(`"${raw}" is not a number like 1234.56`);
   if (Math.abs(value) >= 1e12) throw new Error(`"${raw}" is too large`);
   if ((text.split(".")[1]?.length ?? 0) > places) throw new Error(`"${raw}" has more than ${places} decimals`);
+  // Past 15 digits a float no longer holds the number written.
+  if (text.replace(/[-.]/g, "").replace(/^0+/, "").length > 15) throw new Error(`"${raw}" has more than 15 digits`);
   return value;
 }
 // Decimal places each kind of column stores (prisma/schema.prisma).
@@ -107,15 +109,22 @@ function upper(raw: string, allowed: readonly string[], column: string): string 
  */
 function readAll<T>(csv: string, required: string[], optional: string[], read: (row: CsvRow) => T, max = MAX_ROWS): T[] {
   const { header, rows } = parseCsv(csv);
-  const columns = [...required, ...optional];
-  const missing = required.filter((name) => !header.includes(name));
-  if (missing.length) throw new Error(`The header row must name the columns ${required.join(", ")}; missing: ${missing.join(", ")}`);
-  const twice = header.filter((name, index) => header.indexOf(name) !== index);
-  if (twice.length) throw new Error(`The header row names a column twice: ${[...new Set(twice)].join(", ")}`);
-  const unknown = header.filter((name) => !columns.includes(name));
-  if (unknown.length) {
-    throw new Error(`The header row has columns this import does not take: ${unknown.map((name) => name || "(no name)").join(", ")}. Its columns are: ${columns.join(", ")}`);
+  // Sets, and at most ten names in a message: a header can be as wide as the request allows.
+  const allowed = new Set([...required, ...optional]);
+  const named = new Set<string>();
+  const twice = new Set<string>();
+  const unknown = new Set<string>();
+  for (const name of header) {
+    if (!allowed.has(name)) unknown.add(name || "(no name)");
+    else (named.has(name) ? twice : named).add(name);
   }
+  const some = (names: Iterable<string>) => [...names].slice(0, 10).join(", ");
+  const missing = required.filter((name) => !named.has(name));
+  if (missing.length) throw new Error(`The header row must name the columns ${required.join(", ")}; missing: ${missing.join(", ")}`);
+  if (unknown.size) {
+    throw new Error(`The header row has columns this import does not take: ${some(unknown)}. Its columns are: ${some(allowed)}`);
+  }
+  if (twice.size) throw new Error(`The header row names a column twice: ${some(twice)}`);
   if (!rows.length) throw new Error("No rows under the header");
   if (rows.length > max) throw new Error(`At most ${max} rows per import (got ${rows.length}); split the file`);
   const errors: string[] = [];

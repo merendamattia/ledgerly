@@ -339,7 +339,7 @@ export const MCP_TOOLS: McpTool[] = [
     { one: ["", "mark_notification_read"], all: ["", "mark_all_notifications_read"] },
     {
       pick: (args) =>
-        args.id != null && args.all != null
+        args.id != null && args.all === true
           ? "Pass id or all, not both"
           : args.id != null
             ? route("mark_notification_read")

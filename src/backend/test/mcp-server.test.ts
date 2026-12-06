@@ -271,8 +271,21 @@ test("a newer client's server/discover probe gets the 400 fallback and is audite
     });
   expect((await probe("2026-07-28")).status).toBe(400);
   expect((await probe("1999-01-01")).status).toBe(400);
+  // A newer client's probe that is not a JSON-RPC message fails for that reason, not for its version.
+  const malformed = await request("/api/mcp", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2026-07-28",
+    },
+    body: JSON.stringify({ id: 1, method: "server/discover" }),
+  });
+  expect(malformed.status).toBe(400);
   const { items } = (await (await request("/api/mcp/logs", {}, owner.cookie)).json()) as { items: Record<string, any>[] };
-  const [older, newer] = items;
+  const [broken, older, newer] = items;
+  expect(broken).toMatchObject({ method: "server/discover", outcome: "error", httpStatus: 400, protocolVersion: "2026-07-28" });
   expect(newer).toMatchObject({ method: "server/discover", outcome: "ok", httpStatus: 400, protocolVersion: "2026-07-28" });
   expect(newer.error ?? null).toBeNull();
   expect(older).toMatchObject({ method: "server/discover", outcome: "error", httpStatus: 400, protocolVersion: "1999-01-01" });
@@ -1013,6 +1026,10 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
     ["BUY", asset.id, broker.id, 3, 58.7, 1.5],
     ["SELL", asset.id, broker.id, 1, 61, 0],
   ]);
+  // A position left stale (the recompute failed after the insert) is repaired by sending the table again.
+  await prisma.holding.updateMany({ where: { userId: owner.id, tickerId: asset.id }, data: { quantity: 999 } });
+  mcpResultJson(await importCsv("import_wealth_csv", { kind: "investment_transactions", csv: trades }));
+  expect(Number((await prisma.holding.findFirstOrThrow({ where: { userId: owner.id, tickerId: asset.id } })).quantity)).toBe(2);
 
   expect(failure(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: "date,Nowhere\n2026-01-31,5" }))).toContain('no account or debt "nowhere"');
   expect(failure(await importCsv("import_wealth_csv", { kind: "balance_snapshots", csv: "date,Directa,directa\n2026-01-31,5,6" }))).toContain("same account or debt");
@@ -1064,7 +1081,7 @@ test("CSV imports write through the app's own import paths, are all-or-nothing a
   expect(both.map((response) => mcpResultJson<{ imported: number }>(response).imported).sort()).toEqual([0, 1]);
   await prisma.pensionContribution.deleteMany({ where: { fundId: fund.id, date: { gte: new Date("2026-04-30") } } });
 
-  const valuations = "date,value,units,note\n2026-01-31,25430.12,1012.4567,member area\n2026-02-28,25800,,";
+  const valuations = "date,value,units,note\n2026-01-31,1,,typed twice\n2026-01-31,25430.12,1012.4567,member area\n2026-02-28,25800,,";
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "pension_valuations", fundId: fund.id, csv: valuations }));
   mcpResultJson(await importCsv("import_wealth_csv", { kind: "pension_valuations", fundId: fund.id, csv: valuations.replace("25800", "25900") }));
   const valued = await prisma.pensionValuation.findMany({ where: { fundId: fund.id }, orderBy: { date: "asc" } });
@@ -1107,6 +1124,12 @@ test("a client with the tool list from before the grouping keeps working, within
   }));
   expect(mcpResultJson<{ id: string }[]>(await call(token, "list_transactions", { search: "old name" })).map((row) => row.id)).toEqual([created.id]);
   mcpResultJson(await call(token, "update_transaction", { id: created.id, data: { amount: 10 } }));
+  // The former list returned 100 rows by default, the grouped one 50: a caller paging by 100 skips none.
+  await prisma.transaction.createMany({
+    data: Array.from({ length: 60 }, (_, i) => ({ userId: owner.id, date: new Date("2026-11-01"), amount: i + 1, direction: "EXPENSE" as const, note: "paged" })),
+  });
+  expect(mcpResultJson<unknown[]>(await call(token, "list_transactions", { search: "paged" }))).toHaveLength(60);
+  expect(mcpResultJson<unknown[]>(await call(token, "find_transactions", { search: "paged" }))).toHaveLength(50);
   expect(Number((await prisma.transaction.findUniqueOrThrow({ where: { id: created.id } })).amount)).toBe(10);
   // The pension "add" tools took the fund as `id`.
   const fund = mcpResultJson<{ id: string }>(await call(token, "create_pension_fund", { data: { name: "Old fund" } }));
@@ -1164,9 +1187,10 @@ test("a grouped tool refuses fields of another record kind and names the ones it
   // null is a value where a field can be cleared: a rule that never ends has no end date.
   const rule = mcpResultJson<{ id: string }>(await call(token, "save_activity", {
     entity: "recurring",
-    data: { amount: 5, direction: "EXPENSE", intervalUnit: "MONTH", intervalCount: 1, startDate: "2027-01-01", endMode: "NEVER", endDate: null },
+    data: { amount: 5, direction: "EXPENSE", intervalUnit: "MONTH", intervalCount: 1, startDate: "2027-01-01", endMode: "ON_DATE", endDate: "2027-06-30" },
   }));
-  expect((await prisma.recurringExpense.findUniqueOrThrow({ where: { id: rule.id } })).endDate).toBeNull();
+  mcpResultJson(await call(token, "save_activity", { entity: "recurring", id: rule.id, data: { endMode: "NEVER", endDate: null } }));
+  expect(await prisma.recurringExpense.findUniqueOrThrow({ where: { id: rule.id } })).toMatchObject({ endMode: "NEVER", endDate: null });
 
   // Editing one field of a fund leaves the others alone, its currency included.
   const fund = mcpResultJson<{ id: string }>(await call(token, "save_pension", { entity: "fund", data: { name: "US plan", currency: "usd" } }));
