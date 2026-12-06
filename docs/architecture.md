@@ -31,6 +31,15 @@ app so RPC inference stays accurate. Backend dependencies flow routes → servic
 → core/db; repositories own Prisma queries. Domain errors in `core/errors.ts` are mapped by
 the API error handler.
 
+The MCP server (`src/api/mcp/`) adds no domain logic: each tool is a row pointing at an existing
+route, and a call runs as an in-process request to that route with the token owner attached
+(`internalPrincipals`, keyed by the `Request` object so no HTTP client can claim it). Validation,
+owner scoping and response-cache invalidation are therefore the API's own. `/api/mcp` accepts
+an MCP token or an OAuth access token issued by Better Auth's `oauth-provider` plugin (opaque,
+looked up by hash and intersected with the user's live consent); OAuth discovery is served at
+the origin root (`src/api/wellKnown.ts`, routed in `src/index.ts`). Audit rows (`McpAuditLog`)
+skip the response-cache bump. See [Integrations](integrations.md#mcp-server-ai-assistants).
+
 Better Auth owns auth `User`, `Session`, `Account` and `Verification` records. Financial accounts
 use the distinct `CashAccount` model. Public registration is disabled; backend bootstrap creates
 the administrator and administrators provision members. Financial data is owner-scoped, while

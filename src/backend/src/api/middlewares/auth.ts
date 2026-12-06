@@ -5,6 +5,7 @@ import { config } from "../../core/config.ts";
 import { logger } from "../../core/logger.ts";
 import { isCacheable, serveCached } from "../../core/responseCache.ts";
 import { personalApiTokenRepository } from "../../repositories/personalApiToken.ts";
+import { internalPrincipals } from "../internalPrincipals.ts";
 import type { AppEnv } from "../types.ts";
 
 /**
@@ -12,7 +13,11 @@ import type { AppEnv } from "../types.ts";
  * on the Hono context. Responds 401 otherwise.
  */
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
-  const data = await auth.api.getSession({ headers: c.req.raw.headers });
+  // MCP tool calls reach the API in-process with the token owner attached.
+  const internalUser = internalPrincipals.get(c.req.raw);
+  const data = internalUser
+    ? { user: internalUser, session: undefined }
+    : await auth.api.getSession({ headers: c.req.raw.headers });
   if (!data) {
     return c.json({ error: "Unauthorized" }, 401);
   }

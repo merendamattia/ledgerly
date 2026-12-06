@@ -19,6 +19,7 @@ const REDIS_BUDGET_MS = 150;
 
 // Live job state, admin tools and secrets are read fresh every time.
 const UNCACHED = [
+  "/api/mcp",
   "/api/analysis",
   "/api/cron",
   "/api/database",
@@ -27,6 +28,19 @@ const UNCACHED = [
   "/api/notifications/push",
   "/api/tickers/search",
 ];
+
+// Tables only those uncached paths (or Better Auth itself) read: writing them leaves every cached
+// response valid, so they don't bump the generation (core/db.ts). Keep in step with UNCACHED.
+export const UNCACHED_MODELS: ReadonlySet<string> = new Set([
+  "McpAuditLog", // /api/mcp/logs
+  "McpToken", // /api/mcp/tokens, /api/mcp (lastUsedAt)
+  "OauthClient", // Better Auth, /api/mcp/oauth-apps
+  "OauthAccessToken",
+  "OauthRefreshToken",
+  "OauthConsent",
+  "Session", // Better Auth
+  "Verification",
+]);
 
 // Writes made while Redis was unreachable could not bump the generation, so
 // drop everything once it is back rather than serve those entries until TTL.

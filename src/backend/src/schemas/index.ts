@@ -385,6 +385,7 @@ export const upsertPillarSchema = z.object({
 export const updateSettingsSchema = z.object({
   baseCurrency: z.string().trim().length(3).toUpperCase().optional(),
   locale: z.enum(["en", "it"]).optional(),
+  mcpEnabled: z.boolean().optional(),
 }).strict().refine((settings) => Object.keys(settings).length > 0, {
   message: "At least one setting is required",
 });
@@ -418,3 +419,28 @@ export const changePasswordSchema = z
     path: ["confirmation"],
     message: "Passwords do not match",
   });
+
+// MCP tokens: three macro areas, each read or write (write includes read), plus
+// "delete", which unlocks the delete tools of every area the token can write.
+export const MCP_AREAS = ["activity", "wealth", "insights"] as const;
+export type McpArea = (typeof MCP_AREAS)[number];
+export const MCP_SCOPES = [...MCP_AREAS.flatMap((a) => [`${a}:read`, `${a}:write`] as const), "delete"] as const;
+export const MCP_EXPIRY_DAYS = [7, 30, 90, 365] as const;
+
+const mcpScopesSchema = z
+  .array(z.enum(MCP_SCOPES))
+  .refine((scopes) => scopes.some((s) => s !== "delete"), { message: "Pick read or write for at least one area" })
+  .transform((scopes) => [...new Set(scopes)]);
+
+export const createMcpTokenSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  scopes: mcpScopesSchema,
+  expiresInDays: z.literal(MCP_EXPIRY_DAYS),
+});
+
+export const mcpAuditLogQuerySchema = z.object({
+  tokenId: z.string().min(1).optional(),
+  outcome: z.enum(["ok", "error", "denied"]).optional(),
+  limit: z.coerce.number().int().min(1).max(5000).default(50),
+  offset: z.coerce.number().int().nonnegative().default(0),
+});

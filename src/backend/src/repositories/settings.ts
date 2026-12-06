@@ -1,4 +1,6 @@
+import type { z } from "zod";
 import { prisma } from "../core/db.ts";
+import type { updateSettingsSchema } from "../schemas/index.ts";
 
 // Data access for one user's settings row.
 export const settingsRepository = {
@@ -19,7 +21,7 @@ export const settingsRepository = {
     return settings.baseCurrency;
   },
 
-  async update(userId: string, data: { baseCurrency?: string; locale?: "en" | "it" }) {
+  async update(userId: string, data: z.infer<typeof updateSettingsSchema>) {
     const settings = await this.get(userId);
     return prisma.settings.update({ where: { id: settings.id }, data });
   },

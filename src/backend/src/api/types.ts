@@ -8,7 +8,8 @@ export type AppEnv = {
   Variables: {
     requestId: string;
     user: AuthUser;
-    session: AuthSession;
+    /** None for MCP tool calls, which run in-process as the token owner without a browser session. */
+    session: AuthSession | undefined;
     integrationUserId: string;
   };
 };

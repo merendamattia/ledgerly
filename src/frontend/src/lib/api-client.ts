@@ -4,9 +4,9 @@ import type { AppType } from "ledgerly-backend/app";
 // Typed Hono RPC client. Types are inferred end-to-end from the backend's
 // exported AppType, so requests and responses are fully checked at compile time.
 // `credentials: "include"` sends the Better Auth session cookie cross-origin.
-const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-export const api = hc<AppType>(baseUrl, {
+export const api = hc<AppType>(API_BASE_URL, {
   init: { credentials: "include" },
 }).api;
 

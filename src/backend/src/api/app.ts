@@ -32,6 +32,7 @@ import { usersRoutes } from "./routes/users.ts";
 import { integrationsRoutes } from "./routes/integrations.ts";
 import { notificationsRoutes } from "./routes/notifications.ts";
 import { analysisRoutes } from "./routes/analysis.ts";
+import { mcpRoutes } from "./routes/mcp.ts";
 
 // The Hono app is the backend's only HTTP surface. Routes are transport-only:
 // they validate input, delegate to services, and shape responses. All domain
@@ -52,8 +53,9 @@ app.use(
   cors({
     origin: config.FRONTEND_URL,
     credentials: true,
-    allowHeaders: ["Content-Type", "Authorization", "Idempotency-Key", "x-cron-secret"],
+    allowHeaders: ["Content-Type", "Authorization", "Idempotency-Key", "x-cron-secret", "MCP-Protocol-Version"],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    exposeHeaders: ["WWW-Authenticate"],
   }),
 );
 
@@ -61,10 +63,20 @@ app.use(
 // (and its transaction) has finished, before the client sees the response.
 app.use("*", async (c, next) => {
   await next();
-  if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith("/api/auth/")) {
+  // The MCP endpoint itself is a POST even for reads; its tool calls run as
+  // in-process API requests that pass through here and bump on their own.
+  if (
+    !["GET", "HEAD", "OPTIONS"].includes(c.req.method) &&
+    !c.req.path.startsWith("/api/auth/") &&
+    c.req.path !== "/api/mcp"
+  ) {
     await bumpCacheGeneration();
   }
 });
+
+const OAUTH_CLIENT_ENDPOINTS = new Set(
+  ["register", "token", "revoke", "introspect"].map((name) => `/api/auth/oauth2/${name}`),
+);
 
 // Better Auth owns the public/session endpoints under /api/auth/*. The admin
 // plugin remains available to server-side callers, but its HTTP namespace is
@@ -78,6 +90,15 @@ app.on(["GET", "POST"], "/auth/*", (c) => {
     pathname.startsWith("/api/auth/admin/")
   ) {
     return c.json({ error: "Not Found" }, 404);
+  }
+  // OAuth client-to-server endpoints authenticate the client (PKCE, client id/secret,
+  // the token itself), never the browser session: drop cookies so a client that shares
+  // a cookie jar with a signed-in browser (Postman, desktop apps) isn't refused by the
+  // CSRF origin check, and so no session acts as ambient authority there.
+  if (c.req.method === "POST" && OAUTH_CLIENT_ENDPOINTS.has(pathname)) {
+    const headers = new Headers(c.req.raw.headers);
+    headers.delete("cookie");
+    return auth.handler(new Request(c.req.raw, { headers }));
   }
   return auth.handler(c.req.raw);
 });
@@ -134,6 +155,7 @@ const routes = app
   .route("/categories", categoriesRoutes)
   .route("/expenses", expensesRoutes)
   .route("/integrations", integrationsRoutes)
+  .route("/mcp", mcpRoutes)
   .route("/notifications", notificationsRoutes)
   .route("/recurring-expenses", recurringRoutes)
   .route("/expenses/import", importRoutes)

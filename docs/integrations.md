@@ -70,6 +70,107 @@ Shortcut's private configuration, use HTTPS, and exclude raw payloads and secret
 logs and support reports. The personal token authorizes this import endpoint, not general
 administration or interactive sign-in.
 
+## MCP server (AI assistants)
+
+Ledgerly exposes a [Model Context Protocol](https://modelcontextprotocol.io/) server so an AI
+assistant such as Claude can read and change a user's data through typed tools:
+
+```http
+POST /api/mcp            (Streamable HTTP, stateless, JSON responses)
+Authorization: Bearer <MCP token or OAuth access token>
+```
+
+Each user turns it on on the **MCP** page (sidebar), which also holds the tokens, the connected
+apps and the audit log. While the switch is off, every MCP
+token and connected app is refused (403). Two ways to authenticate, with the same permissions:
+
+- **MCP tokens** (`ledgerly_mcp_…`), created on the MCP page, for clients that send a bearer header
+  (Claude Code, scripts, Postman).
+- **OAuth 2.1**, for clients that sign in themselves (claude.ai and Claude Desktop custom
+  connectors, Claude Code without a header): the client registers itself, the user signs in to
+  Ledgerly and picks the access on a consent page.
+
+| Setting | Values |
+| --- | --- |
+| **Activity** | Income and expenses, categories, recurring movements, notifications |
+| **Wealth** | Accounts, debts, investments and assets (including the asset return matrix), pension funds, target portfolio |
+| **Insights** | Overview, net worth, matrices, forecasts, settings — aggregates only: the overview's recent movements and positions need Activity / Wealth read |
+| Level per area | No access · Read · Read and write |
+| **Deletions** | Off by default; unlocks the delete tools of the areas set to read and write |
+| Token expiry | 7, 30, 90 or 365 days (required) |
+
+`tools/list` returns only the tools the scopes allow, and `tools/call` checks them again (a tool
+outside them is a JSON-RPC `-32602` error). Read tools carry `readOnlyHint`, edits and deletes
+`destructiveHint`, so clients can ask before changing data. Administration (users, database, cron),
+passwords, Wallet and push tokens, the MCP switch itself and file imports are not exposed.
+
+### MCP tokens
+
+The full secret is shown once, when the token is created or rotated; Ledgerly stores only its
+SHA-256 and shows the prefix, suffix, scopes, expiry, last use and client afterward. Rotating gives
+a new secret with the same scopes and a fresh expiry of the same length; revoking stops the token
+at once. Expired tokens are refused (401).
+
+### OAuth
+
+Discovery follows the MCP authorization spec: a request without credentials gets `401` with
+`WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/api/mcp"`,
+which points at the authorization server (`/api/auth`, metadata at
+`/.well-known/oauth-authorization-server/api/auth`). Clients register dynamically as public
+clients, use the authorization code flow with PKCE (S256) and send `resource=<origin>/api/mcp`.
+
+- The consent page (`/oauth/consent`) offers only what the app asked for; the user can lower each
+  area and refuse deletions. The app name is self-reported, so the page also shows the callback host.
+- Access tokens are opaque (stored hashed), last one hour and renew with a 30-day refresh token.
+  Every MCP request checks the token against the user's **current** consent, so narrowing or
+  disconnecting applies at once.
+- **MCP → Connected apps** lists each app with its access; **Disconnect** deletes
+  its consent, access and refresh tokens and any authorization code not yet exchanged.
+
+### Audit log
+
+Every MCP message is recorded (audit log at the bottom of the **MCP** page): time, method, tool, arguments,
+outcome (ok / error / denied), HTTP status, duration, response size, token or app, auth method,
+client name and version, IP address, `X-Forwarded-For`, user agent, origin and protocol version.
+Refused requests of a known token or app are logged too; unknown credentials go to the server log.
+Rows are kept for 90 days: older ones are pruned the next time the same user calls the endpoint.
+
+Limits: bodies over 1 MiB and batches over 50 messages get `413`; a browser `Origin` other than
+the Ledgerly frontend gets `403`; `GET /api/mcp` (no server-initiated stream) gets `405`.
+
+### Connect Claude
+
+- **Claude Code with a token**: copy the command shown under the new token, or run
+
+  ```bash
+  claude mcp add --transport http ledgerly https://<your-ledgerly-host>/api/mcp --header "Authorization: Bearer ledgerly_mcp_…"
+  ```
+
+- **Claude Code with OAuth**: `claude mcp add --transport http ledgerly https://<your-ledgerly-host>/api/mcp`,
+  then `/mcp` → Authenticate; sign in and approve in the browser.
+- **claude.ai / Claude Desktop**: Settings → Connectors → Add custom connector, URL
+  `https://<your-ledgerly-host>/api/mcp`. Ledgerly must be reachable from the internet for claude.ai.
+
+Then ask, for example, "How much did I spend on travel this year?" or "Record a 12.50 € lunch today".
+
+Behind a reverse proxy, forward `/.well-known/oauth-protected-resource/*` and
+`/.well-known/oauth-authorization-server/*` on the API origin to the backend, as well as `/api/*`.
+
+### Test locally with Postman
+
+[`docs/postman/`](postman/) holds a collection and a `Ledgerly local` environment for the dev
+stack (`bun run dev`, API on `:3001`, frontend on `:3000`). Import both and select the environment;
+the collection overview lists the steps.
+
+1. Fill `email` and `password` (current value only, so they stay on your machine).
+2. Folders **0–2** (Runner): discovery, sign-in, MCP switch, token creation, then the MCP session
+   with the bearer token — `initialize`, `tools/list`, reads, a write, and the expected `405` and `-32602`.
+3. Folder **3**: dynamic client registration (stores `oauthClientId`).
+4. Folder **4** → Authorization → **Get New Access Token**: Ledgerly's login and consent pages open
+   in Postman; approve, **Use Token**, then run the folder.
+
+Both runs show up in the MCP page's audit log, with auth method `token` and `oauth`.
+
 ## Notification troubleshooting
 
 If the in-app notification exists but push does not arrive, check browser notification permission,

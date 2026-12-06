@@ -23,10 +23,17 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
-    const { error } = await signIn.email({ email, password });
+    const { data, error } = await signIn.email({ email, password });
     setPending(false);
     if (error) {
       toast.error(error.message ?? t("invalidCredentials"));
+      return;
+    }
+    // Sent here by an MCP client's OAuth authorization: the backend answers with where it continues
+    // (the consent page, or the client's callback when already approved).
+    const next = (data as { url?: unknown } | null)?.url;
+    if (typeof next === "string" && next) {
+      window.location.assign(next);
       return;
     }
     router.replace("/");
