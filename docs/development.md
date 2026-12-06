@@ -2,7 +2,7 @@
 
 [Documentation index](README.md) · [Contribution process](../CONTRIBUTING.md)
 
-Ledgerly uses Bun workspaces with a root `bun.lock`. The current CI pins Bun **1.3.14**.
+Ledgerly uses Bun workspaces with a root `bun.lock`. Bun **1.4** or newer is required; CI pins **1.4.5**.
 Application dependencies are installed with Bun; Python is used only for Git hooks.
 
 ## Local setup
@@ -116,7 +116,7 @@ docker build -f src/backend/Dockerfile .
 docker build -f src/frontend/Dockerfile --build-arg NEXT_PUBLIC_API_URL=http://localhost:3001 .
 ```
 
-Both images run on `oven/bun:1.3-slim` as the non-root `bun` user. The frontend ships only the
+Both images run on `oven/bun:1.4-slim` as the non-root `bun` user. The frontend ships only the
 Next.js standalone server (`bun server.js`); the backend installs its production dependencies alone
 (`--production --omit peer --filter ledgerly-backend`), with Prisma kept for `migrate deploy`.
 Measured on 2026-12-05: frontend 2.12 GB → 358 MB, backend 2.09 GB → 806 MB.

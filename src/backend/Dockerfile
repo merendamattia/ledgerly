@@ -1,6 +1,6 @@
 # Backend image (API + worker). Build context must be the REPO ROOT (bun workspace).
 #   docker build -f src/backend/Dockerfile -t ledgerly-backend .
-FROM oven/bun:1.3-slim AS deps
+FROM oven/bun:1.4-slim AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY src/backend/package.json ./src/backend/package.json
@@ -14,7 +14,7 @@ COPY src/backend/prisma ./src/backend/prisma
 COPY src/backend/prisma.config.ts ./src/backend/prisma.config.ts
 RUN cd src/backend && bun run db:generate
 
-FROM oven/bun:1.3-slim AS runtime
+FROM oven/bun:1.4-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY src/backend ./src/backend
