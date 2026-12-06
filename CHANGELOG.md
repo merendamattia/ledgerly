@@ -1,3 +1,21 @@
+# [2.9.0](https://github.com/merendamattia/ledgerly/compare/v2.8.0...v2.9.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* **mcp:** prune audit log rows older than 90 days ([2bc7217](https://github.com/merendamattia/ledgerly/commit/2bc721778f15a7f13f2e9199db849eb33252561b))
+
+
+### Features
+
+* **frontend:** one MCP page for settings, apps and audit log ([fab1df1](https://github.com/merendamattia/ledgerly/commit/fab1df19dca92125d1b33b273e6bd64ad0254bba))
+* MCP server with scoped tokens, OAuth 2.1 and audit log ([7706a62](https://github.com/merendamattia/ledgerly/commit/7706a62a97772839a1c2391789a8152400a0c6d1)), closes [#92](https://github.com/merendamattia/ledgerly/issues/92)
+
+
+### Performance Improvements
+
+* **mcp:** optimisation, hardening and Coolify pass ([fc63648](https://github.com/merendamattia/ledgerly/commit/fc636487851cbb9cb10378a00c093767d5370d0d))
+
 # [2.8.0](https://github.com/merendamattia/ledgerly/compare/v2.7.0...v2.8.0) (2026-12-05)
 
 
