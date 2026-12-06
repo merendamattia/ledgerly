@@ -93,8 +93,8 @@ token and connected app is refused (403). Two ways to authenticate, with the sam
 | Setting | Values |
 | --- | --- |
 | **Activity** | Income and expenses, categories, recurring movements, notifications |
-| **Wealth** | Accounts, debts, investments and assets (including the asset return matrix), pension funds, target portfolio |
-| **Insights** | Overview, net worth, matrices, forecasts, settings — aggregates only: the overview's recent movements and positions need Activity / Wealth read |
+| **Wealth** | Accounts, debts, investments and assets (including the asset and asset return matrices, which name each account and position), pension funds, target portfolio |
+| **Insights** | Overview, net worth, cash flow matrix, forecasts, settings — aggregates only: the overview's recent movements and positions need Activity / Wealth read |
 | Level per area | No access · Read · Read and write |
 | **Deletions** | Off by default; unlocks the delete tools of the areas set to read and write |
 | Token expiry | 7, 30, 90 or 365 days (required) |
@@ -102,7 +102,110 @@ token and connected app is refused (403). Two ways to authenticate, with the sam
 `tools/list` returns only the tools the scopes allow, and `tools/call` checks them again (a tool
 outside them is a JSON-RPC `-32602` error). Read tools carry `readOnlyHint`, edits and deletes
 `destructiveHint`, so clients can ask before changing data. Administration (users, database, cron),
-passwords, Wallet and push tokens, the MCP switch itself and file imports are not exposed.
+passwords, Wallet and push tokens and the MCP switch itself are not exposed.
+
+Results are sized for a model, not for the web app: owner ids, row timestamps and null fields are
+left out, and histories (net worth, portfolio, benchmark, balance snapshots, forecast bands) come
+one point per period, with `from`, `to` and `interval` arguments (default a month; a year for the
+forecast; balance snapshots default to the last 12 months; the benchmark takes only `interval`, its
+returns and beta covering the whole history). Numbers keep the database's precision. Movement lists
+default to 50 rows. A newer client's `server/discover` probe (2026-07-28) gets the `400` that makes it
+fall back to `initialize`; the audit log records it as ok.
+
+### Tools
+
+28 tools, grouped so a model finds the right one: what kind of record a call is about goes in an
+argument (`entity`, `kind`, `action`), not in the tool name.
+
+| Area | Level | Tool | Chooses with | Does |
+| --- | --- | --- | --- | --- |
+| Activity | read | `find_transactions` | filters, or `id` | Movements, newest first; one movement by id |
+| Activity | read | `summarize_transactions` | `by`: total · tag | Totals of the movements matching the filters, or their #tags |
+| Activity | read | `list_activity` | `entity`: categories · recurring · notifications | Lists |
+| Activity | write | `save_activity` | `entity`: transaction · category · recurring | Create (no `id`) or edit (`id`) |
+| Activity | write | `mark_notifications_read` | `id` or `all: true` | Mark notifications read |
+| Activity | write | `import_transactions_csv` | — | Import movements from a table |
+| Activity | delete | `delete_activity` | `entity`: transaction · category · recurring | Delete one record |
+| Activity | delete | `delete_unused_categories` | — | Delete the categories no movement uses |
+| Wealth | read | `list_wealth` | `entity`: accounts · debts · holdings · assets · pension_funds · rebalance_groups · pillars | What the user owns and owes now |
+| Wealth | read | `list_investment_transactions` | filters | Buys and sells |
+| Wealth | read | `wealth_history` | `entity`: account_snapshots · debt_snapshots · portfolio | Balances and portfolio over time |
+| Wealth | read | `holdings_benchmark` | — | Portfolio against its benchmark |
+| Wealth | read | `holding_returns` | — | Return of each position |
+| Wealth | read | `wealth_matrix` | `kind`: assets · returns | Month-by-row tables |
+| Wealth | read | `search_assets` | — | Search the market for an asset |
+| Wealth | write | `save_wealth` | `entity`: account · debt · holding · investment_transaction · rebalance_group | Create or edit |
+| Wealth | write | `set_pillar` | `position` 1–4 | Configure a pillar |
+| Wealth | write | `save_asset` | `action`: track_market · create_manual · rename · set_price | Track, rename or reprice an asset |
+| Wealth | write | `save_pension` | `entity`: fund · valuation · contribution · unit_price | Create or edit a fund and its records |
+| Wealth | write | `import_wealth_csv` | `kind`: investment_transactions · balance_snapshots · pension_contributions · pension_valuations · pension_unit_prices | Import rows from a table |
+| Wealth | delete | `delete_wealth` | `entity` (12 kinds) | Delete one record |
+| Wealth | delete | `delete_balance_history` | `target`: account_category · all_debts | Delete a whole balance history |
+| Insights | read | `get_dashboard`, `net_worth_history`, `cashflow_matrix`, `get_analysis`, `get_settings` | — | Aggregates |
+| Insights | write | `refresh_analysis` | — | Queue a new forecast |
+
+Writes take the record in `data`. Its schema describes every field: what it means, its limits, which
+kind of record it belongs to and whether a new record needs it. A field of another kind of record is
+refused by name instead of being ignored, and nothing is written; so is an argument the chosen kind
+does not use (a filter it would ignore) and a date that is not a `YYYY-MM-DD` string. Editing changes
+only the fields sent, except a buy or sell, which is replaced whole. A client that connected before a
+change of this list has to refresh its tools (reconnect the connector) to see the new one.
+
+### CSV imports
+
+`import_transactions_csv` and `import_wealth_csv` take the table as text in `csv`: a header row with
+the column names (any case), then one row per record, separated by commas, semicolons or tabs; a cell
+holding the separator goes in double quotes. Dates are `YYYY-MM-DD` (`DD/MM/YYYY` is read too),
+numbers `1234.56` without thousands separators (`1234,56` when the separator is not a comma; amounts
+of money with at most two decimals), an empty cell is no value. Every line is checked first: if one is wrong nothing is written and the answer
+lists `line N: why` (up to 20). Up to 5000 rows per call (20,000 cells for balances), 600 for the
+pension tables. They go through
+the same import paths as the web app, so the same table can be sent again.
+
+| Tool · `kind` | Columns (**required**) | Sent again |
+| --- | --- | --- |
+| `import_transactions_csv` | **date**, **amount** (positive), **direction** (INCOME or EXPENSE), category (name; created when missing), note (#words are tags) | Equal rows are skipped |
+| `investment_transactions` | **date**, **side** (BUY or SELL), **asset** (symbol or id of a tracked asset), **account** (name or id), **quantity**, **price**, fee, note | A row with the same asset, date, side, quantity and price is skipped |
+| `balance_snapshots` | **date**, then one column per account or debt, headed by its name or id; a cell is the balance (or the amount owed) that day | The date is replaced |
+| `pension_contributions` + `fundId` | **date**, tfr, employee, employer (at least one above 0), note | A row with the same date, amounts and note is skipped |
+| `pension_valuations` + `fundId` | **date**, **value**, units, note | The date is replaced |
+| `pension_unit_prices` + `fundId` | **date**, **price** | The date is replaced |
+
+```csv
+date,amount,direction,category,note
+2026-01-31,12.50,EXPENSE,groceries,weekly shop #family
+2026-01-27,2100,INCOME,salary,
+```
+
+```csv
+date,side,asset,account,quantity,price,fee,note
+2026-01-15,BUY,VWCE.DE,Directa,3,128.70,1.50,monthly plan
+```
+
+```csv
+date,Banca Intesa,Revolut,Mutuo casa
+2026-01-31,5400.00,850.00,98000
+2026-02-28,5650.20,,97500
+```
+
+A pension fund is created first (`save_pension`, `entity: fund`); its id (`list_wealth`,
+`entity: pension_funds`) is the `fundId` of the three pension tables:
+
+```csv
+date,tfr,employee,employer,note
+2026-01-31,152.30,45.00,45.00,January payslip
+```
+
+```csv
+date,value,units,note
+2026-01-31,25430.12,1012.4567,member area
+```
+
+```csv
+date,price
+2026-01-31,25.118
+2026-02-28,25.304
+```
 
 ### MCP tokens
 
@@ -133,7 +236,7 @@ Every MCP message is recorded (audit log at the bottom of the **MCP** page): tim
 outcome (ok / error / denied), HTTP status, duration, response size, token or app, auth method,
 client name and version, IP address, `X-Forwarded-For`, user agent, origin and protocol version.
 Refused requests of a known token or app are logged too; unknown credentials go to the server log.
-Rows are kept for 90 days: older ones are pruned the next time the same user calls the endpoint.
+Rows are kept for 90 days: older ones are pruned on the user's first call of each day.
 
 Limits: bodies over 1 MiB and batches over 50 messages get `413`; a browser `Origin` other than
 the Ledgerly frontend gets `403`; `GET /api/mcp` (no server-initiated stream) gets `405`.

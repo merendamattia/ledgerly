@@ -402,7 +402,7 @@
           ]
         },
         {
-          "name": "list_transactions (activity:read)",
+          "name": "find_transactions (activity:read)",
           "request": {
             "method": "POST",
             "header": [
@@ -422,7 +422,7 @@
             "url": "{{baseUrl}}/api/mcp",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"list_transactions\",\n    \"arguments\": {\n      \"limit\": 5\n    }\n  }\n}",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"find_transactions\",\n    \"arguments\": {\n      \"limit\": 5\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -490,7 +490,7 @@
           ]
         },
         {
-          "name": "list_accounts (wealth:read)",
+          "name": "list_wealth accounts (wealth:read)",
           "request": {
             "method": "POST",
             "header": [
@@ -510,7 +510,7 @@
             "url": "{{baseUrl}}/api/mcp",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"list_accounts\",\n    \"arguments\": {}\n  }\n}",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"list_wealth\",\n    \"arguments\": {\n      \"entity\": \"accounts\"\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -534,7 +534,7 @@
           ]
         },
         {
-          "name": "create_transaction (activity:write)",
+          "name": "save_activity transaction (activity:write)",
           "request": {
             "method": "POST",
             "header": [
@@ -554,7 +554,7 @@
             "url": "{{baseUrl}}/api/mcp",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"create_transaction\",\n    \"arguments\": {\n      \"data\": {\n        \"amount\": 12.5,\n        \"direction\": \"EXPENSE\",\n        \"date\": \"2026-12-05\",\n        \"note\": \"Postman MCP test\"\n      }\n    }\n  }\n}",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"save_activity\",\n    \"arguments\": {\n      \"entity\": \"transaction\",\n      \"data\": {\n        \"amount\": 12.5,\n        \"direction\": \"EXPENSE\",\n        \"date\": \"2026-12-05\",\n        \"note\": \"Postman MCP test\"\n      }\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -596,7 +596,7 @@
           ]
         },
         {
-          "name": "delete_transaction without deletions → -32602",
+          "name": "delete_activity without deletions → -32602",
           "request": {
             "method": "POST",
             "header": [
@@ -616,7 +616,7 @@
             "url": "{{baseUrl}}/api/mcp",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"delete_transaction\",\n    \"arguments\": {\n      \"id\": \"cxxxxxxxxxxxxxxxxxxxxxxxx\"\n    }\n  }\n}",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"delete_activity\",\n    \"arguments\": {\n      \"entity\": \"transaction\",\n      \"id\": \"cxxxxxxxxxxxxxxxxxxxxxxxx\"\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -904,7 +904,7 @@
           ]
         },
         {
-          "name": "list_transactions (activity:read)",
+          "name": "find_transactions (activity:read)",
           "request": {
             "method": "POST",
             "header": [
@@ -924,7 +924,7 @@
             "url": "{{baseUrl}}/api/mcp",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"list_transactions\",\n    \"arguments\": {\n      \"limit\": 5\n    }\n  }\n}",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"find_transactions\",\n    \"arguments\": {\n      \"limit\": 5\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -992,7 +992,7 @@
           ]
         },
         {
-          "name": "list_accounts (wealth:read)",
+          "name": "list_wealth accounts (wealth:read)",
           "request": {
             "method": "POST",
             "header": [
@@ -1012,7 +1012,7 @@
             "url": "{{baseUrl}}/api/mcp",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"list_accounts\",\n    \"arguments\": {}\n  }\n}",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"list_wealth\",\n    \"arguments\": {\n      \"entity\": \"accounts\"\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1036,7 +1036,7 @@
           ]
         },
         {
-          "name": "create_transaction (activity:write)",
+          "name": "save_activity transaction (activity:write)",
           "request": {
             "method": "POST",
             "header": [
@@ -1056,7 +1056,7 @@
             "url": "{{baseUrl}}/api/mcp",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"create_transaction\",\n    \"arguments\": {\n      \"data\": {\n        \"amount\": 12.5,\n        \"direction\": \"EXPENSE\",\n        \"date\": \"2026-12-05\",\n        \"note\": \"Postman MCP test\"\n      }\n    }\n  }\n}",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"save_activity\",\n    \"arguments\": {\n      \"entity\": \"transaction\",\n      \"data\": {\n        \"amount\": 12.5,\n        \"direction\": \"EXPENSE\",\n        \"date\": \"2026-12-05\",\n        \"note\": \"Postman MCP test\"\n      }\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

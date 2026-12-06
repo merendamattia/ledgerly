@@ -31,8 +31,10 @@ app so RPC inference stays accurate. Backend dependencies flow routes → servic
 → core/db; repositories own Prisma queries. Domain errors in `core/errors.ts` are mapped by
 the API error handler.
 
-The MCP server (`src/api/mcp/`) adds no domain logic: each tool is a row pointing at an existing
-route, and a call runs as an in-process request to that route with the token owner attached
+The MCP server (`src/api/mcp/`) adds no domain logic: `tools.ts` holds one row per existing
+route, `catalog.ts` groups those rows into the tools a client sees (an `entity`, `kind` or `action`
+argument picks the row) and `imports.ts` turns a CSV table into the body of the app's own import
+routes. A call runs as an in-process request to that route with the token owner attached
 (`internalPrincipals`, keyed by the `Request` object so no HTTP client can claim it). Validation,
 owner scoping and response-cache invalidation are therefore the API's own. `/api/mcp` accepts
 an MCP token or an OAuth access token issued by Better Auth's `oauth-provider` plugin (opaque,

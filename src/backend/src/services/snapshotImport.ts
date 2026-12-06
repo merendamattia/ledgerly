@@ -98,7 +98,8 @@ export const snapshotImportService = {
       for (const [index, target] of targetByIndex) {
         const raw = (row[index] ?? "").trim();
         if (raw.length === 0) continue; // a blank cell = no snapshot for that day
-        const value = parseLocaleNumber(raw);
+        // parseLocaleNumber keeps digits only: an overdrawn "-1.234,56" keeps its sign here.
+        const value = (raw.startsWith("-") ? -1 : 1) * parseLocaleNumber(raw);
         if (!Number.isFinite(value)) {
           result.errors.push({ line, message: `Invalid number "${raw}"` });
           continue;

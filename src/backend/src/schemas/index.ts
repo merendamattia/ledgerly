@@ -153,7 +153,10 @@ export const createPensionFundSchema = z.object({
   currency: z.string().trim().length(3).toUpperCase().default("EUR"),
   note: z.string().trim().max(280).nullable().optional(),
 });
-export const updatePensionFundSchema = createPensionFundSchema.partial();
+// The create default would turn an edit that leaves the currency out into a change to EUR.
+export const updatePensionFundSchema = createPensionFundSchema
+  .partial()
+  .extend({ currency: z.string().trim().length(3).toUpperCase().optional() });
 
 export const pensionValuationSchema = z.object({
   date: z.coerce.date(),
