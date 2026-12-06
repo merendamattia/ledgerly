@@ -1,3 +1,25 @@
+# [2.10.0](https://github.com/merendamattia/ledgerly/compare/v2.9.0...v2.10.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* **backend:** a debt written as a negative number is imported as the amount owed ([732aa9c](https://github.com/merendamattia/ledgerly/commit/732aa9cf8ddf8c1d88f537a5ac46db541980671b))
+* **backend:** imports sent again repair what a failure left behind ([7dfa27e](https://github.com/merendamattia/ledgerly/commit/7dfa27e1ab872694cd506fd994fe1dd498511a6b))
+* **frontend:** a tagged movement shows only its tag chips ([5f08699](https://github.com/merendamattia/ledgerly/commit/5f086990bec8e2c4ce1ee3f1d09689c2168ba9a2)), closes [#tags](https://github.com/merendamattia/ledgerly/issues/tags)
+* **frontend:** keep the divider of the last row when a list fits again ([132eee5](https://github.com/merendamattia/ledgerly/commit/132eee5b623146c392099d9954a83f6ca660a38c))
+* **frontend:** mobile layout of overview, wealth, transactions and MCP pages ([9edddbb](https://github.com/merendamattia/ledgerly/commit/9edddbb289bf882d4e1f033814ac3ab9f7c142bd)), closes [#tags](https://github.com/merendamattia/ledgerly/issues/tags)
+* **frontend:** review follow-ups on notes, class sorting and the audit time ([5dedeed](https://github.com/merendamattia/ledgerly/commit/5dedeed2482e9f6c1fd353aa135437b413129661))
+* **mcp:** former tool names keep answering after the catalogue change ([3038fe1](https://github.com/merendamattia/ledgerly/commit/3038fe118588c3af02ac5b6a45f568ce5000472b))
+* **mcp:** refuse what a write would misread, found by independent review ([fb30e9f](https://github.com/merendamattia/ledgerly/commit/fb30e9f7a97b5b37ba7202ef9c85f479c57faa07))
+* **mcp:** second review pass on imports and former tool names ([02d5285](https://github.com/merendamattia/ledgerly/commit/02d5285535daa9653d6960c9ec20ac1ba1d0d4cb))
+
+
+### Features
+
+* **backend:** import pension contributions and valuations in one transaction ([a6b7028](https://github.com/merendamattia/ledgerly/commit/a6b702883516a4bd75a1ceaadbaaff12522ea18a))
+* **mcp:** 28-tool catalogue, CSV imports and model-sized results ([edc6978](https://github.com/merendamattia/ledgerly/commit/edc69785df4303746c87d8809d2a0e91a433ef5a))
+* **mcp:** the server announces its title, description and icon ([4bf0cbe](https://github.com/merendamattia/ledgerly/commit/4bf0cbeab36810dc28fe439e85bcb1c89b3275e9))
+
 # [2.9.0](https://github.com/merendamattia/ledgerly/compare/v2.8.0...v2.9.0) (2026-12-06)
 
 
