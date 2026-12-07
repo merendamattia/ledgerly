@@ -1,3 +1,25 @@
+# Small UI fixes
+
+Branch `fix/small-ui-fixes` targets `main`. The pull request tracks CI and review follow-up.
+
+- [x] Color net savings by sign in Overview and Cash flow. Apply the same rule to the Cash flow savings rate.
+- [x] Show every expense category in the Sankey, including small amounts, a real category named “Other”, expense-only periods and paginated results.
+- [x] Keep the pension contribution, valuation, unit value and paste controls on the right as icons on phones.
+- [x] Show movement descriptions before filterable tags, with an ellipsis where space runs out.
+- [x] Keep the category or asset pinned on phones in Cash flow, Assets, Returns, and the exchange rates and net worth table.
+- [x] Shorten the asset matrix subtitle in English and Italian and keep the mobile CSV export in the header.
+- [x] Keep the add and clear filter controls together after the last condition and preserve keyboard focus during reorder.
+- [x] Put a plus button labeled “New group” at the top right of Rebalancing.
+- [x] Keep the MCP refresh icon on the filter row and use the Disconnect danger color for Disable.
+
+## Verification
+
+- [x] Independently run the randomized frontend and backend suites on isolated test data.
+- [x] Verify signed balances, per-category flows, pension dialogs, movement previews, tag filtering, horizontal swipes, CSV downloads and localized subtitles in Chromium at 320, 390 and 1440 px.
+- [x] Check the updated surfaces with Impeccable and browser accessibility checks. Verify chart colors with reduced motion and keyboard scrolling.
+- [x] Measure filter interactions. Across 20 warm production openings at 390 px, the second frame arrived in 30.2 ms at p50 and 33.2 ms at p95, with zero API requests during opening.
+- [x] Verify the final plus button, refresh request and disable/enable states against the production build.
+
 # Ledgerly UI/UX refactor
 
 Branch: `refactor/ui-ux-financial` (from `origin/develop` at `6166fed`)

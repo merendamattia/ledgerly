@@ -19,8 +19,7 @@ import {
   type FilterQuery,
 } from "@/components/reui/filters/filters";
 import { CategoryIcon } from "@/components/category-badge";
-import { TagChips } from "@/components/tag-input";
-import { extractTags } from "@/lib/tags";
+import { MovementNote } from "@/components/tag-input";
 import { DayGroupedList } from "@/components/day-grouped-list";
 import { UpcomingMovement } from "@/components/cashflow/upcoming-movement";
 import { RecurringList } from "@/components/recurring-list";
@@ -425,7 +424,6 @@ export default function TransactionsPage() {
                   items={rows}
                   getKey={(t) => t.id}
                   getDate={(t) => t.date}
-                  onItemClick={setDetailTx}
                   renderItem={(t) => (
                     <>
                       <CategoryIcon
@@ -435,11 +433,18 @@ export default function TransactionsPage() {
                       />
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex items-center gap-1.5 truncate font-medium capitalize">
-                          {t.category?.name || tr("transaction")}
+                          <button
+                            type="button"
+                            aria-describedby={[`amount-${t.id}`, t.note && `note-${t.id}`].filter(Boolean).join(" ")}
+                            onClick={() => setDetailTx(t)}
+                            className="truncate text-left capitalize after:absolute after:inset-0 after:rounded-sm hover:after:bg-muted/20 focus-visible:after:outline-2 focus-visible:after:outline-ring"
+                          >
+                            {t.category?.name || tr("transaction")}
+                          </button>
                           {!t.category ? (
                             <Hint label={tr("needsCategory")}>
                             <span
-                              className="inline-flex shrink-0 cursor-help rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                              className="relative inline-flex shrink-0 cursor-help rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                               role="button"
                               aria-label={tr("needsCategory")}
                               tabIndex={0}
@@ -469,19 +474,17 @@ export default function TransactionsPage() {
                             />
                           ) : null}
                         </span>
-                        {/* A tagged movement shows its chips alone; the note is in the edit dialog. */}
-                        {t.note && !extractTags(t.note).length ? (
-                          <span className="truncate text-xs text-muted-foreground">{t.note}</span>
-                        ) : null}
-                        <TagChips note={t.note} onTagClick={applyTag} />
+                        <MovementNote id={`note-${t.id}`} note={t.note} onTagClick={applyTag} />
                       </div>
-                      <MoneyAmount
-                        value={t.direction === "EXPENSE" ? -t.amount : t.amount}
-                        currency={currency}
-                        colored
-                        signed
-                        className="shrink-0 font-mono font-semibold"
-                      />
+                      <span id={`amount-${t.id}`} className="shrink-0">
+                        <MoneyAmount
+                          value={t.direction === "EXPENSE" ? -t.amount : t.amount}
+                          currency={currency}
+                          colored
+                          signed
+                          className="font-semibold"
+                        />
+                      </span>
                     </>
                   )}
                 />

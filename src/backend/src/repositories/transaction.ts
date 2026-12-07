@@ -42,7 +42,7 @@ export const transactionRepository = {
     return prisma.transaction.findMany({
       where: { userId, ...whereFromFilters(filters) },
       include: { category: true },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       take: filters.limit,
       skip: filters.offset,
     });

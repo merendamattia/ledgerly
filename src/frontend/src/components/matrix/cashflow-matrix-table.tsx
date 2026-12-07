@@ -10,7 +10,7 @@ import { formatNumber, formatPercent, monthLabel } from "@/lib/format";
 import type { CashflowMatrix } from "@/hooks/use-cashflow-matrix";
 
 // Sticky left column: Category (0). Every value column scrolls to its right.
-const CAT = "md:sticky md:left-0 md:z-20 w-44 min-w-44 px-4 py-2.5 text-left";
+const CAT = "sticky left-0 z-20 w-36 min-w-36 max-w-36 wrap-anywhere px-4 py-2.5 text-left md:w-44 md:min-w-44 md:max-w-none";
 const MONTH = "w-[5.25rem] min-w-[5.25rem] px-3 py-2.5 text-right";
 // Per-year summary columns (average + year total) stand out from the months.
 const SUMMARY = "bg-accent border-primary/25 font-semibold";
@@ -104,7 +104,7 @@ export function CashflowMatrixTable({
   const head = (
     <thead>
       <tr className="bg-card text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <th className={cn(CAT, "md:z-30 border-b border-r border-border bg-card")}>{t("category")}</th>
+        <th className={cn(CAT, "z-30 border-b border-r border-border bg-card")}>{t("category")}</th>
         {columns.map((c, i) => (
           <th
             key={i}
@@ -160,7 +160,7 @@ export function CashflowMatrixTable({
 
   return (
     <Card className="animate-fu overflow-hidden p-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
+      <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <div className="font-display text-base font-semibold tracking-tight">{t("cashflowMatrix")}</div>
           <div className="mt-0.5 text-sm text-muted-foreground">
@@ -170,7 +170,7 @@ export function CashflowMatrixTable({
         {action}
       </div>
 
-      <div className="overflow-x-auto">
+      <div role="region" aria-label={t("cashflowMatrix")} tabIndex={0} className="overflow-x-auto focus-visible:outline-ring">
         <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
           {head}
           <tbody>
@@ -182,9 +182,9 @@ export function CashflowMatrixTable({
             {income.map(categoryRow)}
             {totalRow(t("totalIncome"), incomeTotal, "text-positive")}
 
-            {bandRow(t("investments"), "bg-accent-gold/12 text-accent-gold")}
+            {bandRow(t("investments"), "bg-accent-gold/12 text-foreground")}
             {investment.map(categoryRow)}
-            {totalRow(t("totalInvestments"), investmentTotal, "text-accent-gold")}
+            {totalRow(t("totalInvestments"), investmentTotal, "text-foreground")}
 
             {bandRow(t("balance"), "bg-sidebar text-sidebar-accent-foreground")}
             {/* Balance total row (ink, like the net-worth row on the asset matrix). */}

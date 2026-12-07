@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
@@ -159,19 +159,29 @@ export function RebalanceCard({
 
   return (
     <Card className={cn("gap-0 p-4 animate-fu", className)}>
-      <div className="mb-3.5 flex items-start justify-between gap-3">
+      <div className="mb-3.5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1">
         <div className="min-w-0">
           <p className="font-display text-base font-semibold">{tr("title")}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {tr("subtitle")}
           </p>
         </div>
-        {/* A text action like "New group →", top right on every width: no filled button. */}
+        <Hint label={tr("newGroup")}>
+          <Button
+            type="button"
+            size="icon-sm"
+            className="max-sm:size-11"
+            aria-label={tr("newGroup")}
+            onClick={() => setCreating({ tickerIds: [] })}
+          >
+            <Plus aria-hidden />
+          </Button>
+        </Hint>
         {rows.some((r) => r.action) ? (
           <button
             type="button"
             onClick={() => setPlanOpen(true)}
-            className="relative mt-0.5 shrink-0 rounded-sm text-xs font-semibold whitespace-nowrap text-positive outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="col-span-2 min-h-6 justify-self-end rounded-sm text-xs font-semibold whitespace-nowrap text-positive hover:underline focus-visible:outline-ring"
           >
             {tr("rebalanceNow")} <span aria-hidden>→</span>
           </button>
@@ -298,21 +308,11 @@ export function RebalanceCard({
         </>
       )}
 
-      {/* Footer like the pillars card: the note on the left, the text action bottom right. */}
-      <div className="mt-3 flex items-end justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          {totals.target > 0 && Math.round(totals.target * 10) !== 1000
-            ? tr("targetsSum", { pct: formatFixed(totals.target, 1) })
-            : null}
+      {totals.target > 0 && Math.round(totals.target * 10) !== 1000 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {tr("targetsSum", { pct: formatFixed(totals.target, 1) })}
         </p>
-        <button
-          type="button"
-          onClick={() => setCreating({ tickerIds: [] })}
-          className="shrink-0 relative rounded-sm text-xs font-semibold text-positive outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {tr("newGroup")}
-        </button>
-      </div>
+      )}
 
       {creating ? (
         <RebalanceGroupDialog

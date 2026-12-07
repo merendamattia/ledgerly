@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { PrivateNumber } from "@/components/private-number";
 import { MoneyAmount } from "@/components/money-amount";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 // Net result up top, the income / expense / investment split below. Dots carry
@@ -29,12 +30,15 @@ export function BalanceCard({
     <Card className="h-full gap-0 p-4 shadow-card ring-0">
       <span className="text-xs font-medium tracking-wide text-muted-foreground">{subtitle}</span>
       <div className="mt-1.5 flex items-baseline gap-3">
-        <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-primary">
-          <MoneyAmount value={net} currency={currency} />
-        </span>
-        <span className="font-mono text-xl font-semibold tabular-nums text-primary">
-          <PrivateNumber text={`${savingsRate}%`} />
-        </span>
+        <MoneyAmount value={net} currency={currency} colored className="text-3xl font-semibold tracking-tight" />
+        <PrivateNumber
+          text={`${savingsRate}%`}
+          className={cn(
+            "font-mono text-xl font-semibold",
+            savingsRate < 0 && "text-negative-ink",
+            savingsRate > 0 && "text-positive",
+          )}
+        />
       </div>
 
       {/* Where the income went, on one bar: spent, invested, kept. It takes the card's spare

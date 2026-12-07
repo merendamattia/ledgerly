@@ -11,12 +11,12 @@ import type { AssetMatrix } from "@/hooks/use-asset-matrix";
 import { currentPeriodDelta } from "./matrix-delta";
 
 // Sticky left columns: Asset (0) · Today (12rem) · MoM (19rem) · YTD (24.5rem). Month columns scroll.
-const ASSET = "md:sticky md:left-0 md:z-20 w-48 min-w-48 px-4 py-2.5 text-left";
+const ASSET = "sticky left-0 z-20 w-36 min-w-36 max-w-36 wrap-anywhere px-4 py-2.5 text-left md:w-48 md:min-w-48 md:max-w-none";
 const VALUE = "md:sticky md:left-48 md:z-20 w-28 min-w-28 px-3.5 py-2.5 text-right";
 const DELTA = "md:sticky md:left-[19rem] md:z-20 w-[5.5rem] min-w-[5.5rem] px-3 py-2.5 text-right";
 const YTD_COL = "md:sticky md:left-[24.5rem] md:z-20 w-24 min-w-24 px-3.5 py-2.5 text-right";
 const MONTH = "w-[5.75rem] min-w-[5.75rem] px-3 py-2.5 text-right";
-const SPAN = 4; // columns before the month columns (pinned from md up; on a phone they scroll too)
+const SPAN = 4; // Columns before the months. Only the asset stays pinned on phones.
 
 // Current column highlight tint.
 const CURRENT = "bg-accent";
@@ -145,7 +145,7 @@ export function MatrixTable({ data, isLoading, action }: { data?: AssetMatrix; i
   const head = (valueLabel: string) => (
     <thead>
       <tr className="bg-card text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <th className={cn(ASSET, "md:z-30 border-b border-r border-border bg-card")}>{t("asset")}</th>
+        <th className={cn(ASSET, "z-30 border-b border-r border-border bg-card")}>{t("asset")}</th>
         <th className={cn(VALUE, "md:z-30 border-b border-r", CURRENT_BORDER, CURRENT, "text-accent-foreground")}>
           {valueLabel}
         </th>
@@ -194,7 +194,7 @@ export function MatrixTable({ data, isLoading, action }: { data?: AssetMatrix; i
     <div className="flex flex-col gap-3 md:gap-4">
       {/* Asset matrix */}
       <Card className="animate-fu overflow-hidden p-0">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
           <div className="min-w-0">
             <div className="font-display text-base font-semibold tracking-tight">{t("assetMatrix")}</div>
             <div className="mt-0.5 text-sm text-muted-foreground">
@@ -204,7 +204,7 @@ export function MatrixTable({ data, isLoading, action }: { data?: AssetMatrix; i
           {action}
         </div>
 
-        <div className="overflow-x-auto">
+        <div role="region" aria-label={t("assetMatrix")} tabIndex={0} className="overflow-x-auto focus-visible:outline-ring">
           <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
             {head(t("today"))}
             <tbody>
@@ -331,7 +331,7 @@ export function MatrixTable({ data, isLoading, action }: { data?: AssetMatrix; i
               {t("fxDescription")}
             </div>
           </div>
-          <div className="overflow-x-auto">
+          <div role="region" aria-label={t("fxTitle")} tabIndex={0} className="overflow-x-auto focus-visible:outline-ring">
             <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
               {head(t("today"))}
               <tbody>

@@ -164,7 +164,8 @@ export function resolveColors(
   const computed = getComputedStyle(container);
   const series: Record<string, string[]> = {};
   const probe = document.createElement("span");
-  probe.style.cssText = "position:absolute;width:0;height:0;visibility:hidden;pointer-events:none;";
+  // Sample the new token immediately, even when the page applies a global transition duration.
+  probe.style.cssText = "position:absolute;width:0;height:0;visibility:hidden;pointer-events:none;transition-property:none;";
   container.appendChild(probe);
 
   for (const key of seriesKeys) {

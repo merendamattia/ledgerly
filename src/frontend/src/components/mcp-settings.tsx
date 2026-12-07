@@ -402,7 +402,7 @@ export function McpSettings() {
               </div>
               <Button
                 type="button"
-                variant={enabled ? "outline" : "default"}
+                variant={enabled ? "destructive" : "default"}
                 disabled={updateSettings.isPending}
                 onClick={() => void toggle()}
                 className="shrink-0"

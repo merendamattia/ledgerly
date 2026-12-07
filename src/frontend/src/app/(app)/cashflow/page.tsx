@@ -15,7 +15,7 @@ import { ChartMenu } from "@/components/chart-menu";
 import { FilterChoice } from "@/components/filter-choice";
 import { MonthPicker } from "@/components/month-picker";
 import { useCashflowMatrix } from "@/hooks/use-cashflow-matrix";
-import { useExpenses, type Transaction } from "@/hooks/use-expenses";
+import { useCompleteExpenses, type Transaction } from "@/hooks/use-expenses";
 import { useSettings } from "@/hooks/use-settings";
 
 function CashFlowLoading() {
@@ -107,10 +107,10 @@ export default function CashFlowPage() {
   const trailing = useMemo(() => trailingRange(rp.to, trendMonths), [rp.to, trendMonths]);
   const ytd = useMemo(() => ytdRange(), []);
 
-  const current = useExpenses({ from: rp.from, to: rp.to, limit: 5000 });
-  const previous = useExpenses({ from: rp.prevFrom, to: rp.prevTo, limit: 5000 });
-  const trend = useExpenses({ from: trailing.from, to: trailing.to, limit: 5000 });
-  const accumulated = useExpenses({ from: ytd.from, to: ytd.to, limit: 5000 });
+  const current = useCompleteExpenses({ from: rp.from, to: rp.to });
+  const previous = useCompleteExpenses({ from: rp.prevFrom, to: rp.prevTo });
+  const trend = useCompleteExpenses({ from: trailing.from, to: trailing.to });
+  const accumulated = useCompleteExpenses({ from: ytd.from, to: ytd.to });
 
   const tx = useMemo(() => current.data ?? [], [current.data]);
   const prevTx = useMemo(() => previous.data ?? [], [previous.data]);

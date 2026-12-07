@@ -578,15 +578,15 @@ function connectedNodeSet(data: SankeyData, selected: string): Set<string> {
 // Each node's total flow: outgoing sum, falling back to incoming for leaf nodes —
 // the same value the twin surfaces in labels, the tooltip, and `onSelectionChange`.
 function computeNodeValues(data: SankeyData): Record<string, number> {
+  const outgoing = new Float64Array(data.nodes.length);
+  const incoming = new Float64Array(data.nodes.length);
+  for (const link of data.links) {
+    outgoing[link.source] += link.value;
+    incoming[link.target] += link.value;
+  }
   const values: Record<string, number> = {};
   data.nodes.forEach((node, index) => {
-    let outgoing = 0;
-    let incoming = 0;
-    for (const link of data.links) {
-      if (link.source === index) outgoing += link.value;
-      if (link.target === index) incoming += link.value;
-    }
-    values[node.name] = outgoing > 0 ? outgoing : incoming;
+    values[node.name] = outgoing[index] > 0 ? outgoing[index] : incoming[index];
   });
   return values;
 }
@@ -704,7 +704,7 @@ function buildNodeLabel(ctx: OptionBuildContext): SankeySeriesOption["label"] {
         lineHeight: 15,
       },
       value: {
-        color: withAlpha(tokens.foreground, inside ? 0.6 : 0.5),
+        color: inside ? withAlpha(tokens.foreground, 0.6) : tokens.mutedForeground,
         fontFamily: chartFonts(document.body).mono,
         fontSize: inside ? 11 : 12,
         lineHeight: 15,
