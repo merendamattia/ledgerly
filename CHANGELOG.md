@@ -1,3 +1,10 @@
+## [2.10.1](https://github.com/merendamattia/ledgerly/compare/v2.10.0...v2.10.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ui:** improve mobile finance controls and cash flow readability ([4c966ec](https://github.com/merendamattia/ledgerly/commit/4c966ec8b465519b59d54b30070d9644fa191e2c))
+
 # [2.10.0](https://github.com/merendamattia/ledgerly/compare/v2.9.0...v2.10.0) (2026-12-06)
 
 
