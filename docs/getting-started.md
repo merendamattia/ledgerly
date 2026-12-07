@@ -31,10 +31,13 @@ Financial accounts under **Accounts** are separate from these user logins.
 2. Open **More → Accounts** to add cash accounts and debts with their currencies and balances.
 3. In **Wealth**, add assets or investments. Provider-backed tickers can bring daily closing-price
    history; manually valued assets require your own updates. Record purchases and sales where needed.
-4. In **Activity**, add income and expenses, select categories and add notes or tags. Use recurring
+4. In **Activity**, add income and expenses, select categories and add notes or tags. Each movement
+   shows a note preview followed by its tags. Select a tag to filter the list. Use recurring
    movements for regular income or bills; read the [rule-edit guide](recurring-transactions.md)
    before changing a schedule with booked history.
-5. Review **Overview** and **Cash Flow**. Use **Matrices** for comparisons across periods and
+5. Review **Overview** and **Cash Flow**. The Cash Flow diagram shows each expense category
+   separately, including the smallest amounts. In **Matrices**, swipe across periods on a phone
+   while the first column keeps the row label in view. Use
    [Analysis](analysis.md) for scenarios once you have useful history.
 
 Use [Imports](integrations.md#imports) for supported existing records. Preview and reconcile them

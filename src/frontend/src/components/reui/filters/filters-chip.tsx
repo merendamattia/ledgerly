@@ -962,7 +962,7 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
       tabIndex={isTabStop ? 0 : -1}
       // Local patch: the chip took its height from its kebab, which this bar
       // drops, so it shrank to its text. Pin it to the icon buttons beside it.
-      className={sizes.icon === "icon" ? "h-10" : "h-9"}
+      className={cn("min-w-0 max-w-full", sizes.icon === "icon" ? "h-10" : "h-9")}
       onFocusCapture={() => {
         if (!focused)
           focusStore.set({ id: rule.id, segment: null, autoOpen: false })
@@ -1025,12 +1025,12 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
                  since locked it must carry what a press no longer reveals. */
               aria-label={locked ? valueFullText : valueText}
               className={cn(
-                "hover:bg-accent bg-background dark:bg-input/30 cursor-default",
+                "min-w-0 hover:bg-accent bg-background dark:bg-input/30 cursor-default",
                 valueEmpty && "text-muted-foreground"
               )}
               onPointerDown={() => focusSegment("value")}
             >
-              {valueLabel}
+              {typeof valueLabel === "string" ? <span className="truncate">{valueLabel}</span> : valueLabel}
             </ButtonGroupText>
           }
         />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { addTagToNote, extractTags, removeTagFromNote } from "@/lib/tags";
+import { addTagToNote, extractTags, removeTagFromNote, stripTags } from "@/lib/tags";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useRecurringExpenses } from "@/hooks/use-recurring";
 import { cn } from "@/lib/utils";
@@ -77,9 +77,23 @@ export function TagInput({
   );
 }
 
-/**
- * Renders read-only tag chips, optionally wiring clicks to a tag filter.
- */
+/** Keeps the note preview beside its tags as the movement row changes width. */
+export function MovementNote({ id, note, onTagClick }: { id?: string; note?: string | null; onTagClick: (tag: string) => void }) {
+  if (!note) return null;
+  const description = stripTags(note);
+  return (
+    <div id={id} className="flex min-w-0 items-baseline gap-1">
+      {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
+      <TagChips
+        note={note}
+        onTagClick={onTagClick}
+        className={cn("flex shrink-0 flex-wrap gap-1", description ? "max-w-2/3" : "max-w-full")}
+      />
+    </div>
+  );
+}
+
+/** Renders tag chips, optionally wiring clicks to a tag filter. */
 export function TagChips({
   note,
   onTagClick,
@@ -95,28 +109,14 @@ export function TagChips({
     <div className={className ?? "flex flex-wrap gap-1"}>
       {tags.map((tag) =>
         onTagClick ? (
-          // A real <button> can't be used here: these chips render inside the
-          // clickable transaction row (itself a <button>), so use a span with a
-          // button role to avoid invalid nested-button hydration errors.
-          <span
+          <button
             key={tag.toLowerCase()}
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              onTagClick(tag);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.stopPropagation();
-                onTagClick(tag);
-              }
-            }}
-            className="cursor-pointer rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-muted"
+            type="button"
+            onClick={() => onTagClick(tag)}
+            className="relative min-h-6 max-w-full cursor-pointer rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground wrap-anywhere transition-colors hover:bg-muted"
           >
             #{tag}
-          </span>
+          </button>
         ) : (
           <span
             key={tag.toLowerCase()}

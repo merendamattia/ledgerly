@@ -147,9 +147,10 @@ export default function McpPage() {
           <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 max-sm:[&_[data-slot=button-group-text]]:px-1.5 max-[360px]:[&_[data-slot=button-group-text]:first-child>span]:sr-only">
             <FilterChoice
               id="token"
+              className="min-w-0"
               label={t("token")}
               icon={<KeyRound />}
               value={tokenId}
@@ -161,6 +162,7 @@ export default function McpPage() {
             />
             <FilterChoice
               id="outcome"
+              className="min-w-0"
               label={tf("status")}
               icon={<ListFilter />}
               value={outcome}
@@ -178,12 +180,13 @@ export default function McpPage() {
             <Button
               type="button"
               variant="outline"
+              size="icon-sm"
               className="ms-auto"
+              aria-label={t("refresh")}
               disabled={logs.isFetching}
               onClick={() => void logs.refetch()}
             >
-              {logs.isFetching ? <Spinner data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}
-              {t("refresh")}
+              {logs.isFetching ? <Spinner aria-hidden /> : <RefreshCw aria-hidden />}
             </Button>
           </div>
           {logs.isError ? <p className="text-sm text-destructive-ink">{t("loadFailed")}</p> : null}

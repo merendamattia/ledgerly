@@ -4,7 +4,7 @@ import { useState, type FormEvent, type ReactElement, type ReactNode } from "rea
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { ClipboardPaste, Landmark, PiggyBank, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, MobileIconButton } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -288,7 +288,7 @@ function ValuationsCard({ fund }: { fund: PensionFund }) {
       <SectionHeader
         title={t("valuationsTitle")}
         subtitle={t("valuationsSubtitle")}
-        action={<ValuationDialog fund={fund} trigger={<Button size="sm"><Plus data-icon="inline-start" />{t("addValuation")}</Button>} />}
+        action={<ValuationDialog fund={fund} trigger={<MobileIconButton icon={Plus} label={t("addValuation")} />} />}
       />
       <CappedTable
         title={t("valuationsTitle")}
@@ -342,7 +342,7 @@ function ContributionsCard({ fund }: { fund: PensionFund }) {
       <SectionHeader
         title={t("contributionsTitle")}
         subtitle={t("contributionsSubtitle")}
-        action={<ContributionDialog fund={fund} trigger={<Button size="sm"><Plus data-icon="inline-start" />{t("addContribution")}</Button>} />}
+        action={<ContributionDialog fund={fund} trigger={<MobileIconButton icon={Plus} label={t("addContribution")} />} />}
       />
       <CappedTable
         title={t("contributionsTitle")}
@@ -405,8 +405,8 @@ function CappedTable<T>({
 
 function SectionHeader({ title, subtitle, action }: { title: string; subtitle: string; action: ReactElement }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div>
+    <div className="flex items-start justify-between gap-2 sm:flex-wrap">
+      <div className="min-w-0">
         <p className="font-display text-base font-semibold">{title}</p>
         <p className="text-xs text-muted-foreground">{subtitle}</p>
       </div>
@@ -838,24 +838,16 @@ function UnitPricesCard({ fund }: { fund: PensionFund }) {
         title={t("unitPricesTitle")}
         subtitle={t("unitPricesSubtitle", { count: fund.unitPrices.length })}
         action={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 gap-2">
             <PasteUnitPricesDialog
               fund={fund}
               trigger={
-                <Button variant="outline" size="sm">
-                  <ClipboardPaste data-icon="inline-start" />
-                  {t("pastePrices")}
-                </Button>
+                <MobileIconButton variant="outline" icon={ClipboardPaste} label={t("pastePrices")} />
               }
             />
             <UnitPriceDialog
               fund={fund}
-              trigger={
-                <Button size="sm">
-                  <Plus data-icon="inline-start" />
-                  {t("addUnitPrice")}
-                </Button>
-              }
+              trigger={<MobileIconButton icon={Plus} label={t("addUnitPrice")} />}
             />
           </div>
         }

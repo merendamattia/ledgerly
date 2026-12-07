@@ -374,10 +374,7 @@ export default function OverviewPage() {
         )}
       >
         <span className="text-xs font-medium text-muted-foreground">{tr("monthlyCashFlow")}</span>
-        <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-primary">
-          {monthlySavings >= 0 ? "+" : ""}
-          <MoneyAmount value={monthlySavings} currency={currency} />
-        </p>
+        <MoneyAmount value={monthlySavings} currency={currency} colored signed className="mt-1 text-xl font-semibold" />
         <span className="mt-1 text-xs text-muted-foreground">{tr.rich("savingsRate", { rate: savingsRate, n: () => <PrivateNumber text={`${savingsRate}%`} /> })}</span>
       </Card>
 

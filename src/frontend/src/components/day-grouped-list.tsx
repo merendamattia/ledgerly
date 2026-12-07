@@ -13,7 +13,7 @@ const GROUP = "pt-5 first:pt-0";
 const HEADER = "pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground";
 // Each row: soft round icon + texts + trailing figure. `text-sm` here sizes the
 // whole row (including the amount) consistently.
-const ROW = "flex w-full items-center gap-3 py-3 text-left text-sm";
+const ROW = "relative flex w-full items-center gap-3 py-3 text-left text-sm";
 
 /**
  * Renders a flat list of movements bucketed into day groups (newest-first),

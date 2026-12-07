@@ -1,5 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
+import type { LucideIcon } from "lucide-react"
+import type { ComponentProps } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -57,4 +59,17 @@ function Button({
   )
 }
 
-export { Button, buttonVariants }
+/** A labeled action that becomes an accessible icon button on narrow screens. */
+function MobileIconButton({ label, icon: Icon, className, ...props }: ComponentProps<typeof Button> & {
+  label: string
+  icon: LucideIcon
+}) {
+  return (
+    <Button {...props} size="sm" className={cn("max-sm:size-11 max-sm:px-0", className)}>
+      <Icon data-icon="inline-start" aria-hidden="true" />
+      <span className="sr-only sm:not-sr-only">{label}</span>
+    </Button>
+  )
+}
+
+export { Button, buttonVariants, MobileIconButton }

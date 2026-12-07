@@ -1053,6 +1053,8 @@ export function FiltersRow({ trigger, showClear, className }: FiltersRowProps) {
       if (locked) return
       event.preventDefault()
       actions.moveNode(ruleId, event.key === forward ? 1 : -1)
+      // Moving into or out of the trailing control group remounts the chip.
+      requestAnimationFrame(() => chips().find((chip) => chip.dataset.ruleId === ruleId)?.focus())
       return
     }
     if (event.key === forward) return focusAt(current + 1)
@@ -1096,6 +1098,11 @@ export function FiltersRow({ trigger, showClear, className }: FiltersRowProps) {
   return (
     <div
       ref={rootRef}
+      role="toolbar"
+      aria-label={actions.labels.filtersLabel}
+      aria-orientation="horizontal"
+      {...(actions.readOnly ? { "aria-description": actions.labels.readOnly } : null)}
+      onKeyDown={onKeyDown}
       data-slot="filters"
       data-empty={rules.length === 0 || undefined}
       /* A presence hook, so a consumer can tint the whole read-only bar. */
@@ -1104,50 +1111,35 @@ export function FiltersRow({ trigger, showClear, className }: FiltersRowProps) {
         /* `sizes.button` and not `actions.size`: the gap ladder and the control
            ladder must answer for the same rung, normalized in one place. */
         filtersBarVariants({ size: sizes.button }),
-        /* An empty toolbar is still a flex child, so it took a gap with no
-           width. The gap goes, not the toolbar, which owns the row's name. */
-        rules.length === 0 && "gap-0",
+        "max-sm:[&_[data-slot=button-group-text]]:px-1.5",
         className
       )}
     >
-      <div
-        role="toolbar"
-        aria-label={actions.labels.filtersLabel}
-        aria-orientation="horizontal"
-        /* `role=toolbar` disallows `aria-readonly`, and `aria-disabled` would
-           deny arrowing; a description is legal here and spoken on entry. */
-        {...(actions.readOnly
-          ? { "aria-description": actions.labels.readOnly }
-          : null)}
-        className={cn(filtersBarVariants({ size: sizes.button }))}
-        onKeyDown={onKeyDown}
-      >
-        {rules.map((rule, index) => (
-          <FilterChip key={rule.id} rule={rule} index={index} />
-        ))}
+      {rules.slice(0, -1).map((rule, index) => (
+        <FilterChip key={rule.id} rule={rule} index={index} />
+      ))}
+
+      {/* Keep the last condition with its controls when the outer row wraps. */}
+      <div className={cn(filtersBarVariants({ size: sizes.button }), "min-w-0 max-w-full flex-nowrap max-sm:gap-1")}>
+        {rules.length > 0 && <FilterChip key={rules[rules.length - 1].id} rule={rules[rules.length - 1]} index={rules.length - 1} />}
+        <div className={cn(filtersBarVariants({ size: sizes.button }), "shrink-0 flex-nowrap max-sm:gap-1")}>
+          <FiltersBuilder trigger={trigger} />
+          {showClear && ruleCount > 0 ? (
+            <Hint label={actions.labels.clear}>
+              <Button
+                variant="outline"
+                size={sizes.icon}
+                aria-label={actions.labels.clear}
+                disabled={actions.disabled}
+                {...filterReadOnlyProps(actions)}
+                onClick={() => actions.clearQuery()}
+              >
+                <XIcon />
+              </Button>
+            </Hint>
+          ) : null}
+        </div>
       </div>
-
-      <FiltersBuilder trigger={trigger} />
-
-      {showClear && ruleCount > 0 ? (
-        // `ms-auto` and not `ml-auto`, so Clear stays on the trailing edge
-        // under RTL, where the whole bar mirrors.
-        // Ledgerly: an icon X beside the Add filter trigger, not a trailing word.
-        <Hint label={actions.labels.clear}>
-        <Button
-          variant="outline"
-          size={sizes.icon}
-          aria-label={actions.labels.clear}
-          /* `disabled` for the hard flag, `aria-disabled` for the soft one, so
-             a read-only Clear keeps its tab stop and can still be found. */
-          disabled={actions.disabled}
-          {...filterReadOnlyProps(actions)}
-          onClick={() => actions.clearQuery()}
-        >
-          <XIcon />
-        </Button>
-        </Hint>
-      ) : null}
 
       {/* Keyed on the sequence, so the same sentence twice is two
           announcements (see `announced` for the measurement). A replaced live

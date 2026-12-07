@@ -54,6 +54,7 @@ export function CashFlowSankey({
   fileName?: string;
 }) {
   const t = useTranslations("charts");
+  const cashflow = useTranslations("cashflow");
   const { privateText } = usePrivateNumberFormatter();
   const isMobile = useIsMobile();
   const plotRef = useRef<HTMLDivElement>(null);
@@ -71,7 +72,6 @@ export function CashFlowSankey({
 
     const inflow = collapse(sources, t("other"), isMobile ? 4 : TOP_N);
     const investmentOutflow = collapse(investments, t("other"), isMobile ? 4 : TOP_N);
-    const outflow = collapse(expenses, t("other"), isMobile ? 4 : TOP_N);
     const invested = investments.reduce((total, item) => total + item.value, 0);
     const net = Math.max(0, income - expense - invested);
     const hub = addNode("cash", t("cashAvailable"), "var(--positive)");
@@ -91,20 +91,20 @@ export function CashFlowSankey({
       links.push({ source: hub, target, value: item.value });
     });
 
-    outflow.forEach((item, index) => {
+    expenses.forEach((item, index) => {
       const target = addNode(`expense-${index}`, item.label, `var(--chart-${(index % 4) + 3})`);
       links.push({ source: hub, target, value: item.value });
     });
 
     // Tallest column: the targets of the hub (savings, investments, expenses) or the sources.
-    const targets = (net > 0 ? 1 : 0) + investmentOutflow.length + outflow.length;
+    const targets = (net > 0 ? 1 : 0) + investmentOutflow.length + expenses.length;
     return { data: { nodes, links }, config: chartConfig, rows: Math.max(targets, inflow.length) };
   }, [expense, expenses, income, investments, isMobile, sources, t]);
 
   // A gap at least one label tall: desktop labels are two lines (name + value), mobile one.
   const nodeGap = isMobile ? 20 : 34;
 
-  if (income <= 0 && !isLoading) {
+  if (!data.links.length && !isLoading) {
     return <p className="py-12 text-center text-sm text-muted-foreground">{t("noCashFlow")}</p>;
   }
 
@@ -121,13 +121,19 @@ export function CashFlowSankey({
             size="icon-xs"
             disabled={isLoading}
             aria-label={t("downloadImage")}
-            className="absolute top-2 right-1 z-10 text-muted-foreground"
+            className="absolute top-2 right-1 z-10 text-muted-foreground max-sm:size-11"
             onClick={() => void saveImage(plotRef.current, fileName)}
           >
             <Download />
           </Button>
         </Hint>
-        <div ref={plotRef} className="-mx-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/25">
+        <div
+          ref={plotRef}
+          role="region"
+          aria-label={cashflow("title")}
+          tabIndex={0}
+          className="-mx-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/25 focus-visible:outline-ring"
+        >
           {/* The plot grows with the tallest column so every label keeps its own row. */}
           <div
             className="min-w-[560px] p-2 sm:min-w-0 sm:p-3"

@@ -3,7 +3,7 @@
 import { Download, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { MobileIconButton } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PrivateNumber } from "@/components/private-number";
 import { CashflowMatrixTable } from "@/components/matrix/cashflow-matrix-table";
@@ -147,10 +147,13 @@ export function CashflowMatrixView() {
           data={data}
           isLoading={isLoading}
           action={
-            <Button variant="outline" size="sm" disabled={!data} onClick={() => data && downloadCsv(data)}>
-              <Download data-icon="inline-start" />
-              {t("exportCsv")}
-            </Button>
+            <MobileIconButton
+              variant="outline"
+              icon={Download}
+              label={t("exportCsv")}
+              disabled={!data}
+              onClick={() => data && downloadCsv(data)}
+            />
           }
         />
       )}

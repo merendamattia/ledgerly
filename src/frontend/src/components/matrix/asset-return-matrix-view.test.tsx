@@ -10,7 +10,7 @@ import type { AssetReturnMatrix } from "@/hooks/use-asset-return-matrix";
 mock.module("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 const { AssetReturnMatrixView } = await import("./asset-return-matrix-view");
 
-test("every year pins opaque asset and ticker cells above scrolling values", () => {
+test("every year pins the asset on phones and also pins the ticker on wider screens", () => {
   const data: AssetReturnMatrix = {
     monthLabels: ["Jan", "Feb"],
     years: [2025, 2024].map((year) => ({
@@ -45,12 +45,13 @@ test("every year pins opaque asset and ticker cells above scrolling values", () 
   expect(pinned).toHaveLength(8);
   for (const [index, cell] of pinned.entries()) {
     const classes = cell[2].split(" ");
-    // Pinned from md up only: on a phone every column scrolls.
-    expect(classes).toContain("md:sticky");
-    expect(classes).not.toContain("sticky");
-    expect(classes).toContain(index % 2 === 0 ? "md:left-0" : "md:left-60");
+    const asset = index % 2 === 0;
+    const prefix = asset ? "" : "md:";
+    expect(classes).toContain(`${prefix}sticky`);
+    if (!asset) expect(classes).not.toContain("sticky");
+    expect(classes).toContain(asset ? "left-0" : "md:left-60");
     expect(classes).toContain(cell[1] === "th" ? "bg-muted" : "bg-card");
-    expect(classes).toContain(cell[1] === "th" ? "md:z-30" : "md:z-20");
+    expect(classes).toContain(`${prefix}${cell[1] === "th" ? "z-30" : "z-20"}`);
     expect(classes.some((value) => /^(bg-.*\/|opacity-)/.test(value))).toBe(false);
   }
 });

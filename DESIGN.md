@@ -222,8 +222,8 @@ round. Borders are 1px hairlines.
 - White, hairline border at 80%, `shadow-card`, 0.7rem radius, 20px padding (16px for `size="sm"`).
 - Every card is the same paper card in both themes: no ink (`bg-sidebar`) "spotlight" cards and no
   borderless cards. Emphasis comes from the figure (mono, `text-3xl`) and color on the change.
-- A secondary action of a card ("New group", "Edit pillars") is a small green text link at the
-  bottom right, never a second button in the header.
+- The rebalancing card places a plus button labeled “New group” at the top right.
+  The pillars card places its “Edit pillars” text link at the bottom right.
 
 ### Inputs / Fields
 - Card fill (`input/30` in dark), `input` stroke that gets stronger on hover, 0.5rem radius, green

@@ -19,7 +19,7 @@ import { cn, compareText } from "@/lib/utils";
 import { formatDate, formatMoney, formatPercent, shortMonth } from "@/lib/format";
 import { useAssetReturnMatrix, type AssetReturnMatrix } from "@/hooks/use-asset-return-matrix";
 
-const ASSET = "md:sticky md:left-0 md:z-20 w-44 min-w-44 md:w-60 md:min-w-60 px-3 py-2 text-left";
+const ASSET = "sticky left-0 z-20 w-36 min-w-36 max-w-36 wrap-anywhere px-3 py-2 text-left md:w-60 md:min-w-60 md:max-w-none";
 const TICKER = "md:sticky md:left-60 md:z-20 w-28 min-w-28 px-3 py-2 text-left";
 const VALUE = "w-24 min-w-24 px-3 py-2 text-right";
 
@@ -75,17 +75,10 @@ function valueTone(value: number | null, previous: number | null) {
   return `color-mix(in srgb, var(${token}) ${intensity}%, transparent)`;
 }
 
-function textTone(value: number | null, previous: number | null) {
-  if (value == null || previous == null || previous === 0) return "";
-  const change = value / previous - 1;
-  if (Math.abs(change) < 0.0001) return "";
-  return change > 0 ? "text-positive" : "text-negative-ink";
-}
-
 function ReturnCell({ value }: { value: number | null }) {
   if (value == null) return <span className="text-muted-foreground">—</span>;
   return (
-    <span className={cn("font-mono font-semibold", value < 0 ? "text-negative-ink" : "text-positive")}>
+    <span className="font-mono font-semibold text-foreground">
       <PrivateNumber text={formatPercent(value)} />
     </span>
   );
@@ -199,7 +192,7 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
           {t("noAssetsSelected")}
         </div>
       ) : (
-        <div className="overflow-x-auto bg-background">
+        <div role="region" aria-label={t("returnTitle")} tabIndex={0} className="overflow-x-auto bg-background focus-visible:outline-ring">
           <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
             <tbody>
               {filteredData.years.map((yearBlock, blockIndex) => (
@@ -210,7 +203,7 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
                     </tr>
                   ) : null}
                   <tr className="bg-muted text-xs font-bold uppercase text-foreground">
-                    <th className={cn(ASSET, "md:z-30 border-y border-r border-border bg-muted")}>{t("asset")}</th>
+                    <th className={cn(ASSET, "z-30 border-y border-r border-border bg-muted")}>{t("asset")}</th>
                     <th className={cn(TICKER, "md:z-30 border-y border-r border-border bg-muted")}>{t("ticker")}</th>
                     <th className={cn(VALUE, "border-y border-r border-border text-foreground")}>
                       {yearBlock.year - 1}
@@ -251,7 +244,6 @@ function ReturnMatrixTable({ data }: { data: AssetReturnMatrix }) {
                           className={cn(
                             VALUE,
                             "border-r border-border",
-                            textTone(value, previousValue(row.months, index, row.start)),
                             bottomBorder,
                           )}
                         >
