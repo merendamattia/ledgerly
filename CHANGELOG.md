@@ -1,3 +1,10 @@
+## [2.10.2](https://github.com/merendamattia/ledgerly/compare/v2.10.1...v2.10.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **accounts:** show the last modification date ([044d329](https://github.com/merendamattia/ledgerly/commit/044d3292aaa2c132fd877d0d77e077bd21dbffa4))
+
 ## [2.10.1](https://github.com/merendamattia/ledgerly/compare/v2.10.0...v2.10.1) (2026-12-07)
 
 
