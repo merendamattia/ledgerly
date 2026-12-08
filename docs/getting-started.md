@@ -28,7 +28,9 @@ Financial accounts under **Accounts** are separate from these user logins.
 ## Build your financial overview
 
 1. In **Settings**, check your base currency, language and income/expense categories.
-2. Open **More → Accounts** to add cash accounts and debts with their currencies and balances.
+2. Open **Wealth → Accounts** to add cash accounts and debts with their currencies and balances.
+   **Last modified** shows when each account or debt was last updated. Automatic daily snapshots
+   add points to the balance history without advancing this date.
 3. In **Wealth**, add assets or investments. Provider-backed tickers can bring daily closing-price
    history; manually valued assets require your own updates. Record purchases and sales where needed.
 4. In **Activity**, add income and expenses, select categories and add notes or tags. Each movement

@@ -67,8 +67,7 @@ interface LedgerRow {
   /** Signed for net worth: debts are negative. */
   value: number;
   notes: SnapshotNoteHistoryItem[];
-  /** Day of the newest snapshot ("YYYY-MM-DD"), so the row says how fresh its value is. */
-  updated: string | null;
+  updatedAt: string;
   /** Net-worth change between the two newest snapshots; null with fewer than two. */
   change: number | null;
   /** Day of the snapshot `change` is measured from. */
@@ -96,8 +95,8 @@ function notesBy<T extends { date: string | Date; note?: string | null }>(items:
   return byOwner;
 }
 
-/** Per owner: the newest snapshot day and the change from the one before it. */
-function latestBy<T extends { date: string | Date }>(
+/** Per owner: snapshot history and the change between the two newest entries. */
+function snapshotHistoryBy<T extends { date: string | Date }>(
   items: T[] | undefined,
   owner: (item: T) => string,
   value: (item: T) => number,
@@ -107,11 +106,10 @@ function latestBy<T extends { date: string | Date }>(
     const day = (item.date instanceof Date ? item.date.toISOString() : item.date).slice(0, 10);
     byOwner.set(owner(item), [...(byOwner.get(owner(item)) ?? []), { day, value: value(item) }]);
   }
-  const latest = new Map<string, { updated: string; change: number | null; previous: string | null; history: { day: string; value: number }[] }>();
+  const latest = new Map<string, { change: number | null; previous: string | null; history: { day: string; value: number }[] }>();
   for (const [id, list] of byOwner) {
     const [last, previous] = list.sort((a, b) => b.day.localeCompare(a.day));
     latest.set(id, {
-      updated: last.day,
       change: previous ? last.value - previous.value : null,
       previous: previous?.day ?? null,
       history: list.reverse(),
@@ -181,32 +179,34 @@ export function AccountsLedger({ currency }: { currency: string }) {
   const rows = useMemo<LedgerRow[]>(() => {
     const accountNotes = notesBy(cashSnapshots.data, (s) => s.cashAccountId);
     const debtNotes = notesBy(debtSnapshots.data, (s) => s.debtId);
-    const accountUpdated = latestBy(cashSnapshots.data, (s) => s.cashAccountId, (s) => Number(s.balance));
+    const accountHistory = snapshotHistoryBy(cashSnapshots.data, (s) => s.cashAccountId, (s) => Number(s.balance));
     // Debts count against net worth, so a growing debt is a negative change.
-    const debtUpdated = latestBy(debtSnapshots.data, (s) => s.debtId, (s) => -Number(s.amount));
+    const debtHistory = snapshotHistoryBy(debtSnapshots.data, (s) => s.debtId, (s) => -Number(s.amount));
     return [
       ...(accounts.data ?? [])
         .filter((a) => a.type !== "BROKER")
         .map((a) => {
           const notes = accountNotes.get(a.id) ?? [];
+          const history = accountHistory.get(a.id);
           return {
             key: `a:${a.id}`, section: a.category, name: a.name, type: a.type,
             note: a.note || notes[0]?.note || null, currency: a.currency, value: a.balance, notes,
-            updated: accountUpdated.get(a.id)?.updated ?? null,
-            change: accountUpdated.get(a.id)?.change ?? null,
-            previous: accountUpdated.get(a.id)?.previous ?? null,
-            history: accountUpdated.get(a.id)?.history ?? [], account: a,
+            updatedAt: a.updatedAt,
+            change: history?.change ?? null,
+            previous: history?.previous ?? null,
+            history: history?.history ?? [], account: a,
           };
         }),
       ...(debts.data ?? []).map((d) => {
         const notes = debtNotes.get(d.id) ?? [];
+        const history = debtHistory.get(d.id);
         return {
           key: `d:${d.id}`, section: "DEBT" as const, name: d.name, type: d.type,
           note: d.note || notes[0]?.note || null, currency: d.currency, value: -d.amount, notes,
-          updated: debtUpdated.get(d.id)?.updated ?? null,
-          change: debtUpdated.get(d.id)?.change ?? null,
-          previous: debtUpdated.get(d.id)?.previous ?? null,
-          history: debtUpdated.get(d.id)?.history ?? [], debt: d,
+          updatedAt: d.updatedAt,
+          change: history?.change ?? null,
+          previous: history?.previous ?? null,
+          history: history?.history ?? [], debt: d,
         };
       }),
     ].sort((a, b) => order(a.section) - order(b.section) || compareText(a.name, b.name));
@@ -323,7 +323,7 @@ export function AccountsLedger({ currency }: { currency: string }) {
             <TableHeader className="max-sm:sr-only">
               <TableRow className="text-xs">
                 <TableHead className="w-2/5 ps-4">{t("name")}</TableHead>
-                <TableHead className="text-center">{t("lastSnapshot")}</TableHead>
+                <TableHead className="text-center">{t("lastModified")}</TableHead>
                 <TableHead className="text-center max-sm:hidden">{t("change")}</TableHead>
                 <TableHead className="text-center max-md:hidden">{t("trend")}</TableHead>
                 <TableHead className="text-right">{t("value")}</TableHead>
@@ -372,16 +372,12 @@ export function AccountsLedger({ currency }: { currency: string }) {
                         </div>
                       </TableCell>
                       <TableCell className="text-center font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                        {row.updated ? (
-                          <Hint label={t("lastSnapshotOn", { date: formatDate(row.updated) })}>
-                            <time dateTime={row.updated}>
-                              <span className="md:hidden">{numericDate(row.updated)}</span>
-                              <span className="hidden md:inline">{shortDate(row.updated)}</span>
-                            </time>
-                          </Hint>
-                        ) : (
-                          "—"
-                        )}
+                        <Hint label={t("lastModifiedOn", { date: formatDate(row.updatedAt) })}>
+                          <time dateTime={row.updatedAt}>
+                            <span className="md:hidden">{numericDate(row.updatedAt)}</span>
+                            <span className="hidden md:inline">{shortDate(row.updatedAt)}</span>
+                          </time>
+                        </Hint>
                       </TableCell>
                       <TableCell className="text-center text-xs whitespace-nowrap max-sm:hidden">
                         {row.change !== null ? (
