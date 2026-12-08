@@ -1,3 +1,10 @@
+## [2.10.3](https://github.com/merendamattia/ledgerly/compare/v2.10.2...v2.10.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **accounts:** show the last distinct balance change ([c2d772b](https://github.com/merendamattia/ledgerly/commit/c2d772b4603662a7d192de288b8c9e9277e0f09c))
+
 ## [2.10.2](https://github.com/merendamattia/ledgerly/compare/v2.10.1...v2.10.2) (2026-12-08)
 
 
