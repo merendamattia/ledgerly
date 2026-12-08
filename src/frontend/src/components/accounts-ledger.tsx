@@ -68,9 +68,9 @@ interface LedgerRow {
   value: number;
   notes: SnapshotNoteHistoryItem[];
   updatedAt: string;
-  /** Net-worth change between the two newest snapshots; null with fewer than two. */
+  /** Net-worth change from the previous distinct amount, if any. */
   change: number | null;
-  /** Day of the snapshot `change` is measured from. */
+  /** Day of the last snapshot before the amount changed. */
   previous: string | null;
   /** Every snapshot, oldest first, for the trend line. */
   history: { day: string; value: number }[];
@@ -95,11 +95,12 @@ function notesBy<T extends { date: string | Date; note?: string | null }>(items:
   return byOwner;
 }
 
-/** Per owner: snapshot history and the change between the two newest entries. */
+/** Per owner: full snapshot history and the most recent change in amount. */
 function snapshotHistoryBy<T extends { date: string | Date }>(
   items: T[] | undefined,
   owner: (item: T) => string,
   value: (item: T) => number,
+  currentAmounts: ReadonlyMap<string, number>,
 ) {
   const byOwner = new Map<string, { day: string; value: number }[]>();
   for (const item of items ?? []) {
@@ -107,10 +108,15 @@ function snapshotHistoryBy<T extends { date: string | Date }>(
     byOwner.set(owner(item), [...(byOwner.get(owner(item)) ?? []), { day, value: value(item) }]);
   }
   const latest = new Map<string, { change: number | null; previous: string | null; history: { day: string; value: number }[] }>();
+  const today = new Date().toISOString().slice(0, 10);
   for (const [id, list] of byOwner) {
-    const [last, previous] = list.sort((a, b) => b.day.localeCompare(a.day));
+    list.sort((a, b) => b.day.localeCompare(a.day));
+    const currentAmount = currentAmounts.get(id);
+    // Compare from the amount in the row, even if a newer dated point is already eligible.
+    const last = list.find((point) => point.day <= today && point.value === currentAmount);
+    const previous = last && list.find((point) => point.day < last.day && point.value !== last.value);
     latest.set(id, {
-      change: previous ? last.value - previous.value : null,
+      change: last && previous ? last.value - previous.value : null,
       previous: previous?.day ?? null,
       history: list.reverse(),
     });
@@ -179,9 +185,19 @@ export function AccountsLedger({ currency }: { currency: string }) {
   const rows = useMemo<LedgerRow[]>(() => {
     const accountNotes = notesBy(cashSnapshots.data, (s) => s.cashAccountId);
     const debtNotes = notesBy(debtSnapshots.data, (s) => s.debtId);
-    const accountHistory = snapshotHistoryBy(cashSnapshots.data, (s) => s.cashAccountId, (s) => Number(s.balance));
+    const accountHistory = snapshotHistoryBy(
+      cashSnapshots.data,
+      (s) => s.cashAccountId,
+      (s) => Number(s.balance),
+      new Map(accounts.data?.map((a) => [a.id, a.balance])),
+    );
     // Debts count against net worth, so a growing debt is a negative change.
-    const debtHistory = snapshotHistoryBy(debtSnapshots.data, (s) => s.debtId, (s) => -Number(s.amount));
+    const debtHistory = snapshotHistoryBy(
+      debtSnapshots.data,
+      (s) => s.debtId,
+      (s) => -Number(s.amount),
+      new Map(debts.data?.map((d) => [d.id, -d.amount])),
+    );
     return [
       ...(accounts.data ?? [])
         .filter((a) => a.type !== "BROKER")

@@ -864,8 +864,8 @@
   "snapshots": {
     "trend": "Trend",
     "trendSince": "{count} snapshots since {date}",
-    "change": "vs previous",
-    "changeSince": "Change since the snapshot of {date}",
+    "change": "Last change",
+    "changeSince": "Compared with the amount on {date}",
     "lastModified": "Last modified",
     "lastModifiedOn": "Last modified on {date}",
     "title": "Accounts and debts",
