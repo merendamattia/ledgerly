@@ -1,14 +1,12 @@
-import { expect, mock, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PrivacyModeProvider } from "../privacy-mode";
+import { getMessages } from "@/i18n/config";
 import { queryKeys } from "@/lib/query-keys";
 import type { AssetReturnMatrix } from "@/hooks/use-asset-return-matrix";
-
-// The view only needs translation keys here; the real next-intl provider pulls a
-// second React copy into Bun's test runtime.
-mock.module("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-const { AssetReturnMatrixView } = await import("./asset-return-matrix-view");
+import { AssetReturnMatrixView } from "./asset-return-matrix-view";
 
 test("every year pins the asset on phones and also pins the ticker on wider screens", () => {
   const data: AssetReturnMatrix = {
@@ -32,11 +30,13 @@ test("every year pins the asset on phones and also pins the ticker on wider scre
   const client = new QueryClient();
   client.setQueryData(queryKeys.assetReturnMatrix, data);
   const html = renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <PrivacyModeProvider>
-        <AssetReturnMatrixView />
-      </PrivacyModeProvider>
-    </QueryClientProvider>,
+    <NextIntlClientProvider locale="en" messages={getMessages("en")} timeZone="UTC">
+      <QueryClientProvider client={client}>
+        <PrivacyModeProvider>
+          <AssetReturnMatrixView />
+        </PrivacyModeProvider>
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
   );
   client.clear();
 
