@@ -7,8 +7,8 @@ import { hashSecret, newSecretToken } from "../utils/secretToken.ts";
 
 const TOKEN_PREFIX = "ledgerly_mcp_";
 const DAY_MS = 86_400_000;
-// lastUsedAt is a write on every MCP call: keep it coarse (McpToken writes no longer flush the
-// response cache, see UNCACHED_MODELS, but each still costs a row update).
+// lastUsedAt is a write on every MCP call: keep it coarse (it invalidates only responses that
+// read McpToken, but each still costs a row update).
 const LAST_USED_RESOLUTION_MS = 3_600_000;
 
 const metadataSelect = {
@@ -112,7 +112,7 @@ export const mcpTokenRepository = {
     return { ...record, user, enabled: settings[0]?.mcpEnabled ?? false };
   },
 
-  /** Records use (at most hourly: each write invalidates the response cache) and the client, when it changed. */
+  /** Records use (at most hourly: each write is a row update) and the client, when it changed. */
   async touch(
     token: { id: string; lastUsedAt: Date | null; clientName: string | null; clientVersion: string | null },
     client?: { name?: string; version?: string },

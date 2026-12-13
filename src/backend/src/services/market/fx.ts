@@ -1,6 +1,7 @@
 import { fetchFxHistory } from "./providers/frankfurter.ts";
 import { fxRepository } from "../../repositories/fx.ts";
 import { cacheGet, cacheSet } from "../../core/redis.ts";
+import { trackRead } from "../../core/responseCache.ts";
 
 const FX_TTL_SECONDS = 60 * 60 * 12; // 12h
 
@@ -46,6 +47,7 @@ export async function getFxRate(base: string, quote: string): Promise<number> {
   if (base === quote) return 1;
 
   const key = `fx:${base}:${quote}:latest`;
+  trackRead("FxRate"); // a cached rate stands for this table in a cached response
   const cached = await cacheGet<number>(key);
   if (cached != null) return cached;
 

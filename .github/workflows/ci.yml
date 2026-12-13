@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # The release commit changes only CHANGELOG.md: it was checked as the merge before it.
+    paths-ignore: [CHANGELOG.md]
   pull_request:
 
 permissions:

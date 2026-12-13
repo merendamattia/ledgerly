@@ -51,7 +51,7 @@ function compareReleaseVersions(left: ParsedReleaseVersion, right: ParsedRelease
   return comparePrerelease(left.prerelease, right.prerelease);
 }
 
-/** Returns whether the built release should be shown for the stored user state. */
+/** Returns whether the deployed release should be shown for the stored user state. */
 export function shouldShowReleaseAnnouncement(
   currentVersion: string,
   lastSeenReleaseVersion: string | null | undefined,

@@ -19,6 +19,8 @@ PostgreSQL and Redis are external production resources; the production Compose f
 provision them. Local [docker-compose.yml](../docker-compose.yml) supplies PostgreSQL 17 and
 Redis 7 for development only. Keep their data persistent and back up PostgreSQL before upgrades.
 Redis is the BullMQ delivery store as well as a cache; losing it can interrupt queued work.
+Configure it with `maxmemory-policy noeviction`: BullMQ requires it, and an evicted response-cache
+version key could let a stale entry match again.
 
 Configure HTTPS routes for the frontend and backend, network access to the managed resources,
 and appropriate restart/monitoring policies. The production file exposes service ports internally;
@@ -100,6 +102,31 @@ curl -X POST "$BACKEND_URL/api/cron/nightly-prices/run" -H "x-cron-secret: $CRON
 Use variables from your private runtime environment; do not paste secrets into shared terminals
 or logs. The endpoint accepts a cron secret or an administrator session. The weekly task produces
 queued work; the worker performs the forecast, never the page request.
+
+## Release deployment
+
+Production runs only release commits. Merging into `main` runs
+[Semantic Release](../.github/workflows/semantic-release.yaml), which adds a `chore(release): X`
+commit with the new `CHANGELOG.md` section, tags it `vX` and pushes it. Configure the Coolify
+application once:
+
+- **Auto Deploy** on, and **Watch Paths** set to `CHANGELOG.md`. Coolify then ignores merge
+  commits (they never touch the changelog) and deploys each release commit, so production never
+  runs code whose changelog names an older release. A merge that produces no release deploys
+  nothing.
+
+The release commit must not contain `[skip ci]` or `[skip cd]`: Coolify skips such pushes (the
+[`.releaserc`](../.releaserc) `message` overrides the plugin default that adds `[skip ci]`).
+GitHub workflows ignore pushes that change only `CHANGELOG.md`, so the release commit, already
+checked as the merge before it, does not run CI or another release.
+
+The backend image ships the `CHANGELOG.md` of the commit it was built from. After sign-in, the
+release popup reads that file's first release from `GET /api/settings/release` (authenticated,
+`Cache-Control: no-store`, outside the Redis response cache). When the file is missing or its
+newest release heading is malformed, the endpoint returns `503` and no popup is shown; there is
+no fallback to older notes. Only the version the backend serves is recorded as seen; acknowledging
+any other version (a tab loaded before a deploy) closes the popup without recording it, so the
+deployed release is still announced.
 
 ## Upgrades and recovery
 

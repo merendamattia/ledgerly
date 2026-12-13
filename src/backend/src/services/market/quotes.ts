@@ -1,5 +1,6 @@
 import { priceRepository } from "../../repositories/price.ts";
 import { cacheGet, cacheSet, cacheDel } from "../../core/redis.ts";
+import { trackRead } from "../../core/responseCache.ts";
 
 const PRICE_TTL_SECONDS = 60 * 15; // 15 min
 type CachedQuote = { close: number; date: string };
@@ -36,6 +37,8 @@ export async function latestPrices(tickerIds: string[]): Promise<Map<string, Quo
   const quotes = new Map<string, Quote>();
   if (ids.length === 0) return quotes;
 
+  // A cached quote stands for these tables in a cached response (core/responseCache.ts).
+  trackRead("Ticker", "PriceHistory", "ProviderPriceHistory");
   const misses: string[] = [];
   await Promise.all(
     ids.map(async (tickerId) => {

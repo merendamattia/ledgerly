@@ -4,6 +4,7 @@ import { api, unwrap } from "@/lib/api-client";
 import { invalidateLedgerQueries, queryKeys } from "@/lib/query-keys";
 
 export type Settings = InferResponseType<typeof api.settings.$get, 200>;
+export type Release = InferResponseType<typeof api.settings.release.$get, 200>;
 type UpdateSettingsInput = InferRequestType<typeof api.settings.$put>["json"];
 type AcknowledgeReleaseInput = InferRequestType<
   (typeof api.settings)["release-acknowledgement"]["$post"]
@@ -35,7 +36,21 @@ export function useUpdateSettings() {
   });
 }
 
-/** Records the current built release as seen by the authenticated user. */
+/**
+ * Loads the notes of the release the backend runs. Refetched on every mount (sign-in, reload) and
+ * on window focus once stale, so a returning tab picks up a deploy within minutes.
+ */
+export function useCurrentRelease() {
+  return useQuery({
+    queryKey: queryKeys.release,
+    queryFn: async () => unwrap<Release>(await api.settings.release.$get()),
+    staleTime: 5 * 60_000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Records the deployed release as seen by the authenticated user. */
 export function useAcknowledgeRelease() {
   const qc = useQueryClient();
   return useMutation({

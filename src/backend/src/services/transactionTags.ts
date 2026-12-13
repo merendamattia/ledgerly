@@ -1,18 +1,11 @@
 import type { TransactionFilters } from "../repositories/transaction.ts";
 import { transactionRepository } from "../repositories/transaction.ts";
-import {
-  cacheTransactionTags,
-  getCachedTransactionTags,
-  invalidateTransactionTagCache,
-} from "./transactionTagCache.ts";
 import { extractTags } from "../utils/tags.ts";
 
 type TagFilters = Pick<TransactionFilters, "from" | "to" | "categoryId" | "direction">;
 
+/** Distinct tags of the user's notes, newest first. The response cache keeps the result per filter. */
 export async function listTransactionTags(userId: string, filters: TagFilters = {}): Promise<string[]> {
-  const cached = await getCachedTransactionTags(userId, filters);
-  if (cached) return cached;
-
   const seen = new Set<string>();
   const tags: string[] = [];
   for (const row of await transactionRepository.tagNotes(userId, filters)) {
@@ -23,9 +16,5 @@ export async function listTransactionTags(userId: string, filters: TagFilters = 
       tags.push(tag);
     }
   }
-
-  await cacheTransactionTags(userId, filters, tags);
   return tags;
 }
-
-export { invalidateTransactionTagCache };

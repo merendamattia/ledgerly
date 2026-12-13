@@ -8,7 +8,7 @@ import { auth } from "../core/auth.ts";
 import { config } from "../core/config.ts";
 import { logger } from "../core/logger.ts";
 import { AppError } from "../core/errors.ts";
-import { bumpCacheGeneration } from "../core/responseCache.ts";
+import { withCacheScope } from "../core/responseCache.ts";
 import type { AppEnv } from "./types.ts";
 import { settingsRoutes } from "./routes/settings.ts";
 import { accountsRoutes } from "./routes/accounts.ts";
@@ -59,20 +59,10 @@ app.use(
   }),
 );
 
-// Any write may change what a cached GET returns: invalidate once the handler
-// (and its transaction) has finished, before the client sees the response.
-app.use("*", async (c, next) => {
-  await next();
-  // The MCP endpoint itself is a POST even for reads; its tool calls run as
-  // in-process API requests that pass through here and bump on their own.
-  if (
-    !["GET", "HEAD", "OPTIONS"].includes(c.req.method) &&
-    !c.req.path.startsWith("/api/auth/") &&
-    c.req.path !== "/api/mcp"
-  ) {
-    await bumpCacheGeneration();
-  }
-});
+// Each request tracks the tables it reads and writes (core/responseCache.ts). Once the handler and
+// its transactions have finished, the versions it wrote are bumped again, before the client sees
+// the response, so its next read never meets an entry cached mid-write.
+app.use("*", (c, next) => withCacheScope(next));
 
 const OAUTH_CLIENT_ENDPOINTS = new Set(
   ["register", "token", "revoke", "introspect"].map((name) => `/api/auth/oauth2/${name}`),

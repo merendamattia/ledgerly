@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { app } from "../src/api/app.ts";
 import { auth } from "../src/core/auth.ts";
+import { config } from "../src/core/config.ts";
 import { prisma } from "../src/core/db.ts";
 import { redis } from "../src/core/redis.ts";
 import { bumpCacheGeneration } from "../src/core/responseCache.ts";
@@ -60,7 +61,7 @@ afterAll(async () => {
   await prisma.user.deleteMany({ where: { id: { in: [ownerId, otherId] } } });
 });
 
-test("a repeated GET is served from Redis until a write bumps the generation", async () => {
+test("a repeated GET is served from Redis until a write bumps its table version", async () => {
   await bumpCacheGeneration();
   expect((await accountNames(ownerCookie)).cache).toBe("MISS");
   expect((await accountNames(ownerCookie)).cache).toBe("HIT");
@@ -107,7 +108,7 @@ test("a read during an open transaction cannot keep pre-commit rows cached after
   });
 
   await insideTx;
-  // The write already bumped the generation, so this read misses and caches the pre-commit rows.
+  // The write already bumped its table version, so this read misses and caches the pre-commit rows.
   await Bun.sleep(50);
   const during = await accountNames(ownerCookie);
   expect(during.names).not.toContain("Committed later");
@@ -137,9 +138,82 @@ test("entries are per user", async () => {
   expect(other.names).not.toContain("Owner seed");
 });
 
+test("a write invalidates only the responses built from its tables, for its user", async () => {
+  await accountNames(ownerCookie);
+  await accountNames(otherCookie);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
+
+  // A category is another topic: the owner's accounts stay cached.
+  const category = await request("/api/categories", ownerCookie, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: `Topic ${suffix}`, kind: "EXPENSE" }),
+  });
+  expect(category.status).toBeLessThan(300);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
+
+  // Another user's account is another user's version.
+  const other = await request("/api/accounts", otherCookie, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Other's account", currency: "EUR" }),
+  });
+  expect(other.status).toBeLessThan(300);
+  expect((await accountNames(ownerCookie)).cache).toBe("HIT");
+  expect((await accountNames(otherCookie)).names).toContain("Other's account");
+});
+
+test("a delete bumps the tables it cascades to or nulls", async () => {
+  const account = await prisma.cashAccount.create({ data: { userId: ownerId, name: "Cascade", currency: "EUR" } });
+  const version = (model: string) => redis.get(`ledgerly:${config.APP_ENV}:resp:v:${model}`);
+  const before = await Promise.all(["CashSnapshot", "Holding", "Debt"].map(version));
+
+  // ON DELETE CASCADE (snapshots) and SET NULL (holdings) change rows Prisma never sees. A
+  // transaction returns only after its versions are bumped, so no polling is needed.
+  await prisma.$transaction((tx) => tx.cashAccount.delete({ where: { id: account.id } }));
+  const [snapshots, holdings, debts] = await Promise.all(["CashSnapshot", "Holding", "Debt"].map(version));
+  expect(snapshots).not.toBe(before[0]);
+  expect(holdings).not.toBe(before[1]);
+  expect(debts).toBe(before[2]);
+});
+
+test("a response built from another Redis cache still depends on its table", async () => {
+  const json = { "content-type": "application/json" };
+  const ticker = await request("/api/tickers/manual", ownerCookie, {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({ symbol: `CACHE${suffix}`.slice(0, 32), name: "Cache asset", type: "ETF", currency: "EUR", price: 10 }),
+  });
+  expect(ticker.status).toBeLessThan(300);
+  const { id: tickerId } = (await ticker.json()) as { id: string };
+  const holding = await request("/api/holdings", ownerCookie, {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({ tickerId, quantity: 1, avgCost: 10 }),
+  });
+  expect(holding.status).toBeLessThan(300);
+
+  const dashboard = async () => {
+    const response = await request("/api/dashboard?months=12", ownerCookie);
+    return { cache: response.headers.get("X-Cache") };
+  };
+  await dashboard(); // fills the latest-quote cache
+  await bumpCacheGeneration();
+  expect((await dashboard()).cache).toBe("MISS"); // rebuilt from the quote cache: no price query
+  expect((await dashboard()).cache).toBe("HIT");
+
+  const priced = await request(`/api/tickers/${tickerId}/price`, ownerCookie, {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({ price: 12.5 }),
+  });
+  expect(priced.status).toBeLessThan(300);
+  expect((await dashboard()).cache).toBe("MISS");
+});
+
 test("a malformed entry is a miss, not an error", async () => {
   await accountNames(ownerCookie);
-  const keys = await redis.keys(`ledgerly:*:resp:*:${ownerId}:*`);
+  const keys = await redis.keys(`ledgerly:*:resp:${ownerId}:*`);
   expect(keys.length).toBeGreaterThan(0);
   await Promise.all(keys.map((key) => redis.set(key, "{not json", "EX", 60)));
   const result = await accountNames(ownerCookie);

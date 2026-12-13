@@ -1,5 +1,4 @@
 import { appleWalletImportRepository } from "../repositories/appleWalletImport.ts";
-import { invalidateTransactionTagCache } from "./transactionTagCache.ts";
 import { convertWalletAmount } from "./appleWalletCurrency.ts";
 import {
   normalizeAppleWalletTransaction,
@@ -58,7 +57,6 @@ export async function processAppleWalletImport(
       categoryId: normalized.categoryId,
     });
     if (!completed) return "IGNORED" as const;
-    await invalidateTransactionTagCache();
     await sendTransactionPush(record.userId, completed.transaction.id, {
       amount: Number(completed.transaction.amount),
       currency: baseCurrency,

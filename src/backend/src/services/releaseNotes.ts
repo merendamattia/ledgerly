@@ -1,3 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { AppError } from "../core/errors.ts";
+import { logger } from "../core/logger.ts";
+
+// CHANGELOG.md is the only source of release notes. The backend image ships the file at the
+// same repository-relative path (/app/CHANGELOG.md), so the notes always belong to the code
+// this process runs, whichever commit was deployed.
+const changelogPath = fileURLToPath(new URL("../../../../CHANGELOG.md", import.meta.url));
+
 export type ReleaseSection = {
   title: string;
   items: string[];
@@ -38,12 +48,16 @@ function cleanMarkdown(value: string): string {
 /** Parses the newest semantic-release section from a Markdown changelog. */
 export function parseLatestRelease(changelog: string): ReleaseInfo {
   const lines = changelog.replace(/\r\n?/g, "\n").split("\n");
-  const start = lines.findIndex((line) => releaseHeading(line) !== null);
-  if (start === -1) {
+  // The first heading after an optional "# Changelog" title must be the newest release: a
+  // malformed one fails instead of falling through to an older release below it.
+  const start = lines.findIndex(
+    (line) => sectionHeadingPattern.test(line) && !/^#\s+Changelog\s*$/i.test(line),
+  );
+  const release = start === -1 ? null : releaseHeading(lines[start]);
+  if (!release) {
     throw new Error("CHANGELOG.md does not contain a semantic release heading");
   }
 
-  const release = releaseHeading(lines[start])!;
   const sections: ReleaseSection[] = [];
   let currentSection: ReleaseSection | null = null;
 
@@ -76,4 +90,25 @@ export function parseLatestRelease(changelog: string): ReleaseInfo {
     ...release,
     sections: sections.filter((section) => section.items.length > 0),
   };
+}
+
+// The image's CHANGELOG.md never changes while the process runs: read it once. A new deploy is a
+// new process, so the cached release changes exactly with the deploy.
+const releaseByPath = new Map<string, ReleaseInfo>();
+
+/**
+ * The release this backend serves: the first release of the CHANGELOG.md shipped in its image.
+ * Missing or unparseable notes are a 503, never an older release.
+ */
+export async function getCurrentRelease(path = changelogPath): Promise<ReleaseInfo> {
+  const cached = releaseByPath.get(path);
+  if (cached) return cached;
+  try {
+    const release = parseLatestRelease(await readFile(path, "utf8"));
+    releaseByPath.set(path, release);
+    return release;
+  } catch (error) {
+    logger.error("Release notes unavailable", { path, error: String(error) });
+    throw new AppError(503, "Release notes unavailable");
+  }
 }
