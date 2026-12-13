@@ -9,6 +9,8 @@ on:
     branches:
       - main
       - develop
+    # The release commit changes only CHANGELOG.md: it was checked as the merge before it.
+    paths-ignore: [CHANGELOG.md]
 
 permissions:
   contents: read

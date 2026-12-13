@@ -103,16 +103,20 @@ queued work; the worker performs the forecast, never the page request.
 
 ## Release deployment
 
-Coolify deploys every push to `main`. Merging a pull request deploys the merge commit; then
-[Semantic Release](../.github/workflows/semantic-release.yaml) adds the
-`chore(release): X` commit with the new `CHANGELOG.md` section, tags it `vX` and pushes it, and
-Coolify deploys that commit too. The release commit must not contain `[skip ci]` or `[skip cd]`:
-Coolify skips such pushes, so production would keep the merge commit and its older changelog
-(the [`.releaserc`](../.releaserc) `message` overrides the plugin default that adds `[skip ci]`).
-Because the release commit is not skipped, CI and the production compose smoke also run on it and
-check that its backend image ships and parses that commit's `CHANGELOG.md`; the release workflow
-itself ignores `chore(release):` commits. A merge that produces
-no release leaves the changelog unchanged, so nothing new is announced.
+Production runs only release commits. Merging into `main` runs
+[Semantic Release](../.github/workflows/semantic-release.yaml), which adds a `chore(release): X`
+commit with the new `CHANGELOG.md` section, tags it `vX` and pushes it. Configure the Coolify
+application once:
+
+- **Auto Deploy** on, and **Watch Paths** set to `CHANGELOG.md`. Coolify then ignores merge
+  commits (they never touch the changelog) and deploys each release commit, so production never
+  runs code whose changelog names an older release. A merge that produces no release deploys
+  nothing.
+
+The release commit must not contain `[skip ci]` or `[skip cd]`: Coolify skips such pushes (the
+[`.releaserc`](../.releaserc) `message` overrides the plugin default that adds `[skip ci]`).
+GitHub workflows ignore pushes that change only `CHANGELOG.md`, so the release commit, already
+checked as the merge before it, does not run CI or another release.
 
 The backend image ships the `CHANGELOG.md` of the commit it was built from. After sign-in, the
 release popup reads that file's first release from `GET /api/settings/release` (authenticated,
