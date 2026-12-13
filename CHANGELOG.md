@@ -1,3 +1,16 @@
+## [2.10.4](https://github.com/merendamattia/ledgerly/compare/v2.10.3...v2.10.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* **release:** announce the deployed release notes ([cb57ccf](https://github.com/merendamattia/ledgerly/commit/cb57ccf8c34020f4afcfd2b073728eee3d421e0d)), closes [#101](https://github.com/merendamattia/ledgerly/issues/101)
+
+
+### Performance Improvements
+
+* **cache:** invalidate cached responses per table and user ([b33a8d9](https://github.com/merendamattia/ledgerly/commit/b33a8d9067b3bc80a7933976166ca56c90e52985))
+* **release:** read the deployed release notes once per process ([57c6743](https://github.com/merendamattia/ledgerly/commit/57c6743ec0f2441933bcbc61e7af61ab7e80eac8))
+
 ## [2.10.3](https://github.com/merendamattia/ledgerly/compare/v2.10.2...v2.10.3) (2026-12-08)
 
 
