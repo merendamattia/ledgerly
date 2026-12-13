@@ -40,7 +40,7 @@ owner scoping and response-cache invalidation are therefore the API's own. `/api
 an MCP token or an OAuth access token issued by Better Auth's `oauth-provider` plugin (opaque,
 looked up by hash and intersected with the user's live consent); OAuth discovery is served at
 the origin root (`src/api/wellKnown.ts`, routed in `src/index.ts`). Audit rows (`McpAuditLog`)
-skip the response-cache bump. See [Integrations](integrations.md#mcp-server-ai-assistants).
+invalidate only responses that read them. See [Integrations](integrations.md#mcp-server-ai-assistants).
 
 Better Auth owns auth `User`, `Session`, `Account` and `Verification` records. Financial accounts
 use the distinct `CashAccount` model. Public registration is disabled; backend bootstrap creates
@@ -60,6 +60,30 @@ read path, the general `getFxRate` helper can backfill on a cold database miss, 
 lookup can fall back to latest. Keep this exception explicit when diagnosing provider traffic;
 do not claim all backend reads are universally provider-free. Forecast workers instead use
 persisted-only FX helpers and do not backfill through a provider.
+
+### Response cache
+
+Authenticated GETs are served from a Redis response cache (`core/responseCache.ts`, 5 min TTL,
+`X-Cache: HIT|MISS`); PostgreSQL stays the source of truth. Every Prisma query reports to it
+through a query extension (`core/db.ts`):
+
+- A cached response records the version of each table it read, including relations named in
+  `include`, `select` and `where`. A hit checks those versions first.
+- A write bumps the versions of the tables in its written values, per user for tables with a
+  `userId` column, so it invalidates only the responses built from them. A write in a member's
+  request is assumed to touch only that member's rows (repositories scope every write to the
+  caller); a write that names another `userId`, or runs outside a request, bumps the version every
+  user reads. Deletes also bump every related table, covering cascades.
+- Each HTTP request and each `prisma.$transaction` bumps its versions again once it has
+  committed, so a read during the open transaction cannot keep pre-commit rows.
+- Raw `SELECT`s make a response uncacheable. Other raw SQL, worker jobs, cron runs, startup and
+  Redis reconnecting drop every entry.
+- A read served from another Redis cache (latest quotes, FX rates) calls
+  `trackRead` with the tables it stands for.
+
+Version keys never expire, so Redis must not evict keys (see [Deployment](deployment.md)).
+`GET /api/settings/release` stays outside this cache: the backend memoizes the release per
+process, so it changes exactly with the deploy.
 
 Yahoo/Frankfurter calls stay in backend market services. Wallet normalization and forecast
 interpretation use separate OpenAI adapters in backend services; see [Integrations](integrations.md)

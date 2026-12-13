@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { auth } from "../../core/auth.ts";
 import { config } from "../../core/config.ts";
 import { logger } from "../../core/logger.ts";
-import { isCacheable, serveCached } from "../../core/responseCache.ts";
+import { isCacheable, serveCached, setCacheUser } from "../../core/responseCache.ts";
 import { personalApiTokenRepository } from "../../repositories/personalApiToken.ts";
 import { internalPrincipals } from "../internalPrincipals.ts";
 import type { AppEnv } from "../types.ts";
@@ -23,6 +23,7 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   }
   c.set("user", data.user);
   c.set("session", data.session);
+  setCacheUser(data.user.id);
   if (data.user.mustChangePassword && c.req.path !== "/api/users/password") {
     return c.json(
       { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" as const },

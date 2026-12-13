@@ -1,6 +1,5 @@
 import type { Prisma, TxDirection } from "@prisma/client";
 import { prisma } from "../core/db.ts";
-import { invalidateTransactionTagCache } from "../services/transactionTagCache.ts";
 
 export interface TransactionFilters {
   search?: string;
@@ -87,23 +86,19 @@ export const transactionRepository = {
   },
 
   async create(userId: string, data: Omit<Prisma.TransactionCreateInput, "user">) {
-    const transaction = await prisma.transaction.create({
+    return prisma.transaction.create({
       data: { ...data, user: { connect: { id: userId } } },
       include: { category: true },
     });
-    await invalidateTransactionTagCache();
-    return transaction;
   },
 
   async createMany(
     userId: string,
     data: Omit<Prisma.TransactionCreateManyInput, "userId">[],
   ) {
-    const result = await prisma.transaction.createMany({
+    return prisma.transaction.createMany({
       data: data.map((row) => ({ ...row, userId })),
     });
-    if (result.count > 0) await invalidateTransactionTagCache();
-    return result;
   },
 
   /** Minimal fields needed to dedup an import against existing rows. */
@@ -128,20 +123,16 @@ export const transactionRepository = {
 
   async update(userId: string, id: string, data: Prisma.TransactionUpdateInput) {
     if (!(await prisma.transaction.findFirst({ where: { id, userId } }))) return null;
-    const transaction = await prisma.transaction.update({
+    return prisma.transaction.update({
       where: { id },
       data,
       include: { category: true },
     });
-    await invalidateTransactionTagCache();
-    return transaction;
   },
 
   async delete(userId: string, id: string) {
     if (!(await prisma.transaction.findFirst({ where: { id, userId } }))) return null;
-    const transaction = await prisma.transaction.delete({ where: { id } });
-    await invalidateTransactionTagCache();
-    return transaction;
+    return prisma.transaction.delete({ where: { id } });
   },
 
 };

@@ -19,6 +19,8 @@ PostgreSQL and Redis are external production resources; the production Compose f
 provision them. Local [docker-compose.yml](../docker-compose.yml) supplies PostgreSQL 17 and
 Redis 7 for development only. Keep their data persistent and back up PostgreSQL before upgrades.
 Redis is the BullMQ delivery store as well as a cache; losing it can interrupt queued work.
+Configure it with `maxmemory-policy noeviction`: BullMQ requires it, and an evicted response-cache
+version key could let a stale entry match again.
 
 Configure HTTPS routes for the frontend and backend, network access to the managed resources,
 and appropriate restart/monitoring policies. The production file exposes service ports internally;

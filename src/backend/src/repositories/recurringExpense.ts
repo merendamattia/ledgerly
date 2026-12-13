@@ -1,6 +1,5 @@
 import type { Prisma, RecurringExpense } from "@prisma/client";
 import { prisma, type TransactionClient } from "../core/db.ts";
-import { invalidateTransactionTagCache } from "../services/transactionTagCache.ts";
 import { filterUnfinishedRecurringRules } from "../utils/recurring-status.ts";
 
 export type RecurringBooking = {
@@ -88,7 +87,6 @@ export const recurringExpenseRepository = {
       await tx.recurringExpense.update({ where: { id }, data: progress });
       return dates.length;
     });
-    if (created) await invalidateTransactionTagCache();
     return created ?? 0;
   },
 };
