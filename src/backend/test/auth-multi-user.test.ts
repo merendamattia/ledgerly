@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { app } from "../src/api/app.ts";
 import { auth } from "../src/core/auth.ts";
 import { prisma } from "../src/core/db.ts";
+import { getCurrentRelease } from "../src/services/releaseNotes.ts";
 import { provisionUser } from "../src/services/userProvisioning.ts";
 
 const suffix = `${Date.now()}-${process.pid}`;
@@ -177,33 +178,53 @@ test("temporary-password users are blocked until they change credentials", async
   expect((await prisma.settings.findUniqueOrThrow({ where: { userId: memberId } })).locale).toBe("it");
 });
 
+test("release notes come from the deployed CHANGELOG.md, uncached and authenticated", async () => {
+  const { cookie: memberCookie } = await newMember(false);
+  const anonymous = await app.fetch(new Request("http://localhost/api/settings/release"));
+  expect(anonymous.status).toBe(401);
+
+  for (let read = 0; read < 2; read += 1) {
+    const response = await request("/api/settings/release", {}, memberCookie);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-cache")).toBeNull();
+    expect(await response.json()).toEqual(await getCurrentRelease());
+  }
+});
+
 test("release acknowledgement is scoped to the authenticated user", async () => {
   const { id: memberId, cookie: memberCookie } = await newMember(false);
+  const { version } = await getCurrentRelease();
   const acknowledged = await request(
     "/api/settings/release-acknowledgement",
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ version: "1.1.3", userId: adminId }),
+      body: JSON.stringify({ version, userId: adminId }),
     },
     memberCookie,
   );
 
   expect(acknowledged.status).toBe(400);
 
-  const validAcknowledgement = await request(
-    "/api/settings/release-acknowledgement",
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ version: "1.1.3" }),
-    },
-    memberCookie,
-  );
+  const acknowledge = (acknowledgedVersion: string) =>
+    request(
+      "/api/settings/release-acknowledgement",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ version: acknowledgedVersion }),
+      },
+      memberCookie,
+    );
 
-  expect(validAcknowledgement.status).toBe(200);
+  // A tab still showing older notes closes without recording a release other than the deployed one.
+  expect((await acknowledge("0.0.1")).status).toBe(200);
+  expect((await prisma.settings.findUniqueOrThrow({ where: { userId: memberId } })).lastSeenReleaseVersion).toBeNull();
+
+  expect((await acknowledge(version)).status).toBe(200);
   expect((await prisma.settings.findUniqueOrThrow({ where: { userId: memberId } })).lastSeenReleaseVersion).toBe(
-    "1.1.3",
+    version,
   );
   expect((await prisma.settings.findUniqueOrThrow({ where: { userId: adminId } })).lastSeenReleaseVersion).toBeNull();
 });

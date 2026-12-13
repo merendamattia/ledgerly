@@ -24,6 +24,9 @@ COPY src/frontend/src/i18n ./src/frontend/src/i18n
 # never shadows it.
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/src/backend/node_modules ./src/backend/node_modules
+# Release notes served by /api/settings/release: the CHANGELOG.md of the commit being built.
+# Last, so a release-only commit reuses every layer above.
+COPY CHANGELOG.md ./CHANGELOG.md
 WORKDIR /app/src/backend
 USER bun
 EXPOSE 3001

@@ -27,6 +27,7 @@ const UNCACHED = [
   "/api/integrations",
   "/api/notifications/push",
   "/api/tickers/search",
+  "/api/settings/release", // must change with the deploy, not after the TTL
 ];
 
 // Tables only those uncached paths (or Better Auth itself) read: writing them leaves every cached

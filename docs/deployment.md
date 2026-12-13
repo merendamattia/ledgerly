@@ -101,6 +101,27 @@ Use variables from your private runtime environment; do not paste secrets into s
 or logs. The endpoint accepts a cron secret or an administrator session. The weekly task produces
 queued work; the worker performs the forecast, never the page request.
 
+## Release deployment
+
+Coolify deploys every push to `main`. Merging a pull request deploys the merge commit; then
+[Semantic Release](../.github/workflows/semantic-release.yaml) adds the
+`chore(release): X` commit with the new `CHANGELOG.md` section, tags it `vX` and pushes it, and
+Coolify deploys that commit too. The release commit must not contain `[skip ci]` or `[skip cd]`:
+Coolify skips such pushes, so production would keep the merge commit and its older changelog
+(the [`.releaserc`](../.releaserc) `message` overrides the plugin default that adds `[skip ci]`).
+Because the release commit is not skipped, CI and the production compose smoke also run on it and
+check that its backend image ships and parses that commit's `CHANGELOG.md`; the release workflow
+itself ignores `chore(release):` commits. A merge that produces
+no release leaves the changelog unchanged, so nothing new is announced.
+
+The backend image ships the `CHANGELOG.md` of the commit it was built from. After sign-in, the
+release popup reads that file's first release from `GET /api/settings/release` (authenticated,
+`Cache-Control: no-store`, outside the Redis response cache). When the file is missing or its
+newest release heading is malformed, the endpoint returns `503` and no popup is shown; there is
+no fallback to older notes. Only the version the backend serves is recorded as seen; acknowledging
+any other version (a tab loaded before a deploy) closes the popup without recording it, so the
+deployed release is still announced.
+
 ## Upgrades and recovery
 
 Back up the database and retain the previous release/configuration before applying migrations.

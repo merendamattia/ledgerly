@@ -3,15 +3,10 @@
   "version": "2.0.0",
   "private": true,
   "scripts": {
-    "generate-release-info": "bun scripts/generate-release-info.ts",
-    "predev": "bun run generate-release-info",
     "dev": "bun --bun next dev -p 3000",
-    "prebuild": "bun run generate-release-info",
     "build": "bun --bun next build",
     "start": "bun .next/standalone/src/frontend/server.js",
-    "prelint": "bun run generate-release-info",
     "lint": "bun --bun eslint",
-    "pretest": "bun run generate-release-info",
     "test": "bun test",
     "postbuild": "cp -R .next/static .next/standalone/src/frontend/.next/ && cp -R public .next/standalone/src/frontend/"
   },

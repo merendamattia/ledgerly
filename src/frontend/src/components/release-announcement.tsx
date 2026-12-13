@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { releaseInfo } from "@/generated/release-info";
-import { useAcknowledgeRelease, useSettings } from "@/hooks/use-settings";
+import { useAcknowledgeRelease, useCurrentRelease, useSettings } from "@/hooks/use-settings";
 import { shouldShowReleaseAnnouncement } from "@/lib/release-version";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -37,27 +36,29 @@ const SECTION_KEYS = {
   Reverts: "reverts",
 } as const;
 
-/** Announces the latest built release once per authenticated user. */
+/** Announces the deployed release once per authenticated user. */
 export function ReleaseAnnouncement() {
   const t = useTranslations("release");
   const locale = useLocale();
   const settings = useSettings();
+  const release = useCurrentRelease();
   const acknowledgement = useAcknowledgeRelease();
-  const shouldAnnounce = settings.data
-    ? shouldShowReleaseAnnouncement(
-        releaseInfo.version,
-        settings.data.lastSeenReleaseVersion,
-      )
-    : false;
+  // Only notes fetched since this mount count, and missing or unreadable notes (or a failed
+  // refetch after a deploy) show nothing: cached notes could belong to an older release.
+  const current = release.isSuccess && release.isFetchedAfterMount ? release.data : undefined;
+  const shouldAnnounce =
+    settings.data && current
+      ? shouldShowReleaseAnnouncement(current.version, settings.data.lastSeenReleaseVersion)
+      : false;
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
-  const open = shouldAnnounce && dismissedVersion !== releaseInfo.version;
+  const open = shouldAnnounce && dismissedVersion !== current?.version;
 
   function acknowledgeAndClose() {
-    if (acknowledgement.isPending || dismissedVersion === releaseInfo.version) return;
+    if (!current || acknowledgement.isPending || dismissedVersion === current.version) return;
 
-    setDismissedVersion(releaseInfo.version);
+    setDismissedVersion(current.version);
     acknowledgement.mutate(
-      { version: releaseInfo.version },
+      { version: current.version },
       {
         onError: (error) => {
           setDismissedVersion(null);
@@ -72,7 +73,7 @@ export function ReleaseAnnouncement() {
     acknowledgeAndClose();
   }
 
-  if (!settings.data || !shouldAnnounce) return null;
+  if (!current || !shouldAnnounce) return null;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -92,18 +93,18 @@ export function ReleaseAnnouncement() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge>
-              <span className="font-mono tabular-nums">v{releaseInfo.version}</span>
+              <span className="font-mono tabular-nums">v{current.version}</span>
             </Badge>
-            {releaseInfo.date ? (
+            {current.date ? (
               <span className="text-xs text-muted-foreground">
-                {t("released", { date: formatReleaseDate(releaseInfo.date, locale) })}
+                {t("released", { date: formatReleaseDate(current.date, locale) })}
               </span>
             ) : null}
           </div>
         </DialogHeader>
 
         <div className="flex max-h-[50dvh] flex-col gap-5 overflow-y-auto pr-1">
-          {releaseInfo.sections.map((section) => (
+          {current.sections.map((section) => (
             <section key={section.title} className="flex flex-col gap-2.5">
               <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 {section.title in SECTION_KEYS

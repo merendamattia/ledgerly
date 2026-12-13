@@ -122,6 +122,13 @@ jobs:
           # The worker runs migrate deploy before it starts, so give it up to 60 s.
           timeout 60 sh -c 'until docker compose logs worker | grep -q "Apple Wallet worker started"; do sleep 2; done'
 
+      # The popup reads the notes of the running image: it must ship this commit's CHANGELOG.md
+      # and parse its first release.
+      - name: Check the backend serves this commit's release notes
+        run: |
+          docker compose exec -T backend cat /app/CHANGELOG.md | cmp - CHANGELOG.md
+          docker compose exec -T backend bun -e 'const { getCurrentRelease } = await import("./src/services/releaseNotes.ts"); console.log("Serving release", (await getCurrentRelease()).version)'
+
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 100

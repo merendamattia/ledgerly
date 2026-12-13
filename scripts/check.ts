@@ -59,7 +59,7 @@ for (const path of added) {
 
 const touches = (prefix: string, ext: RegExp) => all || files.some((f) => f.startsWith(prefix) && ext.test(f));
 if (touches("src/frontend/", /\.(ts|tsx|js|jsx|mjs)$/)) {
-  const lint = await $`bun --bun eslint`.cwd("src/frontend").nothrow(); // not `bun run lint`: its prelint rewrites release-info.ts
+  const lint = await $`bun --bun eslint`.cwd("src/frontend").nothrow();
   if (lint.exitCode !== 0) problems.push("eslint (frontend) failed");
 }
 if (touches("src/backend/", /\.ts$/)) {

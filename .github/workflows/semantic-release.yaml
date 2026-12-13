@@ -17,6 +17,9 @@ concurrency:
 
 jobs:
   main:
+    # The release commit is pushed without [skip ci] so Coolify deploys it; it has nothing to
+    # release, and skipping it keeps a failed tag push from releasing the same version again.
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore(release):') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:

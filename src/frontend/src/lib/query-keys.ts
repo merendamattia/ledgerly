@@ -24,6 +24,7 @@ export const queryKeys = {
   assetReturnMatrix: ["dashboard", "asset-return-matrix"] as const,
   cashflowMatrix: ["dashboard", "cashflow-matrix"] as const,
   settings: ["settings"] as const,
+  release: ["release"] as const,
   integrationToken: ["integrations", "token"] as const,
   mcpTokens: ["mcp", "tokens"] as const,
   mcpLogs: ["mcp", "logs"] as const,
