@@ -92,13 +92,21 @@ export function parseLatestRelease(changelog: string): ReleaseInfo {
   };
 }
 
+// The image's CHANGELOG.md never changes while the process runs: read it once. A new deploy is a
+// new process, so the cached release changes exactly with the deploy.
+const releaseByPath = new Map<string, ReleaseInfo>();
+
 /**
  * The release this backend serves: the first release of the CHANGELOG.md shipped in its image.
  * Missing or unparseable notes are a 503, never an older release.
  */
 export async function getCurrentRelease(path = changelogPath): Promise<ReleaseInfo> {
+  const cached = releaseByPath.get(path);
+  if (cached) return cached;
   try {
-    return parseLatestRelease(await readFile(path, "utf8"));
+    const release = parseLatestRelease(await readFile(path, "utf8"));
+    releaseByPath.set(path, release);
+    return release;
   } catch (error) {
     logger.error("Release notes unavailable", { path, error: String(error) });
     throw new AppError(503, "Release notes unavailable");
