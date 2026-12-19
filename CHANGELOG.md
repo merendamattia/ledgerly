@@ -1,3 +1,20 @@
+## [2.10.5](https://github.com/merendamattia/ledgerly/compare/v2.10.4...v2.10.5) (2026-12-19)
+
+
+### Bug Fixes
+
+* **frontend:** keep position columns from overlapping on tablets ([ffbacb3](https://github.com/merendamattia/ledgerly/commit/ffbacb30b0281f2be329656879c4ac7023b514e7))
+* **frontend:** make rebalance and MCP rows and the user directory keyboard accessible ([ebf7f5c](https://github.com/merendamattia/ledgerly/commit/ebf7f5cda04bf456fd1419b157f1bd7d1b0866c4))
+* **frontend:** preserve accessible feedback with reduced motion ([b77f0ca](https://github.com/merendamattia/ledgerly/commit/b77f0ca4fb3353612fd1b21c113c98e5eecd4e10))
+* **frontend:** restore original rebalance dialog and image rendering ([018bc9d](https://github.com/merendamattia/ledgerly/commit/018bc9d924e989a16207ee2243ddfc95067cc6dc))
+
+
+### Performance Improvements
+
+* **frontend:** trim unused filter modules and tracked assets ([9d8855a](https://github.com/merendamattia/ledgerly/commit/9d8855a7c07f0a17287fbe64a104cb021c9a0a30))
+* remove Analysis and slim production images ([946463a](https://github.com/merendamattia/ledgerly/commit/946463ac2c37a60d0ab445c7d6712728d68a2b15))
+* **wealth:** load active views only and streamline daily history ([40fb342](https://github.com/merendamattia/ledgerly/commit/40fb342ce70d6321f7567b1497c1876dcf9a02f0))
+
 ## [2.10.4](https://github.com/merendamattia/ledgerly/compare/v2.10.3...v2.10.4) (2026-12-13)
 
 
