@@ -1,9 +1,10 @@
 "use client";
 
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import {
   EChartsPieChart,
   type ChartConfig as EvilChartConfig,
@@ -36,6 +37,12 @@ import type { DashboardData } from "@/hooks/use-dashboard";
 import { cn, compareText } from "@/lib/utils";
 import { Hint } from "@/components/hint";
 
+// Mount the dialog and chart together so the chart receives the initial keyboard focus.
+const RebalanceDetailDialog = dynamic(() => import("@/components/rebalance-detail-dialog"), {
+  // Keep the portfolio mounted and its scroll position stable while the chunk loads.
+  loading: () => null,
+});
+
 type Holding = DashboardData["netWorth"]["holdings"][number];
 
 const TILE_COLORS = [
@@ -47,7 +54,7 @@ const TILE_COLORS = [
   "var(--chart-6)",
 ];
 
-interface Row {
+export interface RebalanceRow {
   key: string;
   name: string;
   detail: string; // symbol(s) under the name
@@ -80,18 +87,18 @@ export function RebalanceCard({
   const groups = useRebalanceGroups();
   const [editing, setEditing] = useState<RebalanceGroup | null>(null);
   const [creating, setCreating] = useState<{ tickerIds: string[] } | null>(null);
-  const [detail, setDetail] = useState<Row | null>(null);
+  const [detail, setDetail] = useState<RebalanceRow | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
 
   const totalValue = useMemo(() => holdings.reduce((s, h) => s + h.value, 0), [holdings]);
 
-  const rows = useMemo<Row[]>(() => {
+  const rows = useMemo<RebalanceRow[]>(() => {
     const byTicker = new Map<string, Holding[]>();
     for (const h of holdings) {
       byTicker.set(h.tickerId, [...(byTicker.get(h.tickerId) ?? []), h]);
     }
     const grouped = new Set<string>();
-    const out: Row[] = [];
+    const out: RebalanceRow[] = [];
 
     for (const g of groups.data ?? []) {
       const members = g.tickerIds.flatMap((id) => byTicker.get(id) ?? []);
@@ -360,7 +367,7 @@ export function RebalanceCard({
  * Compact donut of the current allocation split, colored to match the table
  * row tiles, with a small current-vs-target legend beside it.
  */
-function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }) {
+function CurrentSplitDonut({ rows, currency }: { rows: RebalanceRow[]; currency: string }) {
   const tr = useTranslations("rebalance");
   const { privateText } = usePrivateNumberFormatter();
   const data = rows
@@ -432,142 +439,6 @@ function CurrentSplitDonut({ rows, currency }: { rows: Row[]; currency: string }
 }
 
 /**
- * Read-only breakdown for one rebalance row: current vs target weight and value,
- * the drift, and the exact amount to buy/sell to hit the target — with a bar
- * comparing current and target value. "Edit" opens the group's config dialog.
- */
-function RebalanceDetailDialog({
-  row,
-  currency,
-  open,
-  onOpenChange,
-  onEdit,
-}: {
-  row: Row;
-  currency: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onEdit: () => void;
-}) {
-  const tr = useTranslations("rebalance");
-  const target = row.targetValue ?? row.value;
-  const trade = target - row.value; // > 0 → buy, < 0 → sell
-  const onTarget = Math.abs(trade) < 1;
-
-  const maximum = Math.max(row.value, target);
-  const chartData = [
-    { label: tr("current"), value: row.value, fill: "var(--chart-1)" },
-    { label: tr("target"), value: target, fill: "var(--chart-3)" },
-  ];
-
-  const stats: { label: string; node: ReactNode; tone?: string }[] = [
-    { label: tr("current"), node: `${formatShare(row.currentPct, 1)}` },
-    { label: tr("target"), node: row.targetPct != null ? `${formatShare(row.targetPct, 1)}` : "—" },
-    { label: tr("currentValue"), node: <MoneyAmount value={row.value} currency={currency} /> },
-    { label: tr("targetValue"), node: <MoneyAmount value={target} currency={currency} /> },
-    {
-      label: tr("delta"),
-      node:
-        row.deltaPct != null
-          ? `${row.deltaPct >= 0 ? "+" : ""}${formatShare(row.deltaPct, 1)}`
-          : "—",
-      tone:
-        row.deltaPct == null
-          ? "text-muted-foreground"
-          : row.deltaPct >= 0
-            ? "text-positive"
-            : "text-negative-ink",
-    },
-    {
-      label: tr("toTrade"),
-      node: onTarget ? (
-        tr("onTarget")
-      ) : (
-        <MoneyAmount value={Math.abs(trade)} currency={currency} />
-      ),
-      tone: onTarget ? "text-muted-foreground" : trade > 0 ? "text-positive" : "text-negative-ink",
-    },
-  ];
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{row.name}</DialogTitle>
-          <DialogDescription className="font-mono text-xs tabular-nums">
-            {row.detail}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div
-          className={cn(
-            "rounded-lg px-4 py-3 text-sm",
-            onTarget
-              ? "bg-muted text-muted-foreground"
-              : trade > 0
-                ? "bg-positive/10 text-positive"
-                : "bg-negative/10 text-negative-ink",
-          )}
-        >
-          {onTarget ? (
-            tr("onTargetMessage")
-          ) : (
-            <>
-              {tr.rich(trade > 0 ? "reachBuy" : "reachSell", {
-                amount: () => (
-                  <span className="font-mono font-semibold tabular-nums">
-                    <MoneyAmount value={Math.abs(trade)} currency={currency} />
-                  </span>
-                ),
-              })}
-            </>
-          )}
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5">
-          {stats.map((s) => (
-            <div key={s.label} className="rounded-lg border bg-card px-3 py-2.5">
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {s.label}
-              </p>
-              <p className={cn("mt-1 font-mono text-sm font-semibold tabular-nums", s.tone)}>
-                {s.node}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 rounded-xl bg-muted/25 p-3 text-xs">
-          {chartData.map(({ label, value, fill }) => (
-            <Fragment key={label}>
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="col-span-2 grid grid-cols-subgrid items-center">
-                <Hint label={<MoneyAmount value={value} currency={currency} />}>
-                  <span className="flex h-6 items-center" aria-hidden="true">
-                    <span
-                      className="h-full rounded-[3px]"
-                      style={{ width: `${maximum > 0 ? (value / maximum) * 100 : 0}%`, backgroundColor: fill }}
-                    />
-                  </span>
-                </Hint>
-                <MoneyAmount value={value} currency={currency} className="text-right" />
-              </dd>
-            </Fragment>
-          ))}
-        </dl>
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onEdit}>
-            <Pencil data-icon="inline-start" />
-            {tr("edit")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/**
  * Actionable "rebalance now" plan: the drifted positions to sell (over target)
  * and the ones to buy (under target) to bring the portfolio back in line —
  * the sell proceeds fund the buys. Only rows past their action threshold appear.
@@ -578,7 +449,7 @@ function RebalancePlanDialog({
   open,
   onOpenChange,
 }: {
-  rows: Row[];
+  rows: RebalanceRow[];
   currency: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
