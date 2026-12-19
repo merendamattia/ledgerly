@@ -115,10 +115,15 @@ export default function McpPage() {
     {
       header: t("request"),
       cell: (row) => (
-        <span className="flex flex-col whitespace-normal [overflow-wrap:anywhere]">
+        <Button
+          variant="table"
+          size={null}
+          aria-haspopup="dialog"
+          className="flex w-full flex-col items-start font-normal whitespace-normal [overflow-wrap:anywhere]"
+        >
           <span className="font-medium">{row.toolName ?? row.method}</span>
           {row.toolName ? <span className="text-xs text-muted-foreground">{row.method}</span> : null}
-        </span>
+        </Button>
       ),
     },
     { header: t("outcomeLabel"), cell: (row) => <OutcomeBadge outcome={row.outcome} /> },

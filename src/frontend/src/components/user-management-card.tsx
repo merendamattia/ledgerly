@@ -97,7 +97,12 @@ export function UserManagementCard() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
-        <div className="overflow-x-auto rounded-lg border border-border/80">
+        <div
+          role="region"
+          aria-label={t("title")}
+          tabIndex={0}
+          className="overflow-x-auto rounded-lg border border-border/80 focus-visible:outline-2 focus-visible:outline-primary"
+        >
           <div className="min-w-[32rem] divide-y divide-border/70">
             {(users.data ?? []).map((user) => (
               <div key={user.id} className="flex items-center justify-between gap-4 px-3 py-3 text-sm">

@@ -227,9 +227,14 @@ export function RebalanceCard({
                       </span>
                       <span className="min-w-0">
                         <Hint label={r.name}>
-                          <span className="block max-w-[76px] truncate @sm:max-w-[92px] text-xs font-medium sm:max-w-[190px] sm:text-sm">
+                          <Button
+                            variant="table"
+                            size={null}
+                            aria-haspopup="dialog"
+                            className="block max-w-[76px] truncate @sm:max-w-[92px] text-xs font-medium sm:max-w-[190px] sm:text-sm"
+                          >
                             {r.name}
-                          </span>
+                          </Button>
                         </Hint>
                         <span className="block max-w-[76px] truncate @sm:max-w-[92px] font-mono text-xs text-muted-foreground tabular-nums sm:max-w-[190px]">
                           {r.detail}
