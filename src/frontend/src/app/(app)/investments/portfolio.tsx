@@ -217,7 +217,8 @@ export default function Portfolio({ filters, onChange }: {
           </div>
         </div>
         <div className="md:overflow-x-auto">
-          <div className="md:min-w-[860px]">
+          {/* Reserve 100px for the asset beside 826px of fixed columns and 16px of padding. */}
+          <div className="md:min-w-[942px]">
             <div
               className={cn(
                 "hidden items-center border-b px-2 py-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid",
