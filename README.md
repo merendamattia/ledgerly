@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="images/logo.png" alt="Ledgerly logo" width="180" height="180" />
+  <img src="images/logo.webp" alt="Ledgerly logo" width="180" height="180" />
   <h1>Ledgerly</h1>
   <p><strong>Self-hosted personal net worth &amp; expense tracker</strong><br/>
   Assets, investments and cash flow in one place.</p>
@@ -9,10 +9,6 @@ Ledgerly helps you understand what you own, what you owe and where your money go
 It brings accounts, investments, income and expenses into a personal financial overview
 that you run on your own server. Use it if you want to keep your financial records together
 and follow changes over time, on a phone or desktop browser.
-
-<p align="center">
-  <img src="images/ad.webp" alt="Ledgerly Cash Flow, Wealth and Overview views on desktop with Activity on mobile" width="900" />
-</p>
 
 ## Find your way around
 
@@ -27,9 +23,9 @@ and follow changes over time, on a phone or desktop browser.
   income or expenses for regular payments and review upcoming movements.
 
 Everything sits in a sidebar that folds to icons on larger screens and opens as a sheet on
-phones. Under **Workspace**, use **Analysis** to explore financial forecasts over 1–20 years,
+phones. Under **Workspace**, use
 **Matrices** to compare asset values, returns and cash flow across periods, and **Imports** to
-bring in existing records. Forecasts are estimates, not guarantees or financial advice.
+bring in existing records.
 
 Bring existing records through the supported transaction, investment and balance-history
 [imports](docs/integrations.md#imports). An optional iPhone Wallet automation records purchases

@@ -10,8 +10,8 @@ from the repository root:
 
 - **Backend** (port 3001): Hono API, authentication and in-process scheduler. The image applies
   `prisma migrate deploy` and runs the seed before starting.
-- **Worker**: the backend image with a separate BullMQ worker command. It applies migrations before
-  `start:worker`. Keep this process running for Wallet imports, forecasts and interpretations.
+- **Worker**: the backend image with a separate BullMQ worker command. Compose starts it only once
+  the backend is healthy. Keep this process running for Wallet imports.
 - **Frontend** (port 3000): Next.js browser interface. Its public API URL and Shortcut URL are
   baked into the bundle at build time.
 
@@ -44,10 +44,9 @@ Replace all template credentials; never commit real values.
 | `NEXT_PUBLIC_API_URL` | Public backend URL, supplied as a frontend build argument |
 | `NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL` | Shared iCloud Shortcut URL, supplied as a frontend build argument |
 | `APP_ENV` | Queue namespace; use the same value for backend and worker and separate instances/environments |
-| `OPENAI_API_KEY` | Worker OpenAI credential for Wallet normalization and optional forecast interpretation |
+| `OPENAI_API_KEY` | Worker OpenAI credential for Wallet normalization |
 | `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT` | Current repository defaults: `gpt-5.6-luna` and `low`; configure for your available model |
 | `APPLE_PAY_WORKER_CONCURRENCY` | Wallet worker parallelism; default 1, allowed 1–20 |
-| `FINANCIAL_FORECAST_WORKER_CONCURRENCY`, `FINANCIAL_ANALYSIS_WORKER_CONCURRENCY` | Forecast and interpretation parallelism; default 1 each, allowed 1–4 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional Web Push; configure matching keys on backend and worker and a public contact subject |
 | `CRON_TIMEZONE` | Scheduler timezone; default `Europe/Rome` |
 
@@ -87,7 +86,6 @@ scheduled task is needed. Seeded schedules, in `CRON_TIMEZONE`, are:
 | `fx-rates` | Daily 02:00 | Refresh EUR/USD and user valuation currency pairs |
 | `nightly-prices` | Daily 02:20 | Fetch missing daily closes for tracked provider assets |
 | `snapshots` | Daily 03:00 | Record cash/debt balances and net worth after FX/prices |
-| `weekly-financial-forecast` | Monday 04:00 | Enqueue one 20-year forecast per user |
 | `backfill` | Manual only | Full provider-price history repair |
 
 Schedules and handlers are defined in [seed.ts](../src/backend/prisma/seed.ts) and
@@ -100,8 +98,7 @@ curl -X POST "$BACKEND_URL/api/cron/nightly-prices/run" -H "x-cron-secret: $CRON
 ```
 
 Use variables from your private runtime environment; do not paste secrets into shared terminals
-or logs. The endpoint accepts a cron secret or an administrator session. The weekly task produces
-queued work; the worker performs the forecast, never the page request.
+or logs. The endpoint accepts a cron secret or an administrator session.
 
 ## Release deployment
 
@@ -131,6 +128,11 @@ deployed release is still announced.
 ## Upgrades and recovery
 
 Back up the database and retain the previous release/configuration before applying migrations.
+Stop previous workers and API instances before upgrading. The December 19 migration removes
+saved projections, their generation state and the associated weekly job and run history.
+Restoring those records requires the pre-upgrade backup. Retire the old queue keys only after
+the previous workers have stopped. Keep the Wallet queue and shared Redis data intact.
+
 Deploy compatible backend and worker versions together. For the recurring locking change, stop
 older backend/worker processes before starting the new version so no old generator writes outside
 the locking protocol. Deployment performs no automatic duplicate cleanup or history rewrite;
@@ -138,6 +140,6 @@ follow [Recurring transactions](recurring-transactions.md) for reviewed recovery
 
 If jobs stop progressing, check Redis reachability, matching `APP_ENV`, worker logs and durable
 job state. Inspect scheduler run history for price/FX/snapshot failures. Never run durable Wallet
-or forecast jobs inline as a workaround. See [Architecture](architecture.md) for the distinction
+jobs inline as a workaround. See [Architecture](architecture.md) for the distinction
 between scheduled handlers and worker-owned queues. For capped image builds, use
 [Development → Container builds](development.md#container-builds).

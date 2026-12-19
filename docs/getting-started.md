@@ -42,13 +42,11 @@ Financial accounts under **Accounts** are separate from these user logins.
    before changing a schedule with booked history.
 5. Review **Overview** and **Cash Flow**. The Cash Flow diagram shows each expense category
    separately, including the smallest amounts. In **Matrices**, swipe across periods on a phone
-   while the first column keeps the row label in view. Use
-   [Analysis](analysis.md) for scenarios once you have useful history.
+   while the first column keeps the row label in view.
 
 Use [Imports](integrations.md#imports) for supported existing records. Preview and reconcile them
 before committing. Wallet automation and notifications are optional, configured from
 **Settings → Advanced**; see [Integrations](integrations.md).
 
 Figures depend on the balances, movements, prices and exchange rates available to Ledgerly.
-Review missing or stale data before relying on a total. Forecast ranges are illustrative,
-not financial advice.
+Review missing or stale data before relying on a total.

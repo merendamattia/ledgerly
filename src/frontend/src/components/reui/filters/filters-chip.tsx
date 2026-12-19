@@ -68,7 +68,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { ChevronRightIcon, CornerDownRightIcon, CopyIcon, ArrowLeftRightIcon, LayersIcon, SlidersHorizontalIcon, Trash2Icon, XIcon } from "lucide-react"
+import { ChevronRightIcon, CornerDownRightIcon, CopyIcon, ArrowLeftRightIcon, LayersIcon, Trash2Icon, XIcon } from "lucide-react"
 import { Hint } from "@/components/hint"
 
 /** Which part of the chip a pointer or key is aimed at. No `field`: the chip's
@@ -821,19 +821,6 @@ export function FilterRuleMenuItems({
         </DropdownMenuItem>
       ) : null}
       {allowGrouping ? <FilterMoveToMenuItems nodeId={ruleId} /> : null}
-      {/* OPTIONAL, and gated on both halves of "would this do anything": the
-          handler is the consumer's opt-in, and an already-advanced bar has
-          nothing to convert. NOT gated on `locked`: it changes no query, is
-          handed no mutator, and the shipped kebab will not open while locked. */}
-      {actions.convertToAdvanced && actions.variant !== "advanced" ? (
-        <DropdownMenuItem onClick={() => actions.convertToAdvanced?.()}>
-          {/* Sliders: the one "advanced settings" glyph in all five sets. */}
-          <SlidersHorizontalIcon aria-hidden="true" />
-          <span className={FILTER_MENU_LABEL_CLASS}>
-            {actions.labels.convertToAdvanced}
-          </span>
-        </DropdownMenuItem>
-      ) : null}
       <DropdownMenuItem
         variant="destructive"
         disabled={locked}

@@ -48,10 +48,13 @@ export const investmentTransactionRepository = {
   },
 
   /** All movements for one user, oldest first, for portfolio calculations. */
-  listAll(userId: string) {
+  listAll(userId: string, tickerIds?: string[]) {
     return prisma.investmentTransaction.findMany({
-      where: { userId },
-      include: { ticker: true, cashAccount: true },
+      where: { userId, tickerId: tickerIds ? { in: tickerIds } : undefined },
+      select: {
+        tickerId: true, date: true, side: true, quantity: true, price: true, fee: true,
+        ticker: { select: { currency: true } },
+      },
       orderBy: [{ date: "asc" }, { createdAt: "asc" }],
     });
   },

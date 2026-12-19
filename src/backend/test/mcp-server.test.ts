@@ -698,42 +698,6 @@ test("Wealth writes and Insights totals stay with the authenticated owner", asyn
   expect(await total(theirInsights)).toBe(911);
 });
 
-test("refresh_analysis requires Insights write and queues only its owner's forecast", async () => {
-  const { financialForecastQueue } = await import("../src/core/financialAnalysisQueue.ts");
-  const owner = await newUser();
-  const other = await newUser();
-  const reader = (await newToken(owner.cookie, ["insights:read", "wealth:write"])).token;
-  const writer = (await newToken(owner.cookie, ["insights:write"])).token;
-  const otherReader = (await newToken(other.cookie, ["insights:read"])).token;
-  const ownerState = () => prisma.financialForecastState.findUnique({
-    where: { userId: owner.id },
-  });
-
-  try {
-    expect(await toolNames(reader)).not.toContain("refresh_analysis");
-    expect((await call(reader, "refresh_analysis", {})).body.error.code).toBe(-32602);
-    expect(await ownerState()).toBeNull();
-
-    expect(await toolNames(writer)).toContain("refresh_analysis");
-    expect(mcpResultJson(await call(writer, "refresh_analysis", {})))
-      .toEqual({ status: "QUEUED" });
-
-    const state = await ownerState();
-    expect(state).toMatchObject({ status: "PENDING", queueJobId: expect.any(String) });
-    // A worker running alongside the tests (local dev) may already have taken and removed the job.
-    const job = await financialForecastQueue.getJob(state!.queueJobId!);
-    if (job) expect(job.data).toEqual({ userId: owner.id, generationId: state!.queueJobId });
-
-    expect(mcpResultJson(await call(reader, "get_analysis", {})))
-      .toMatchObject({ generation: { status: "PENDING" } });
-    expect(mcpResultJson(await call(otherReader, "get_analysis", {})))
-      .toEqual({}); // null fields are omitted: no generation and no forecast for this owner
-  } finally {
-    const state = await ownerState();
-    if (state?.queueJobId) await financialForecastQueue.remove(state.queueJobId);
-  }
-});
-
 test("OAuth discovery leads to public registration, required PKCE and bounded consent", async () => {
   const { wellKnownRoutes } = await import("../src/api/wellKnown.ts");
   const { config } = await import("../src/core/config.ts");

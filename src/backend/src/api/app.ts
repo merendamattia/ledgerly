@@ -31,7 +31,6 @@ import { databaseRoutes } from "./routes/database.ts";
 import { usersRoutes } from "./routes/users.ts";
 import { integrationsRoutes } from "./routes/integrations.ts";
 import { notificationsRoutes } from "./routes/notifications.ts";
-import { analysisRoutes } from "./routes/analysis.ts";
 import { mcpRoutes } from "./routes/mcp.ts";
 
 // The Hono app is the backend's only HTTP surface. Routes are transport-only:
@@ -160,7 +159,6 @@ const routes = app
   .route("/pillars", pillarsRoutes)
   .route("/cron", cronRoutes)
   .route("/dashboard", dashboardRoutes)
-  .route("/analysis", analysisRoutes)
   .route("/database", databaseRoutes);
 
 export { app };

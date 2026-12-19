@@ -27,6 +27,24 @@ function isoDay(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+type Step = { date: number; value: number };
+
+/** Read each sorted balance history once as the caller advances through UTC days. */
+function dailyTotal(histories: Iterable<Step[]>) {
+  const cursors = Array.from(histories, (steps) => ({ steps, next: 0, value: 0 }));
+  return (day: number) => {
+    let total = 0;
+    for (const cursor of cursors) {
+      const { steps } = cursor;
+      while (cursor.next < steps.length && steps[cursor.next].date <= day) {
+        cursor.value = steps[cursor.next++].value;
+      }
+      total += cursor.value;
+    }
+    return total;
+  };
+}
+
 /**
  * Daily net-worth series in base currency, from the earliest recorded event to
  * today. Investments come from price history; cash and debts are step functions
@@ -75,7 +93,7 @@ export async function computeNetWorthHistory(
   // Per-account / per-debt ascending step series (already in base currency).
   // Steps come from dated snapshots plus a final step at the row's current value
   // (from its updatedAt day) so the live balance flows into the latest points.
-  const cashByAccount = new Map<string, { date: number; value: number }[]>();
+  const cashByAccount = new Map<string, Step[]>();
   for (const s of cashSnaps) {
     const arr = cashByAccount.get(s.cashAccountId) ?? [];
     arr.push({ date: dayMsOf(s.date), value: Number(s.balance) * fx(s.cashAccount.currency) });
@@ -87,7 +105,7 @@ export async function computeNetWorthHistory(
     arr.sort((x, y) => x.date - y.date);
     cashByAccount.set(a.id, arr);
   }
-  const debtById = new Map<string, { date: number; value: number }[]>();
+  const debtById = new Map<string, Step[]>();
   for (const s of debtSnaps) {
     const arr = debtById.get(s.debtId) ?? [];
     arr.push({ date: dayMsOf(s.date), value: Number(s.amount) * fx(s.debt.currency) });
@@ -101,7 +119,7 @@ export async function computeNetWorthHistory(
   }
 
   // Pension: each fund's value (official or unit-price mark) applies from its date onward.
-  const pensionByFund = new Map<string, { date: number; value: number }[]>();
+  const pensionByFund = new Map<string, Step[]>();
   for (const v of pensionVals) {
     const arr = pensionByFund.get(v.fundId) ?? [];
     arr.push({ date: dayMsOf(v.date), value: Number(v.value) * fx(v.fund.currency) });
@@ -116,10 +134,20 @@ export async function computeNetWorthHistory(
   if (starts.length === 0) return [];
   const startMs = Math.min(...starts);
 
-  const ptr = new Map<string, number>();
-  for (const id of cashByAccount.keys()) ptr.set(`c:${id}`, -1);
-  for (const id of debtById.keys()) ptr.set(`d:${id}`, -1);
-  for (const id of pensionByFund.keys()) ptr.set(`p:${id}`, -1);
+  const liquid: Step[][] = [];
+  const credit: Step[][] = [];
+  const assets: Step[][] = [];
+  for (const [id, steps] of cashByAccount) {
+    const account = accountsById.get(id);
+    if (account?.category === "CREDIT") credit.push(steps);
+    else if (account?.category === "OTHER_ASSET") assets.push(steps);
+    else if (account?.type !== "BROKER") liquid.push(steps);
+  }
+  const cashAt = dailyTotal(liquid);
+  const creditsAt = dailyTotal(credit);
+  const assetsAt = dailyTotal(assets);
+  const debtsAt = dailyTotal(debtById.values());
+  const pensionAt = dailyTotal(pensionByFund.values());
 
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
@@ -130,40 +158,15 @@ export async function computeNetWorthHistory(
   for (; day.getTime() <= today.getTime(); day.setUTCDate(day.getUTCDate() + 1)) {
     const dayMs = day.getTime();
 
-    let cash = 0;
-    let credits = 0;
-    let otherAssets = 0;
-    for (const [id, arr] of cashByAccount) {
-      let p = ptr.get(`c:${id}`)!;
-      while (p + 1 < arr.length && arr[p + 1].date <= dayMs) p++;
-      ptr.set(`c:${id}`, p);
-      if (p < 0) continue;
-
-      const account = accountsById.get(id);
-      if (account?.category === "CREDIT") credits += arr[p].value;
-      else if (account?.category === "OTHER_ASSET") otherAssets += arr[p].value;
-      else if (account?.type !== "BROKER") cash += arr[p].value;
-    }
-
-    let debts = 0;
-    for (const [id, arr] of debtById) {
-      let p = ptr.get(`d:${id}`)!;
-      while (p + 1 < arr.length && arr[p + 1].date <= dayMs) p++;
-      ptr.set(`d:${id}`, p);
-      if (p >= 0) debts += arr[p].value;
-    }
-
-    let pension = 0;
-    for (const [id, arr] of pensionByFund) {
-      let p = ptr.get(`p:${id}`)!;
-      while (p + 1 < arr.length && arr[p + 1].date <= dayMs) p++;
-      ptr.set(`p:${id}`, p);
-      if (p >= 0) pension += arr[p].value;
-    }
-
-    const investments = invByDate.get(isoDay(day)) ?? 0;
+    const date = isoDay(day);
+    const cash = cashAt(dayMs);
+    const credits = creditsAt(dayMs);
+    const otherAssets = assetsAt(dayMs);
+    const debts = debtsAt(dayMs);
+    const pension = pensionAt(dayMs);
+    const investments = invByDate.get(date) ?? 0;
     points.push({
-      date: isoDay(day),
+      date,
       cash,
       credits,
       otherAssets,

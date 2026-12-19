@@ -44,7 +44,7 @@ async function accountNames(cookie: string) {
 
 beforeAll(async () => {
   const owner = await auth.api.createUser({ body: { email: ownerEmail, password, name: "Cache Owner" } });
-  const other = await auth.api.createUser({ body: { email: otherEmail, password, name: "Cache Other" } });
+  const other = await auth.api.createUser({ body: { email: otherEmail, password, name: "Cache Other", role: "admin" } });
   ownerId = owner.user.id;
   otherId = other.user.id;
   await prisma.user.updateMany({ where: { id: { in: [ownerId, otherId] } }, data: { mustChangePassword: false } });
@@ -222,7 +222,8 @@ test("a malformed entry is a miss, not an error", async () => {
 });
 
 test("live job state is never cached", async () => {
-  const response = await request("/api/analysis", ownerCookie);
+  const response = await request("/api/cron/jobs", otherCookie);
+  expect(response.status).toBe(200);
   expect(response.headers.get("X-Cache")).toBeNull();
 });
 

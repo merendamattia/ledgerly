@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -23,8 +24,6 @@ import { RowActions } from "@/components/row-actions";
 import { DataTable, type Column } from "@/components/data-table";
 import { MoneyAmount } from "@/components/money-amount";
 import { PrivateNumber } from "@/components/private-number";
-import { PensionChart } from "@/components/charts/pension-chart";
-import { PensionUnitChart } from "@/components/charts/pension-unit-chart";
 import { PeriodFilter, sparseWindow } from "@/components/period-filter";
 import { PeriodPerformance } from "@/components/period-performance";
 import { ChartHeader } from "@/components/chart-header";
@@ -56,6 +55,13 @@ import {
 import { parseUnitPrices } from "@/lib/pension-prices";
 import { cn } from "@/lib/utils";
 import { DatePicker } from "@/components/date-picker";
+
+const PensionChart = dynamic(() => import("@/components/charts/pension-chart").then((m) => m.PensionChart), {
+  loading: () => <Skeleton className="size-full" />,
+});
+const PensionUnitChart = dynamic(() => import("@/components/charts/pension-unit-chart").then((m) => m.PensionUnitChart), {
+  loading: () => <Skeleton className="h-[200px] w-full sm:h-[220px]" />,
+});
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 /** Official statements are month-end: default a new valuation to last month's last day. */

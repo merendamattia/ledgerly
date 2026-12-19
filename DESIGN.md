@@ -246,7 +246,7 @@ round. Borders are 1px hairlines.
   Values change only through the edit dialog, whose date becomes that day's snapshot.
 
 ### Charts
-- Recharts (shadcn Chart) and ECharts; series colors from `var(--chart-n)`, `var(--positive)`,
+- ECharts uses series colors from `var(--chart-n)`, `var(--positive)`,
   `var(--negative)`. One compact menu (`chart-menu.tsx`) per chart card; no chip rows on charts.
 - Header (`chart-header.tsx`), read top to bottom: muted title with the chart menu (the period, "YTD"; it closes on pick) on
   the same row, the figure, then the change as one sentence ("↗ +25.828 € (+292,64%) da inizio anno")
@@ -259,9 +259,6 @@ round. Borders are 1px hairlines.
   `chartFonts(el)` and colors are re-resolved when the theme class changes.
 - Every ECharts canvas is `aria-hidden`; the wrapper renders the same rows the tooltip shows as an
   `sr-only` table (`evilcharts/ui/chart-data-table.tsx`), formatted with the tooltip formatter.
-- Forecast cards (Analysis) follow the same header: the median at the horizon is the figure, the key
-  lists actual, median (dashed swatch) and mean (dotted swatch), one row of supporting figures sits
-  under the chart and the method is a muted footnote.
 - Wide data tables that are not the point of the page (the database explorer) become one card per
   row (field → value) below `md` instead of scrolling sideways.
 

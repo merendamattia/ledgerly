@@ -19,7 +19,7 @@ import type {
   CascaderLabels,
   CascaderNode,
 } from "@/components/reui/cascader/cascader-types"
-import { CascaderVirtualItems } from "@/components/reui/cascader/cascader-virtual"
+import { CascaderItems } from "@/components/reui/cascader/cascader-item"
 import {
   filterControlSizes,
   filterReadOnlyProps,
@@ -184,9 +184,8 @@ export function FilterFieldPicker<V, O>({
         <CascaderBreadcrumb />
         <CascaderEmpty />
         <CascaderList>
-          {/* WINDOWED: the picker is where scale lives and nothing here pins.
-            Below the threshold it renders what `CascaderItems` does. */}
-          <CascaderVirtualItems />
+          {/* Ledgerly lists at most five fields here, well below the 100-row threshold. */}
+          <CascaderItems />
         </CascaderList>
         <CascaderFooter />
         <CascaderStatus />

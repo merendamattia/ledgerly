@@ -7,3 +7,9 @@
 **/*.log
 .github
 **/CLAUDE.md
+**/*.test.ts
+**/*.test.tsx
+**/*.tsbuildinfo
+src/backend/test
+tmp
+.agents

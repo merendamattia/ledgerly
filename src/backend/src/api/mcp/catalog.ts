@@ -450,11 +450,9 @@ export const MCP_TOOLS: McpTool[] = [
     ],
   }),
 
-  // Insights: overview, net worth, cash flow, forecast, settings (aggregates only).
+  // Insights: overview, net worth, cash flow, settings (aggregates only).
   one("get_dashboard"),
   one("net_worth_history"),
   one("cashflow_matrix"),
-  one("get_analysis"),
-  one("refresh_analysis"),
   one("get_settings"),
 ];

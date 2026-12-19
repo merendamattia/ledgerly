@@ -115,10 +115,15 @@ export default function McpPage() {
     {
       header: t("request"),
       cell: (row) => (
-        <span className="flex flex-col whitespace-normal [overflow-wrap:anywhere]">
+        <Button
+          variant="table"
+          size={null}
+          aria-haspopup="dialog"
+          className="flex w-full flex-col items-start font-normal whitespace-normal [overflow-wrap:anywhere]"
+        >
           <span className="font-medium">{row.toolName ?? row.method}</span>
           {row.toolName ? <span className="text-xs text-muted-foreground">{row.method}</span> : null}
-        </span>
+        </Button>
       ),
     },
     { header: t("outcomeLabel"), cell: (row) => <OutcomeBadge outcome={row.outcome} /> },
@@ -183,13 +188,17 @@ export default function McpPage() {
               size="icon-sm"
               className="ms-auto"
               aria-label={t("refresh")}
+              aria-busy={logs.isFetching}
               disabled={logs.isFetching}
               onClick={() => void logs.refetch()}
             >
               {logs.isFetching ? <Spinner aria-hidden /> : <RefreshCw aria-hidden />}
             </Button>
           </div>
-          {logs.isError ? <p className="text-sm text-destructive-ink">{t("loadFailed")}</p> : null}
+          <span role="status" className="sr-only">
+            {logs.isFetching ? t("loading") : logs.isSuccess ? t("loaded") : null}
+          </span>
+          {logs.isError ? <p role="alert" className="text-sm text-destructive-ink">{t("loadFailed")}</p> : null}
           <DataTable
             columns={columns}
             data={items}

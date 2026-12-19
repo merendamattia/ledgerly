@@ -233,14 +233,19 @@ export function AdvancedSettingsCard() {
             <li>{t("setupRun")}</li>
           </ol>
           <figure className="mx-auto" style={{ width: "100%", maxWidth: 288 }}>
-            <Image
-              src="/images/iphone-wallet-automation.png"
-              alt={t("automationScreenshotAlt")}
-              width={1179}
-              height={1343}
-              sizes="(max-width: 640px) 72vw, 288px"
-              className="h-auto w-full rounded-lg border"
-            />
+            <picture>
+              <source
+                srcSet="/images/iphone-wallet-automation-640.webp 640w, /images/iphone-wallet-automation.webp 1179w"
+                sizes="(max-width: 640px) 72vw, 288px"
+              />
+              <Image
+                src="/images/iphone-wallet-automation.webp"
+                alt={t("automationScreenshotAlt")}
+                width={1179}
+                height={1343}
+                className="h-auto w-full rounded-lg border"
+              />
+            </picture>
             <figcaption className="mt-2 text-xs leading-5 text-muted-foreground">{t("automationScreenshotCaption")}</figcaption>
           </figure>
           <Alert className="border-primary/25 bg-muted/35">

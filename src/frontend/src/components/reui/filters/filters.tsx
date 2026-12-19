@@ -3,7 +3,6 @@
 import { XIcon } from "lucide-react"
 
 import * as React from "react"
-import { FiltersAdvanced } from "@/components/reui/filters/filters-advanced"
 import { FiltersBuilder } from "@/components/reui/filters/filters-builder"
 import { FilterChip } from "@/components/reui/filters/filters-chip"
 import {
@@ -83,7 +82,6 @@ import type {
   FilterDraft,
   FilterDraftStep,
   FilterEditor,
-  FilterEmptyStateContext,
   FilterField,
   FilterLabels,
   FilterQuery,
@@ -171,27 +169,6 @@ export interface FiltersProps<V = unknown, O = unknown> {
   editors?: FilterEditorRegistry
 
   /**
-   * Which chrome draws the query. `"basic"` is the flat chip row, joined by an
-   * implicit AND and drawing no combinator, because a chip row has nowhere to
-   * put a parenthesis, and it draws a nested rule at any depth as a flat chip.
-   */
-  variant?: "basic" | "advanced"
-  /** Where the advanced builder lives. `"inline"` renders the panel in place. */
-  advancedMode?: "popover" | "inline"
-  /**
-   * Where the panel sits against its trigger. Stating it settles a twin split:
-   * on overflow Base UI flips edges, Radix only shifts along the axis.
-   */
-  advancedAlign?: "start" | "center" | "end"
-  /**
-   * Whether the advanced builder's rows can be REORDERED. Off by default: a
-   * move changes nothing about what the query MEANS, and costs a grip on every
-   * row plus a gesture a touch screen starts by accident. On, drag and
-   * Alt+Arrow move any row but the lone root.
-   */
-  reorderable?: boolean
-
-  /**
    * The density of the whole bar, chips included. TWO RUNGS and no `lg`,
    * resolved through `filterControlSizes` to whatever the ACTIVE STYLE calls
    * that rung (nova 7/8, sera 9/10, mira 6/7, maia and luma 8/9, lyra and rhea
@@ -215,12 +192,6 @@ export interface FiltersProps<V = unknown, O = unknown> {
     query: FilterQuery<V>,
     details: FilterChangeDetails<V, O>
   ) => boolean | void
-
-  /**
-   * Offers "Convert to advanced filter" in every chip's kebab; its presence IS
-   * the switch, since `variant` belongs to the consumer. Not drawn in advanced.
-   */
-  onConvertToAdvanced?: () => void
 
   /**
    * Classes for the dropdown MENUS and the field PICKER panel, one prop each
@@ -248,12 +219,6 @@ export interface FiltersProps<V = unknown, O = unknown> {
 
   renderValue?: (context: FilterValueDisplayContext<V, O>) => React.ReactNode
   renderChip?: (rule: FilterRule<V>) => React.ReactNode
-  /**
-   * Replaces the advanced builder's empty state, which exists at all because a
-   * builder with no rows is a footer floating in blank space. `null` for none.
-   */
-  renderEmpty?: (context: FilterEmptyStateContext) => React.ReactNode
-
   className?: string
   children?: React.ReactNode
 }
@@ -266,15 +231,10 @@ export function Filters<V = unknown, O = unknown>({
   labels: labelsProp,
   operatorLabels: operatorLabelsProp,
   editors: editorsProp,
-  variant = "basic",
-  advancedMode = "popover",
-  advancedAlign = "start",
-  reorderable = false,
   size = "default",
   disabled = false,
   readOnly = false,
   onBeforeQueryChange,
-  onConvertToAdvanced,
   menuClassName,
   fieldPickerClassName,
   pathCollapse = "none",
@@ -283,7 +243,6 @@ export function Filters<V = unknown, O = unknown>({
   showClear = false,
   renderValue,
   renderChip,
-  renderEmpty,
   className,
   children,
 }: FiltersProps<V, O>) {
@@ -858,10 +817,8 @@ export function Filters<V = unknown, O = unknown>({
       size,
       disabled,
       readOnly,
-      variant,
       menuClassName,
       fieldPickerClassName,
-      convertToAdvanced: onConvertToAdvanced,
       pathCollapse,
       maxPathSegments,
       resolveOperators,
@@ -904,10 +861,8 @@ export function Filters<V = unknown, O = unknown>({
       size,
       disabled,
       readOnly,
-      variant,
       menuClassName,
       fieldPickerClassName,
-      onConvertToAdvanced,
       pathCollapse,
       maxPathSegments,
       resolveOperators,
@@ -949,8 +904,8 @@ export function Filters<V = unknown, O = unknown>({
   )
 
   const renderContext = React.useMemo(
-    () => ({ renderValue, renderChip, renderEmpty }),
-    [renderValue, renderChip, renderEmpty]
+    () => ({ renderValue, renderChip }),
+    [renderValue, renderChip]
   )
 
   return (
@@ -961,22 +916,13 @@ export function Filters<V = unknown, O = unknown>({
         <FilterRenderContext.Provider value={renderContext as never}>
           <FilterRowStateProvider value={rowStateStore}>
             <FilterFocusContext.Provider value={focusStore}>
-              {children ??
-                (variant === "advanced" ? (
-                  <FiltersAdvanced<V, O>
-                    mode={advancedMode}
-                    align={advancedAlign}
-                    trigger={trigger}
-                    reorderable={reorderable}
-                    className={className}
-                  />
-                ) : (
-                  <FiltersRow
-                    trigger={trigger}
-                    showClear={showClear}
-                    className={className}
-                  />
-                ))}
+              {children ?? (
+                <FiltersRow
+                  trigger={trigger}
+                  showClear={showClear}
+                  className={className}
+                />
+              )}
             </FilterFocusContext.Provider>
           </FilterRowStateProvider>
         </FilterRenderContext.Provider>
@@ -1210,11 +1156,6 @@ export {
   FilterValuePopover,
   useFilterRuleDisplay,
 } from "@/components/reui/filters/filters-chip"
-export {
-  FiltersAdvanced,
-  FiltersAdvancedPanel,
-  FilterAdvancedRow,
-} from "@/components/reui/filters/filters-advanced"
 export {
   FiltersBuilder,
   FilterFieldPicker,

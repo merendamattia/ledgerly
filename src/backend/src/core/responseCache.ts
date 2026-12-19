@@ -23,7 +23,6 @@ const REDIS_BUDGET_MS = 150;
 // Live job state, admin tools and secrets are read fresh every time.
 const UNCACHED = [
   "/api/mcp",
-  "/api/analysis",
   "/api/cron",
   "/api/database",
   "/api/users",

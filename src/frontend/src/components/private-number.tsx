@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { usePrivacyMode } from "@/components/privacy-mode";
 import { useCallback, useMemo } from "react";
@@ -17,6 +18,7 @@ export function PrivateNumber({
   placeholder?: string;
   className?: string;
 }) {
+  const t = useTranslations("common");
   const { shouldHidePrivateNumbers } = usePrivacyMode();
 
   return (
@@ -26,7 +28,8 @@ export function PrivateNumber({
         shouldHidePrivateNumbers && "select-none blur-[3px]",
         className,
       )}
-      aria-label={shouldHidePrivateNumbers ? "Hidden amount" : undefined}
+      role={shouldHidePrivateNumbers ? "img" : undefined}
+      aria-label={shouldHidePrivateNumbers ? t("hiddenAmount") : undefined}
       suppressHydrationWarning
     >
       {shouldHidePrivateNumbers ? placeholder : text}

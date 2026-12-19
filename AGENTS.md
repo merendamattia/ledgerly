@@ -16,7 +16,7 @@ Review available skills and use those relevant to the task. Skills live in `.age
 | [Development](docs/development.md) | Bun setup, migrations, commands, tests and CI validation |
 | [Architecture](docs/architecture.md) | Backend/frontend boundaries, providers, caches and job ownership |
 | [Deployment](docs/deployment.md) | Environment, services, schedules and operations |
-| [Integrations](docs/integrations.md), [Analysis](docs/analysis.md), [Recurring transactions](docs/recurring-transactions.md) | Feature contracts, limitations and recovery |
+| [Integrations](docs/integrations.md), [Recurring transactions](docs/recurring-transactions.md) | Feature contracts, limitations and recovery |
 | [CONTRIBUTING](CONTRIBUTING.md) | Contribution process, commits and PRs targeting `develop` |
 | [PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md) | Product principles and canonical interface design system |
 | [Backend](src/backend/src), [Prisma](src/backend/prisma) | Hono API, services, repositories, schema and migrations |
@@ -29,7 +29,7 @@ Review available skills and use those relevant to the task. Skills live in `.age
 - Keep frontend data access behind the backend and typed RPC/hooks. Keep backend dependencies
   one-way: routes → services → repositories → core/db. Prisma queries belong in repositories.
 - Keep market-provider access in backend market services; price reads use Redis → PostgreSQL.
-  Preserve persisted-only forecast reads and worker ownership of durable queued work. See the
+  Preserve worker ownership of durable queued work. See the
   [architecture exceptions and boundaries](docs/architecture.md#providers-and-cache-boundaries).
 - Evolve the database through Prisma migrations (`bun run db:migrate`), never `db push`.
 - Record new behavior, setup/configuration, architecture and recovery knowledge in the matching

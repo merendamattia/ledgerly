@@ -73,11 +73,10 @@ async function tickerSources(userId: string): Promise<ReturnSource[]> {
   const tickerIds = [...new Set(holdings.map((h) => h.tickerId))];
   if (tickerIds.length === 0) return [];
 
-  const [allTxs, prices] = await Promise.all([
-    investmentTransactionRepository.listAll(userId),
+  const [txs, prices] = await Promise.all([
+    investmentTransactionRepository.listAll(userId, tickerIds),
     priceRepository.seriesByTickerIds(tickerIds),
   ]);
-  const txs = allTxs.filter((tx) => tickerIds.includes(tx.tickerId));
   if (txs.length === 0) return [];
 
   const txByTicker = new Map<string, typeof txs>();

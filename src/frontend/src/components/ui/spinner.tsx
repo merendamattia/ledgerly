@@ -1,10 +1,12 @@
+import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Loader2Icon } from "lucide-react"
 
 /** Renders an accessible loading spinner icon. */
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
+  const t = useTranslations("common")
   return (
-    <Loader2Icon role="status" aria-label="Loading" className={cn("size-4 animate-spin", className)} {...props} />
+    <Loader2Icon role="status" aria-label={t("loading")} className={cn("size-4 animate-spin", className)} {...props} />
   )
 }
 

@@ -6,7 +6,7 @@
 
 | Area | Implementation |
 | --- | --- |
-| Frontend | Next.js App Router, React, TanStack Query, Base UI-based shadcn/ui, Recharts/ECharts, next-intl |
+| Frontend | Next.js App Router, React, TanStack Query, Base UI-based shadcn/ui, ECharts, next-intl |
 | Backend | Hono typed RPC, Better Auth, Zod, Prisma 7 with pg adapter, PostgreSQL |
 | Background/cache | BullMQ, Redis via ioredis, croner scheduler |
 | Tooling | Bun workspaces, Bun tests, TypeScript |
@@ -58,8 +58,7 @@ after 15 minutes and price-history writes invalidate them.
 FX lookups are Redis-first, then PostgreSQL, with a 12-hour latest-rate cache. Unlike the price
 read path, the general `getFxRate` helper can backfill on a cold database miss, and historical FX
 lookup can fall back to latest. Keep this exception explicit when diagnosing provider traffic;
-do not claim all backend reads are universally provider-free. Forecast workers instead use
-persisted-only FX helpers and do not backfill through a provider.
+do not claim all backend reads are universally provider-free.
 
 ### Response cache
 
@@ -85,23 +84,21 @@ Version keys never expire, so Redis must not evict keys (see [Deployment](deploy
 `GET /api/settings/release` stays outside this cache: the backend memoizes the release per
 process, so it changes exactly with the deploy.
 
-Yahoo/Frankfurter calls stay in backend market services. Wallet normalization and forecast
-interpretation use separate OpenAI adapters in backend services; see [Integrations](integrations.md)
-and [Analysis](analysis.md) for what data each sends.
+Yahoo/Frankfurter calls stay in backend market services. Only the Wallet worker calls OpenAI.
+See [Integrations](integrations.md) for what data it sends.
 
 ## Scheduled and queued work
 
 The API process hosts the croner scheduler and tracks scheduled/manual runs in PostgreSQL.
-Price/FX backfills, daily snapshots and recurring generation are scheduled handlers. The weekly
-forecast handler is a producer that enqueues one durable job per user; it does not compute forecasts.
+Price/FX backfills, daily snapshots and recurring generation are scheduled handlers.
 See [Deployment schedules](deployment.md#scheduled-operations) for keys and times.
 
-BullMQ backed by `REDIS_URL` is the delivery authority for Wallet imports, financial forecasts and
-interpretations. PostgreSQL stores durable business state and results. A separate worker process
+BullMQ backed by `REDIS_URL` delivers Wallet imports.
+PostgreSQL stores durable business state and results. A separate worker process
 claims and executes jobs with guarded transitions; API/page requests only persist/enqueue work.
 Queue names include `APP_ENV`. Recovery re-enqueues durable queued work and reconciles interrupted
 runs; keep PostgreSQL and Redis distinct from ephemeral UI/query caches.
 
 Recurring edits and generation share a PostgreSQL row lock and update booked movements and
-progress atomically. This is a separate mechanism from BullMQ forecast/import delivery; see
+progress atomically. This is a separate mechanism from BullMQ Wallet delivery; see
 [Recurring transactions](recurring-transactions.md) for schedule semantics and recovery safeguards.
