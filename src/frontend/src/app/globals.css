@@ -244,8 +244,34 @@
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  }
+
+  /* Keep the final content, progress labels and focus indicators stationary. */
+  .animate-fu, .animate-grow {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
+
+  .animate-spin, .animate-pulse {
+    animation: none !important;
+  }
+
+  /* shadcn popups retain their fade, without sliding or zooming. */
+  [data-open], [data-closed] {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+  }
+
+  [data-side]:is([data-starting-style], [data-ending-style]) {
+    translate: none !important;
+  }
+
+  [class*="transition"] {
+    transition-property: color, background-color, border-color, opacity !important;
+    transition-duration: 100ms !important;
   }
 }

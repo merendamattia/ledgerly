@@ -1,5 +1,6 @@
 {
   "common": {
+    "hiddenAmount": "Hidden amount",
     "nextYear": "Next year",
     "previousYear": "Previous year",
     "add": "Add",
@@ -68,6 +69,8 @@
     "more": "More",
     "primary": "Primary",
     "workspace": "Workspace",
+    "sidebar": "Sidebar",
+    "sidebarDescription": "Choose a section of Ledgerly.",
     "toggleSidebar": "Toggle sidebar",
     "skipContent": "Skip to content",
     "portfolio": "Portfolio",
@@ -1184,6 +1187,8 @@
     "appRevoked": "App disconnected"
   },
   "mcpLogs": {
+    "loading": "Loading MCP log…",
+    "loaded": "MCP log loaded.",
     "title": "MCP audit log",
     "description": "One row per MCP request: tool, arguments, outcome, client, IP address and timing. Refused requests of your tokens are listed too.",
     "time": "Time",

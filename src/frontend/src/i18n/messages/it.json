@@ -1,5 +1,6 @@
 {
   "common": {
+    "hiddenAmount": "Importo nascosto",
     "nextYear": "Anno successivo",
     "previousYear": "Anno precedente",
     "add": "Aggiungi",
@@ -67,6 +68,8 @@
     "more": "Altro",
     "primary": "Principale",
     "workspace": "Area di lavoro",
+    "sidebar": "Barra laterale",
+    "sidebarDescription": "Scegli una sezione di Ledgerly.",
     "toggleSidebar": "Mostra o nascondi la barra laterale",
     "skipContent": "Vai al contenuto",
     "portfolio": "Portafoglio",
@@ -1183,6 +1186,8 @@
     "appRevoked": "App scollegata"
   },
   "mcpLogs": {
+    "loading": "Caricamento del registro MCP…",
+    "loaded": "Registro MCP caricato.",
     "title": "Registro attività MCP",
     "description": "Una riga per ogni richiesta MCP: tool, argomenti, esito, client, indirizzo IP e tempi. Sono incluse anche le richieste rifiutate dei tuoi token.",
     "time": "Ora",

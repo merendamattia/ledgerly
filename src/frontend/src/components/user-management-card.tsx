@@ -119,8 +119,8 @@ export function UserManagementCard() {
               </div>
             ))}
             {users.isLoading ? (
-              <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-                <Spinner /> {t("loading")}
+              <div role="status" className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
+                <Spinner aria-hidden /> {t("loading")}
               </div>
             ) : null}
             {!users.isLoading && (users.data ?? []).length === 0 ? (

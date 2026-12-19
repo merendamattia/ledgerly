@@ -188,13 +188,17 @@ export default function McpPage() {
               size="icon-sm"
               className="ms-auto"
               aria-label={t("refresh")}
+              aria-busy={logs.isFetching}
               disabled={logs.isFetching}
               onClick={() => void logs.refetch()}
             >
               {logs.isFetching ? <Spinner aria-hidden /> : <RefreshCw aria-hidden />}
             </Button>
           </div>
-          {logs.isError ? <p className="text-sm text-destructive-ink">{t("loadFailed")}</p> : null}
+          <span role="status" className="sr-only">
+            {logs.isFetching ? t("loading") : logs.isSuccess ? t("loaded") : null}
+          </span>
+          {logs.isError ? <p role="alert" className="text-sm text-destructive-ink">{t("loadFailed")}</p> : null}
           <DataTable
             columns={columns}
             data={items}
