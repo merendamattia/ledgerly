@@ -317,18 +317,6 @@ export type FilterEditorRef<V = unknown, O = unknown> =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   | FilterEditor<any, any>
 
-/** Context for a custom builder empty state. Its actions ARE the footer's. */
-export interface FilterEmptyStateContext {
-  labels: FilterLabels
-  /** The bar is locked. A custom state should not offer an action here. */
-  readOnly: boolean
-  /** Which box the builder is in, for a state that wants to be denser inline. */
-  mode: "popover" | "inline"
-  /** Appends a condition and opens its attribute picker. */
-  addFilter: () => void
-  addGroup: () => void
-}
-
 export interface FilterValueDisplayContext<V = unknown, O = unknown> {
   value: V | undefined
   /** `value` normalised to an array, so callbacks never re-derive it. */
@@ -470,8 +458,6 @@ export interface FilterLabels {
   combinatorLabel: (word: string) => string
   duplicate: string
   negate: string
-  /** Chip kebab's route into the builder. Needs `onConvertToAdvanced`. */
-  convertToAdvanced: string
   remove: string
   /** Names a chip's menu button. The builder's row menu reads the same key. */
   chipMenu: (fieldLabel: string) => string

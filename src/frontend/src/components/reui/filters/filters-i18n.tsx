@@ -63,7 +63,6 @@ export const DEFAULT_FILTER_LABELS: FilterLabels = {
   combinatorLabel: (word) => `${word}, change combinator`,
   duplicate: "Duplicate",
   negate: "Negate",
-  convertToAdvanced: "Advanced editor",
   remove: "Remove",
   chipMenu: (fieldLabel) => `${fieldLabel} filter options`,
   filtersLabel: "Filters",

@@ -5,6 +5,11 @@
 Ledgerly uses Bun workspaces with a root `bun.lock`. Bun **1.4** or newer is required; CI pins **1.4.5**.
 Application dependencies are installed with Bun; Python is used only for Git hooks.
 
+The frontend vendors shadcn 4.11.0's `dist/tailwind.css` with its MIT notice in
+`src/frontend/src/app/shadcn.css`. Refresh both together when updating the style.
+Keep the ReUI patches when refreshing registry components. Ledgerly uses the chip row
+and plain field list. The advanced builder, drag handlers and virtual field list are omitted.
+
 ## Local setup
 
 Requirements: Bun, Docker with Compose, and Git. Run these from the repository root:

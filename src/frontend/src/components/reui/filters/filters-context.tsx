@@ -9,7 +9,6 @@ import type {
   FilterDraftStep,
   FilterEditor,
   FilterEditorRegistry,
-  FilterEmptyStateContext,
   FilterField,
   FilterIndex,
   FilterLabels,
@@ -54,22 +53,12 @@ export interface FilterActionsContextValue<V = unknown, O = unknown> {
   /** Readable and navigable, but not changeable. See `isFilterLocked`. */
   readOnly: boolean
 
-  /** Which chrome is drawing, so a chip kebab can hide its convert row. */
-  variant: "basic" | "advanced"
-
   /** Consumer classes for the menus and the field picker, merged AFTER the
    *  primitive's own defaults so a consumer `w-*` wins through tailwind-merge
    *  rather than on source order. On the context: four chromes mount the same
    *  menu, and a per-chrome prop is set in four places and missed in a fifth. */
   menuClassName: string | undefined
   fieldPickerClassName: string | undefined
-
-  /** Turns on the chip kebab's "Convert to advanced filter" row: present means
-   *  offered. A callback with no boolean beside it, since only the consumer
-   *  can switch chromes. Changes no query, so it skips the mutation boundary,
-   *  which is safe only because it is handed no setter: a consumer's handler
-   *  has no route to the query at all. */
-  convertToAdvanced: (() => void) | undefined
 
   /** Path shortening, published so BOTH chromes render the same path. */
   pathCollapse: FilterPathCollapse
@@ -278,7 +267,6 @@ export function useFilterState<V = unknown>(): FilterStateContextValue<V> {
 export interface FilterRenderContextValue<V = unknown, O = unknown> {
   renderValue?: (context: FilterValueDisplayContext<V, O>) => React.ReactNode
   renderChip?: (rule: FilterRule<V>) => React.ReactNode
-  renderEmpty?: (context: FilterEmptyStateContext) => React.ReactNode
 }
 
 const FilterRenderContext = React.createContext<FilterRenderContextValue>({})
