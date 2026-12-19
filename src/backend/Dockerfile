@@ -44,13 +44,12 @@ FROM oven/bun:1.4-alpine AS runtime
 RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
+# Keep the large dependency layer reusable across source-only changes.
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/src/backend/node_modules ./src/backend/node_modules
 COPY src/backend ./src/backend
 # Push notifications reuse the canonical localized catalogs from the frontend.
 COPY src/frontend/src/i18n ./src/frontend/src/i18n
-# Copied AFTER the source: node_modules is dockerignored, so the source COPY
-# never shadows it.
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/src/backend/node_modules ./src/backend/node_modules
 # Release notes served by /api/settings/release: the CHANGELOG.md of the commit being built.
 # Last, so a release-only commit reuses every layer above.
 COPY CHANGELOG.md ./CHANGELOG.md

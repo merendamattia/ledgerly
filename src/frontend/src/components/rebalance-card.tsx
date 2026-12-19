@@ -4,13 +4,6 @@ import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from "recharts";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
 import {
   EChartsPieChart,
   type ChartConfig as EvilChartConfig,
@@ -457,12 +450,11 @@ function RebalanceDetailDialog({
   onEdit: () => void;
 }) {
   const tr = useTranslations("rebalance");
-  const { privateText } = usePrivateNumberFormatter();
   const target = row.targetValue ?? row.value;
   const trade = target - row.value; // > 0 → buy, < 0 → sell
   const onTarget = Math.abs(trade) < 1;
 
-  const chartConfig = { value: { label: tr("value"), color: "var(--chart-1)" } } satisfies ChartConfig;
+  const maximum = Math.max(row.value, target);
   const chartData = [
     { label: tr("current"), value: row.value, fill: "var(--chart-1)" },
     { label: tr("target"), value: target, fill: "var(--chart-3)" },
@@ -545,35 +537,24 @@ function RebalanceDetailDialog({
           ))}
         </div>
 
-        <ChartContainer config={chartConfig} className="h-[120px] w-full">
-          <BarChart data={chartData} layout="vertical" margin={{ left: 4, right: 64 }}>
-            <YAxis
-              type="category"
-              dataKey="label"
-              tickLine={false}
-              axisLine={false}
-              width={58}
-              tick={{ fontSize: 12 }}
-            />
-            <XAxis type="number" hide />
-            <ChartTooltip
-              content={
-                <ChartTooltipContent formatter={(v) => privateText(formatMoney(Number(v), currency))} />
-              }
-            />
-            <Bar dataKey="value" radius={5} barSize={24}>
-              {chartData.map((c) => (
-                <Cell key={c.label} fill={c.fill} />
-              ))}
-              <LabelList
-                dataKey="value"
-                position="right"
-                className="fill-foreground font-mono text-xs tabular-nums"
-                formatter={(v: ReactNode) => privateText(formatMoney(Number(v), currency))}
-              />
-            </Bar>
-          </BarChart>
-        </ChartContainer>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 rounded-xl bg-muted/25 p-3 text-xs">
+          {chartData.map(({ label, value, fill }) => (
+            <Fragment key={label}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="col-span-2 grid grid-cols-subgrid items-center">
+                <Hint label={<MoneyAmount value={value} currency={currency} />}>
+                  <span className="flex h-6 items-center" aria-hidden="true">
+                    <span
+                      className="h-full rounded-[3px]"
+                      style={{ width: `${maximum > 0 ? (value / maximum) * 100 : 0}%`, backgroundColor: fill }}
+                    />
+                  </span>
+                </Hint>
+                <MoneyAmount value={value} currency={currency} className="text-right" />
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onEdit}>

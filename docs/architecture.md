@@ -6,7 +6,7 @@
 
 | Area | Implementation |
 | --- | --- |
-| Frontend | Next.js App Router, React, TanStack Query, Base UI-based shadcn/ui, Recharts/ECharts, next-intl |
+| Frontend | Next.js App Router, React, TanStack Query, Base UI-based shadcn/ui, ECharts, next-intl |
 | Backend | Hono typed RPC, Better Auth, Zod, Prisma 7 with pg adapter, PostgreSQL |
 | Background/cache | BullMQ, Redis via ioredis, croner scheduler |
 | Tooling | Bun workspaces, Bun tests, TypeScript |

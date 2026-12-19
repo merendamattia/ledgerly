@@ -246,7 +246,7 @@ round. Borders are 1px hairlines.
   Values change only through the edit dialog, whose date becomes that day's snapshot.
 
 ### Charts
-- Recharts (shadcn Chart) and ECharts; series colors from `var(--chart-n)`, `var(--positive)`,
+- ECharts uses series colors from `var(--chart-n)`, `var(--positive)`,
   `var(--negative)`. One compact menu (`chart-menu.tsx`) per chart card; no chip rows on charts.
 - Header (`chart-header.tsx`), read top to bottom: muted title with the chart menu (the period, "YTD"; it closes on pick) on
   the same row, the figure, then the change as one sentence ("↗ +25.828 € (+292,64%) da inizio anno")

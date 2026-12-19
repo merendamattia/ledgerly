@@ -6,12 +6,10 @@ WORKDIR /app
 COPY package.json bun.lock ./
 COPY src/backend/package.json ./src/backend/package.json
 COPY src/frontend/package.json ./src/frontend/package.json
-RUN bun install --frozen-lockfile
-# Backend source is needed for the typed RPC import + its generated Prisma types.
-COPY src/backend ./src/backend
+# Backend imports are type-only. CI validates them with the generated client.
+# Keep the server source and Prisma generation out of this build cache key.
+RUN bun install --frozen-lockfile --filter ledgerly-frontend
 COPY src/frontend ./src/frontend
-WORKDIR /app/src/backend
-RUN bun run db:generate
 WORKDIR /app/src/frontend
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
@@ -22,7 +20,7 @@ ENV NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL=$NEXT_PUBLIC_APPLE_PAY_SHORTCUT_URL
 RUN NEXT_SKIP_TYPECHECK=1 bun run build && \
     cd .next/standalone/node_modules/.bun && rm -rf @img+sharp-* sharp@*
 
-# Runtime ships only the traced standalone server (no node_modules, no sources).
+# Runtime ships the standalone server with its traced dependencies.
 FROM alpine:3.23 AS runtime
 RUN apk add --no-cache nodejs icu-data-full && addgroup -S bun && adduser -S -G bun bun
 WORKDIR /app
