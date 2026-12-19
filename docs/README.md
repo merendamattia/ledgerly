@@ -7,7 +7,6 @@ Start with the [product overview](../README.md), then choose the guide for your 
 | [Getting started](getting-started.md) | Installation choices, sign-in and first financial records |
 | [Deployment](deployment.md) | Production services, environment configuration, schedules and operations |
 | [Integrations](integrations.md) | Supported imports, Apple Wallet, personal tokens and notifications |
-| [Analysis](analysis.md) | Forecast controls, methodology, data quality and limitations |
 | [Recurring transactions](recurring-transactions.md) | Rule edits, generation guarantees and reviewed duplicate recovery |
 | [Development](development.md) | Local setup, migrations, commands, tests and CI |
 | [Architecture](architecture.md) | Application boundaries, providers, caching and background work |

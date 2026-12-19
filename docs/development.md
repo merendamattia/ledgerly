@@ -44,7 +44,7 @@ credentials; see [Getting started](getting-started.md) for onboarding and financ
 The frontend defaults to the local backend; if overriding public frontend settings, configure
 `src/frontend/.env.local`. A backend-only environment file is not loaded by the frontend.
 
-OpenAI is needed for Wallet normalization and optional forecast interpretation, not for ordinary
+OpenAI is needed for Wallet normalization, not for ordinary
 manual bookkeeping. Configure it on the worker as described in [Deployment](deployment.md).
 
 ## Commands and migrations
@@ -116,10 +116,16 @@ docker build -f src/backend/Dockerfile .
 docker build -f src/frontend/Dockerfile --build-arg NEXT_PUBLIC_API_URL=http://localhost:3001 .
 ```
 
-Both images run on `oven/bun:1.4-slim` as the non-root `bun` user. The frontend ships only the
-Next.js standalone server (`bun server.js`); the backend installs its production dependencies alone
-(`--production --omit peer --filter ledgerly-backend`), with Prisma kept for `migrate deploy`.
-Measured on 2026-12-05: frontend 2.12 GB → 358 MB, backend 2.09 GB → 806 MB.
+Both production images run as the non-root `bun` user. Bun builds both workspaces.
+The API and worker share a Bun Alpine image with OpenSSL, the generated PostgreSQL
+client and Prisma's migration engine. Use the development workspace for Prisma Studio,
+client generation and local database tooling. The API applies migrations and seeds before
+the worker starts. After dependency upgrades, verify deploy, seed and worker startup
+against fresh PostgreSQL and Redis instances.
+
+The frontend runs the Next.js standalone server on Alpine Node.js with full ICU data for
+Italian and English. Compress public images before committing them. Runtime image
+optimization is disabled so the image can omit Sharp and its native libraries.
 
 For local/CI Compose builds, create the capped BuildKit builder once:
 

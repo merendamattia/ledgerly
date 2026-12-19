@@ -218,33 +218,6 @@ function projectSnapshots(parent: "cashAccount" | "debt", value: "balance" | "am
 const sampled = (dayKey: string) => (rows: Row[], _scopes: readonly string[], args: Row) =>
   sampleSeries(rows, args, (row) => row[dayKey]);
 
-/** The forecast's headline numbers and percentile bands per year, instead of 240 months × 9 statistics. */
-function projectAnalysis(data: Row, _scopes: readonly string[], args: Row) {
-  const forecast = data.forecast;
-  if (!forecast) return data;
-  const { series = {}, contributions = {}, ...payload } = forecast.payload ?? {};
-  const band = (points: Row[]) =>
-    sampleSeries(points ?? [], args, (point) => point.date).map(({ date, p10, p50, p90, mean }) => ({ date, p10, p50, p90, mean }));
-  return {
-    generation: data.generation,
-    previousAnalysis: data.previousAnalysis,
-    forecast: {
-      generatedAt: forecast.generatedAt,
-      dataCutoff: forecast.dataCutoff,
-      effectiveLookbackMonths: forecast.effectiveLookbackMonths,
-      observationMonths: forecast.observationMonths,
-      simulationCount: forecast.simulationCount,
-      maxHorizonMonths: forecast.maxHorizonMonths,
-      analysis: forecast.analysis,
-      ...payload,
-      series: Object.fromEntries(Object.entries(series).map(([name, points]) => [name, band(points as Row[])])),
-      contributions: Object.fromEntries(
-        Object.entries(contributions).map(([name, points]) => [name, sampleSeries((points as Row[]) ?? [], args, (point) => point.date)]),
-      ),
-    },
-  };
-}
-
 /** The `csv` argument of an import, with the header and a sample row as its example. */
 const csv = (example: string) =>
   z.object({
@@ -334,14 +307,12 @@ export const ROUTES: McpRoute[] = [
   t("wealth", "read", "list_pillars", "GET", "/pillars", "The four portfolio pillars and their assets."),
   t("wealth", "write", "set_pillar", "PUT", "/pillars/:position", "Configure the pillar at a position (1-4).", { body: upsertPillarSchema }),
 
-  // Insights: dashboards, matrices, forecasts, settings (notifications are Activity: they carry movements).
+  // Insights: dashboards, matrices, settings (notifications are Activity: they carry movements).
   t("insights", "read", "get_dashboard", "GET", "/dashboard", "Overview: net worth, monthly cash flow series for the last N months, allocation.", { query: dashboardQuerySchema, project: projectDashboard }),
   t("insights", "read", "net_worth_history", "GET", "/dashboard/networth-history", "Net worth and its parts over time (default one point per month).", { shape: seriesShape("month"), project: sampled("date") }),
   t("wealth", "read", "asset_matrix", "GET", "/dashboard/asset-matrix", "Month-by-account matrix of asset and debt values (names each account and position, so it is Wealth)."),
   t("wealth", "read", "asset_return_matrix", "GET", "/dashboard/asset-return-matrix", "Month-by-asset matrix of returns (names each asset, so it is Wealth)."),
   t("insights", "read", "cashflow_matrix", "GET", "/dashboard/cashflow-matrix", "Month-by-category matrix of income and expenses."),
-  t("insights", "read", "get_analysis", "GET", "/analysis", "Latest financial forecast: headline numbers, assumptions, interpretation and p10/p50/p90/mean bands (default one point per year of horizon).", { shape: seriesShape("year"), project: projectAnalysis }),
-  t("insights", "write", "refresh_analysis", "POST", "/analysis/refresh", "Queue a new financial forecast."),
   t("activity", "read", "list_notifications", "GET", "/notifications", "Notifications, newest first, with the unread count.", { project: (data: Row) => ({ ...data, items: data.items?.map(({ url: _url, createdAt, ...item }: Row) => ({ ...item, date: createdAt })) }) }),
   t("activity", "write", "mark_notification_read", "PATCH", "/notifications/:id/read", "Mark one notification read."),
   t("activity", "write", "mark_all_notifications_read", "POST", "/notifications/read-all", "Mark every notification read."),

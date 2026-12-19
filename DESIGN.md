@@ -259,9 +259,6 @@ round. Borders are 1px hairlines.
   `chartFonts(el)` and colors are re-resolved when the theme class changes.
 - Every ECharts canvas is `aria-hidden`; the wrapper renders the same rows the tooltip shows as an
   `sr-only` table (`evilcharts/ui/chart-data-table.tsx`), formatted with the tooltip formatter.
-- Forecast cards (Analysis) follow the same header: the median at the horizon is the figure, the key
-  lists actual, median (dashed swatch) and mean (dotted swatch), one row of supporting figures sits
-  under the chart and the method is a muted footnote.
 - Wide data tables that are not the point of the page (the database explorer) become one card per
   row (field → value) below `md` instead of scrolling sideways.
 

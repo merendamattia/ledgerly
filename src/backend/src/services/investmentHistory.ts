@@ -4,10 +4,6 @@ import { priceRepository } from "../repositories/price.ts";
 import { getFxRate } from "./market/fx.ts";
 
 type FxRateResolver = (base: string, quote: string) => Promise<number>;
-type InvestmentHistoryOptions = {
-  priceBackedOnly?: boolean;
-  tickerIds?: readonly string[];
-};
 
 export interface PortfolioPoint {
   date: string; // yyyy-mm-dd
@@ -32,30 +28,15 @@ function isoDay(d: Date): string {
 export async function computeInvestmentHistory(
   userId: string,
   resolveFxRate: FxRateResolver = getFxRate,
-  options: InvestmentHistoryOptions = {},
 ): Promise<PortfolioPoint[]> {
-  const [allTransactions, baseCurrency] = await Promise.all([
+  const [txs, baseCurrency] = await Promise.all([
     investmentTransactionRepository.listAll(userId),
     settingsRepository.baseCurrency(userId),
   ]);
-  const includedTickerIds = options.tickerIds ? new Set(options.tickerIds) : null;
-  const candidateTransactions = allTransactions.filter(
-    (transaction) =>
-      (!includedTickerIds || includedTickerIds.has(transaction.tickerId)) &&
-      (!options.priceBackedOnly || transaction.ticker.provider !== "manual"),
-  );
-  if (candidateTransactions.length === 0) return [];
-
-  const candidateTickerIds = [
-    ...new Set(candidateTransactions.map((transaction) => transaction.tickerId)),
-  ];
-  const prices = await priceRepository.seriesByTickerIds(candidateTickerIds);
-  const pricedTickerIds = new Set(prices.map((price) => price.tickerId));
-  const txs = options.priceBackedOnly
-    ? candidateTransactions.filter((transaction) => pricedTickerIds.has(transaction.tickerId))
-    : candidateTransactions;
   if (txs.length === 0) return [];
   const tickerIds = [...new Set(txs.map((transaction) => transaction.tickerId))];
+
+  const prices = await priceRepository.seriesByTickerIds(tickerIds);
 
   // ticker -> currency, and current FX per currency.
   const currencyOf = new Map<string, string>();

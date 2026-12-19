@@ -234,7 +234,7 @@ export function AdvancedSettingsCard() {
           </ol>
           <figure className="mx-auto" style={{ width: "100%", maxWidth: 288 }}>
             <Image
-              src="/images/iphone-wallet-automation.png"
+              src="/images/iphone-wallet-automation.webp"
               alt={t("automationScreenshotAlt")}
               width={1179}
               height={1343}

@@ -64,7 +64,7 @@ Explicit idempotency keys are limited to 200 characters and deduplication is per
 stable key for retries of the same purchase and distinct keys for separate identical purchases.
 
 The worker sends the raw Wallet payload, receipt time, base currency and candidate categories
-to OpenAI with `store: false`. Unlike forecast interpretation, this integration transmits raw
+to OpenAI with `store: false`. This integration transmits raw
 purchase information. Enable it only if that data flow is acceptable. Keep tokens in the
 Shortcut's private configuration, use HTTPS, and exclude raw payloads and secrets from shared
 logs and support reports. The personal token authorizes this import endpoint, not general
@@ -94,7 +94,7 @@ token and connected app is refused (403). Two ways to authenticate, with the sam
 | --- | --- |
 | **Activity** | Income and expenses, categories, recurring movements, notifications |
 | **Wealth** | Accounts, debts, investments and assets (including the asset and asset return matrices, which name each account and position), pension funds, target portfolio |
-| **Insights** | Overview, net worth, cash flow matrix, forecasts, settings — aggregates only: the overview's recent movements and positions need Activity / Wealth read |
+| **Insights** | Overview, net worth, cash flow matrix, settings — aggregates only: the overview's recent movements and positions need Activity / Wealth read |
 | Level per area | No access · Read · Read and write |
 | **Deletions** | Off by default; unlocks the delete tools of the areas set to read and write |
 | Token expiry | 7, 30, 90 or 365 days (required) |
@@ -105,16 +105,16 @@ outside them is a JSON-RPC `-32602` error). Read tools carry `readOnlyHint`, edi
 passwords, Wallet and push tokens and the MCP switch itself are not exposed.
 
 Results are sized for a model, not for the web app: owner ids, row timestamps and null fields are
-left out, and histories (net worth, portfolio, benchmark, balance snapshots, forecast bands) come
-one point per period, with `from`, `to` and `interval` arguments (default a month; a year for the
-forecast; balance snapshots default to the last 12 months; the benchmark takes only `interval`, its
+left out, and histories (net worth, portfolio, benchmark, balance snapshots) come
+one point per period, with `from`, `to` and `interval` arguments (default a month;
+balance snapshots default to the last 12 months; the benchmark takes only `interval`, its
 returns and beta covering the whole history). Numbers keep the database's precision. Movement lists
 default to 50 rows. A newer client's `server/discover` probe (2026-07-28) gets the `400` that makes it
 fall back to `initialize`; the audit log records it as ok.
 
 ### Tools
 
-28 tools, grouped so a model finds the right one: what kind of record a call is about goes in an
+26 tools, grouped so a model finds the right one: what kind of record a call is about goes in an
 argument (`entity`, `kind`, `action`), not in the tool name.
 
 | Area | Level | Tool | Chooses with | Does |
@@ -141,8 +141,7 @@ argument (`entity`, `kind`, `action`), not in the tool name.
 | Wealth | write | `import_wealth_csv` | `kind`: investment_transactions · balance_snapshots · pension_contributions · pension_valuations · pension_unit_prices | Import rows from a table |
 | Wealth | delete | `delete_wealth` | `entity` (12 kinds) | Delete one record |
 | Wealth | delete | `delete_balance_history` | `target`: account_category · all_debts | Delete a whole balance history |
-| Insights | read | `get_dashboard`, `net_worth_history`, `cashflow_matrix`, `get_analysis`, `get_settings` | — | Aggregates |
-| Insights | write | `refresh_analysis` | — | Queue a new forecast |
+| Insights | read | `get_dashboard`, `net_worth_history`, `cashflow_matrix`, `get_settings` | — | Aggregates |
 
 Writes take the record in `data`. Its schema describes every field: what it means, its limits, which
 kind of record it belongs to and whether a new record needs it. A field of another kind of record is

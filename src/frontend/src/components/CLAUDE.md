@@ -42,7 +42,7 @@ Check this folder (and `ui/`) before writing new markup. Compose existing pieces
   as `placeholderData` (`hooks/use-expenses.ts`), so the scroll position stays put.
 - `accounts-ledger.tsx` — Wealth → Accounts: one table of accounts and debts. Values change only via the
   edit dialog, whose date the backend records as that day's snapshot.
-- `charts/` — `net-worth-chart`, `allocation-chart`, `pension-chart`, `forecast-fan-chart`, `cashflow-sankey`
+- `charts/` — `net-worth-chart`, `allocation-chart`, `pension-chart`, `cashflow-sankey`
   (shadcn Chart + Recharts, ECharts via `evilcharts/`; canvas fonts from `chartTheme`). ECharts wrappers
   hide the canvas from assistive tech and render `ChartDataTable` (sr-only) with the tooltip values.
 - Dialogs: shared `ui/dialog.tsx` (bottom sheet on mobile, 1rem from every edge on desktop). A movement

@@ -27,9 +27,9 @@ and follow changes over time, on a phone or desktop browser.
   income or expenses for regular payments and review upcoming movements.
 
 Everything sits in a sidebar that folds to icons on larger screens and opens as a sheet on
-phones. Under **Workspace**, use **Analysis** to explore financial forecasts over 1–20 years,
+phones. Under **Workspace**, use
 **Matrices** to compare asset values, returns and cash flow across periods, and **Imports** to
-bring in existing records. Forecasts are estimates, not guarantees or financial advice.
+bring in existing records.
 
 Bring existing records through the supported transaction, investment and balance-history
 [imports](docs/integrations.md#imports). An optional iPhone Wallet automation records purchases

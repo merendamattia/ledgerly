@@ -71,7 +71,6 @@ test.each([
   ["list_debt_snapshots", "month"],
   ["holdings_history", "month"],
   ["net_worth_history", "month"],
-  ["get_analysis", "year"],
 ])("%s accepts a date range and sampling interval", (name, defaultInterval) => {
   const { shape, input } = seriesTool(name);
   const range = { from: "2026-01-01", to: "2026-03-31", interval: "week" };
@@ -147,30 +146,6 @@ test.each([
   expect(project(rows, [], input.parse({ from: "2026-01-20" }))).toEqual([
     { date: "2026-01-31", ...amounts }, february,
   ]);
-});
-
-test("get_analysis keeps p10, p50, p90 and mean from each year's last forecast point", () => {
-  const { project, input } = seriesTool("get_analysis");
-  const june = { date: "2026-06-30", p10: 90, p50: 100, p90: 130, mean: 105 };
-  const december = { date: "2026-12-31", p10: 100, p50: 130, p90: 160, mean: 135 };
-  const nextYear = { date: "2027-01-31", p10: 110, p50: 140, p90: 180, mean: 145 };
-  const payload = {
-    baseCurrency: "EUR",
-    series: { netWorth: [nextYear, { ...december, p25: 115, p75: 145, min: 95, max: 170 }, june] },
-    contributions: { netWorth: [
-      { date: june.date, savings: 40, marketReturn: 10 },
-      { date: december.date, savings: 80, marketReturn: 20 },
-    ] },
-  };
-  const data = { generation: { status: "COMPLETED" }, forecast: { payload } };
-  const result = project(data, [], input.parse({}));
-  expect(result).toMatchObject({
-    generation: data.generation,
-    forecast: { baseCurrency: "EUR", contributions: {
-      netWorth: [{ date: december.date, savings: 80, marketReturn: 20 }],
-    } },
-  });
-  expect(result).toHaveProperty("forecast.series", { netWorth: [december, nextYear] });
 });
 
 test("holdings_benchmark takes only an interval, so its returns and beta match the series", () => {
