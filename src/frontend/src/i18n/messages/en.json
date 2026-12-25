@@ -1054,7 +1054,7 @@
     "balance": "Balance",
     "balanceHint": "Income minus spending and investments",
     "savingsRate12m": "Savings rate (12m)",
-    "savedInvested12m": "saved and invested over 12 months",
+    "saved12m": "net savings over 12 months",
     "categoriesTracked": "Categories tracked",
     "categoriesHint": "income + expense + investment",
     "recordsSince": "Monthly records since {month}",

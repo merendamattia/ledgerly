@@ -17,7 +17,8 @@ export interface ComparisonRow {
 /** Renders one comparison metric over a center-origin diverging delta bar. */
 function MetricRow({ row, currency }: { row: ComparisonRow; currency: string }) {
   const delta = row.prev !== 0 ? ((row.curr - row.prev) / Math.abs(row.prev)) * 100 : 0;
-  const up = delta >= 0;
+  // From the amounts, not the percent: with nothing to compare to, the percent is always 0.
+  const up = row.curr >= row.prev;
   const good = row.goodWhenUp ? up : !up;
   const tone = good ? "text-positive" : "text-negative-ink";
   const fill = good ? "bg-positive" : "bg-negative";

@@ -18,6 +18,7 @@ import { ChartMenu } from "@/components/chart-menu";
 import { NetWorthCompositionChart } from "@/components/charts/net-worth-composition-chart";
 import { AllocationChart } from "@/components/charts/allocation-chart";
 import { CashFlowChart } from "@/components/charts/cashflow-chart";
+import { netSavings, savingsRate } from "@/components/cashflow/savings";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useDashboard, useNetWorthHistory, type DashboardData } from "@/hooks/use-dashboard";
 import { useInvestmentTransactions } from "@/hooks/use-investments";
@@ -156,10 +157,7 @@ export default function OverviewPage() {
   const debts = nw?.debts ?? 0;
 
   const cashFlow = data?.cashFlowMonth ?? { income: 0, expense: 0, investment: 0 };
-  const monthlyLiquidNet = cashFlow.income - cashFlow.expense - cashFlow.investment;
-  const monthlySavings = monthlyLiquidNet + cashFlow.investment;
-  const savingsRate =
-    cashFlow.income > 0 ? Math.round((monthlySavings / cashFlow.income) * 100) : 0;
+  const monthlyRate = savingsRate(cashFlow);
 
   const nwHistory = useNetWorthHistory();
   const historyWindow = useMemo(() => {
@@ -374,8 +372,8 @@ export default function OverviewPage() {
         )}
       >
         <span className="text-xs font-medium text-muted-foreground">{tr("monthlyCashFlow")}</span>
-        <MoneyAmount value={monthlySavings} currency={currency} colored signed className="mt-1 text-xl font-semibold" />
-        <span className="mt-1 text-xs text-muted-foreground">{tr.rich("savingsRate", { rate: savingsRate, n: () => <PrivateNumber text={`${savingsRate}%`} /> })}</span>
+        <MoneyAmount value={netSavings(cashFlow)} currency={currency} colored signed className="mt-1 text-xl font-semibold" />
+        <span className="mt-1 text-xs text-muted-foreground">{tr.rich("savingsRate", { rate: monthlyRate, n: () => <PrivateNumber text={`${monthlyRate}%`} /> })}</span>
       </Card>
 
       {/* Income vs expenses — the row height is driven by the category card on

@@ -11,6 +11,14 @@ import { ComparisonCard } from "@/components/cashflow/comparison-card";
 import { AccumulatedCard } from "@/components/cashflow/accumulated-card";
 import { CategoryBreakdown } from "@/components/cashflow/category-breakdown";
 import { quartersSoFar, resolvePeriod, trailingRange, ytdRange, type Period } from "@/components/cashflow/periods";
+import {
+  accumulatedSavings,
+  cashflowTotals,
+  isInvestmentTx,
+  monthBuckets,
+  netSavings,
+  savingsRate,
+} from "@/components/cashflow/savings";
 import { ChartMenu } from "@/components/chart-menu";
 import { FilterChoice } from "@/components/filter-choice";
 import { MonthPicker } from "@/components/month-picker";
@@ -31,19 +39,6 @@ const CashFlowSankey = dynamic(
   },
 );
 
-/** Sums all transactions matching one cashflow direction. */
-const sumOf = (tx: Transaction[], dir: "INCOME" | "EXPENSE") =>
-  tx.filter((t) => t.direction === dir).reduce((s, t) => s + t.amount, 0);
-
-const INVESTMENT_CATEGORY_RE =
-  /invest|etf|stock|equit|azion|crypto|btc|fund|fond[oi]?|bond|obblig|pac|accumul/i;
-
-/** Investment buys booked as expenses are savings/capital moves, not spending. */
-const isInvestmentTx = (t: Transaction) =>
-  t.direction === "EXPENSE" && INVESTMENT_CATEGORY_RE.test(t.category?.name ?? "");
-
-const spendingTx = (tx: Transaction[]) => tx.filter((t) => !isInvestmentTx(t));
-
 /** Groups transactions of one direction by category, sorted from high to low. */
 function byCategory(tx: Transaction[], dir: "INCOME" | "EXPENSE", fallback: string) {
   const map = new Map<string, number>();
@@ -53,20 +48,6 @@ function byCategory(tx: Transaction[], dir: "INCOME" | "EXPENSE", fallback: stri
     map.set(name, (map.get(name) ?? 0) + t.amount);
   }
   return [...map.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
-}
-
-/** Builds per-month income, expense and investment buckets in ascending month order. */
-function monthBuckets(tx: Transaction[]) {
-  const buckets = new Map<string, { month: string; income: number; expense: number; investment: number }>();
-  for (const t of tx) {
-    const month = t.date.slice(0, 7);
-    const b = buckets.get(month) ?? { month, income: 0, expense: 0, investment: 0 };
-    if (t.direction === "INCOME") b.income += t.amount;
-    else if (isInvestmentTx(t)) b.investment += t.amount;
-    else b.expense += t.amount;
-    buckets.set(month, b);
-  }
-  return [...buckets.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
 
 /** `yyyy-mm` period value of the month holding `d`. */
@@ -114,51 +95,21 @@ export default function CashFlowPage() {
 
   const tx = useMemo(() => current.data ?? [], [current.data]);
   const prevTx = useMemo(() => previous.data ?? [], [previous.data]);
-  const spendTx = useMemo(() => spendingTx(tx), [tx]);
-  const prevSpendTx = useMemo(() => spendingTx(prevTx), [prevTx]);
-  const investment = useMemo(
-    () => tx.filter(isInvestmentTx).reduce((sum, t) => sum + t.amount, 0),
-    [tx],
-  );
-  const prevInvestment = useMemo(
-    () => prevTx.filter(isInvestmentTx).reduce((sum, t) => sum + t.amount, 0),
-    [prevTx],
-  );
-
-  const income = sumOf(tx, "INCOME");
-  const expense = sumOf(spendTx, "EXPENSE");
-  const liquidNet = income - expense - investment;
-  const netSavings = liquidNet + investment;
-  const savingsRate = income > 0 ? Math.round((netSavings / income) * 100) : 0;
-
-  const prevIncome = sumOf(prevTx, "INCOME");
-  const prevExpense = sumOf(prevSpendTx, "EXPENSE");
-  const prevLiquidNet = prevIncome - prevExpense - prevInvestment;
+  const spendTx = useMemo(() => tx.filter((t) => !isInvestmentTx(t)), [tx]);
+  const totals = useMemo(() => cashflowTotals(tx), [tx]);
+  const prevTotals = useMemo(() => cashflowTotals(prevTx), [prevTx]);
+  const { income, expense, investment } = totals;
 
   const expenseCats = useMemo(() => byCategory(spendTx, "EXPENSE", t("uncategorized")), [spendTx, t]);
   const incomeCats = useMemo(() => byCategory(tx, "INCOME", t("otherIncome")), [tx, t]);
 
   const trendSeries = useMemo(() => monthBuckets(trend.data ?? []), [trend.data]);
 
-  // Accumulated savings (YTD): running net total, this-month contribution, and a
-  // monthly cumulative series for the sparkline.
-  const ytdData = useMemo(() => {
-    const months = monthBuckets(accumulated.data ?? []);
-    const series = months.reduce<number[]>((acc, m) => {
-      const prev = acc.length ? acc[acc.length - 1] : 0;
-      acc.push(prev + m.income - m.expense);
-      return acc;
-    }, []);
-    const total = series.length ? series[series.length - 1] : 0;
-    // The card is always year-to-date, so "this month" is the calendar month, not the picked period.
-    const thisMonth = ytd.to.slice(0, 7);
-    const monthDelta = (months.find((m) => m.month === thisMonth) ?? { income: 0, expense: 0 }) as {
-      income: number;
-      expense: number;
-      investment?: number;
-    };
-    return { total, series, monthDelta: monthDelta.income - monthDelta.expense };
-  }, [accumulated.data, ytd.to]);
+  // The card is always year-to-date, so "this month" is the calendar month, not the picked period.
+  const ytdData = useMemo(
+    () => accumulatedSavings(accumulated.data ?? [], ytd.to.slice(0, 7)),
+    [accumulated.data, ytd.to],
+  );
 
   return (
     <div className="flex flex-col gap-3 animate-fu md:gap-4">
@@ -187,11 +138,11 @@ export default function CashFlowPage() {
         <div className="lg:col-span-5">
           <BalanceCard
             subtitle={t("netSavingsPeriod", { period: rp.label })}
-            net={netSavings}
+            net={netSavings(totals)}
             income={income}
             expense={expense}
             investment={investment}
-            savingsRate={savingsRate}
+            savingsRate={savingsRate(totals)}
             currency={currency}
           />
         </div>
@@ -200,12 +151,12 @@ export default function CashFlowPage() {
             prevLabel={t("versus", { period: rp.prevLabel })}
             currency={currency}
             rows={[
-              { label: t("income"), prev: prevIncome, curr: income, goodWhenUp: true },
-              { label: t("expenses"), prev: prevExpense, curr: expense, goodWhenUp: false },
+              { label: t("income"), prev: prevTotals.income, curr: income, goodWhenUp: true },
+              { label: t("expenses"), prev: prevTotals.expense, curr: expense, goodWhenUp: false },
               {
                 label: t("netSavings"),
-                prev: prevLiquidNet + prevInvestment,
-                curr: netSavings,
+                prev: netSavings(prevTotals),
+                curr: netSavings(totals),
                 goodWhenUp: true,
               },
             ]}

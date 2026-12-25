@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { savingsPct } from "@/components/cashflow/savings";
 import { PrivateNumber } from "@/components/private-number";
 import { cn } from "@/lib/utils";
 import { formatNumber, formatPercent, monthLabel } from "@/lib/format";
@@ -91,12 +92,9 @@ export function CashflowMatrixTable({
   const incomeTotal = totalsOf(income, n);
   const investmentTotal = totalsOf(investment, n);
   const balance = incomeTotal.map((inc, i) => inc - expenseTotal[i] - investmentTotal[i]);
-  const saved = balance.map((v, i) => v + investmentTotal[i]);
-  // Savings rate per column counts both net savings and invested capital.
-  const savingsRate = (column: Column) => {
-    const inc = cellValue(incomeTotal, column);
-    return inc === 0 ? null : (cellValue(saved, column) / inc) * 100;
-  };
+  // The balance is the net savings: what is left after spending and investments.
+  const savingsRate = (column: Column) =>
+    savingsPct(cellValue(balance, column), cellValue(incomeTotal, column));
 
   const isSummary = (c: Column) => c.kind !== "month";
 

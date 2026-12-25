@@ -1053,7 +1053,7 @@
     "balance": "Saldo",
     "balanceHint": "Entrate meno spese e investimenti",
     "savingsRate12m": "Tasso di risparmio (12m)",
-    "savedInvested12m": "risparmiati e investiti in 12 mesi",
+    "saved12m": "di risparmio netto in 12 mesi",
     "categoriesTracked": "Categorie monitorate",
     "categoriesHint": "entrate + spese + investimenti",
     "recordsSince": "Registrazioni mensili da {month}",
