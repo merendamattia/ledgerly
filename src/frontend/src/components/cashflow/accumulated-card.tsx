@@ -38,8 +38,7 @@ export function AccumulatedCard({
               : "inline-block w-fit rounded-full bg-negative/10 px-2.5 py-1 text-xs font-semibold text-negative-ink"
           }
         >
-          {positive ? "+" : ""}
-          <MoneyAmount value={Math.abs(monthDelta)} currency={currency} /> {t("thisMonth")}
+          <MoneyAmount value={monthDelta} currency={currency} signed /> {t("thisMonth")}
         </span>
       </div>
       <div className="mt-auto pt-4">

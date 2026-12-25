@@ -43,6 +43,8 @@ Financial accounts under **Accounts** are separate from these user logins.
 5. Review **Overview** and **Cash Flow**. The Cash Flow diagram shows each expense category
    separately, including the smallest amounts. In **Matrices**, swipe across periods on a phone
    while the first column keeps the row label in view.
+   On **Cash Flow**, net savings is income minus ordinary expenses minus investment contributions,
+   and the savings rate is that amount as a share of income.
 
 Use [Imports](integrations.md#imports) for supported existing records. Preview and reconcile them
 before committing. Wallet automation and notifications are optional, configured from

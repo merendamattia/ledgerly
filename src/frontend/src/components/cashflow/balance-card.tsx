@@ -72,7 +72,7 @@ export function BalanceCard({
             {t("investments")}
           </div>
           <div className="mt-1.5 font-mono text-base font-semibold tabular-nums xl:text-xl">
-            <MoneyAmount value={investment} currency={currency} signed />
+            <MoneyAmount value={investment} currency={currency} />
           </div>
         </div>
       </div>
