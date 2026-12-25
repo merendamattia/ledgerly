@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { accumulatedSavings, cashflowTotals, monthBuckets, netSavings, savingsRate } from "./savings";
+import { accumulatedSavings, cashflowTotals, monthBuckets, netSavings, savingsPct, savingsRate } from "./savings";
 
 /** A synthetic movement; the category name decides whether an expense is an investment. */
 const tx = (date: string, direction: "INCOME" | "EXPENSE", amount: number, category: string | null = null) => ({
@@ -36,6 +36,8 @@ test("the rate stays 0 without income, while net savings still counts the outflo
   const totals = { income: 0, expense: 50, investment: 100 };
   expect(netSavings(totals)).toBe(-150);
   expect(savingsRate(totals)).toBe(0);
+  // Matrices show a dash instead of a rate for a column without income.
+  expect(savingsPct(-150, 0)).toBeNull();
 });
 
 test("accumulated savings, its series and the month delta follow the same formula", () => {

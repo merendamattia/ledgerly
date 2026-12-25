@@ -1,4 +1,4 @@
-// The Cash flow page's one definition of net savings: income − ordinary expenses − investments.
+// The app's one definition of net savings (Overview, Cash flow, Matrices): income − ordinary expenses − investments.
 // Investment buys are booked as EXPENSE transactions, so they are split out of spending first
 // and then deducted exactly once.
 
@@ -53,9 +53,12 @@ export function monthBuckets(tx: Movement[]): (CashflowTotals & { month: string 
 export const netSavings = ({ income, expense, investment }: CashflowTotals) =>
   income - expense - investment;
 
+/** Net savings as a percent of income; null without income. */
+export const savingsPct = (net: number, income: number) => (income > 0 ? (net / income) * 100 : null);
+
 /** Net savings as a whole percent of income; 0 without income. */
 export const savingsRate = (totals: CashflowTotals) =>
-  totals.income > 0 ? Math.round((netSavings(totals) / totals.income) * 100) : 0;
+  Math.round(savingsPct(netSavings(totals), totals.income) ?? 0);
 
 /** Running net savings by month, their total, and what `thisMonth` (`yyyy-mm`) contributed. */
 export function accumulatedSavings(tx: Movement[], thisMonth: string) {

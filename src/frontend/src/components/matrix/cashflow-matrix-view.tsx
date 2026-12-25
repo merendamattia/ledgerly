@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { MobileIconButton } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PrivateNumber } from "@/components/private-number";
+import { savingsPct } from "@/components/cashflow/savings";
 import { CashflowMatrixTable } from "@/components/matrix/cashflow-matrix-table";
 import { useCashflowMatrix, type CashflowMatrix } from "@/hooks/use-cashflow-matrix";
 import { formatMoney, formatPercent, monthLabel } from "@/lib/format";
@@ -61,13 +62,12 @@ export function CashflowMatrixView() {
   const incomeTotal = data ? totals(data.income, n) : [];
   const investmentTotal = data ? totals(data.investment, n) : [];
   const balance = incomeTotal.map((v, i) => v - expenseTotal[i] - investmentTotal[i]);
-  const saved = balance.map((v, i) => v + investmentTotal[i]);
 
   // Latest month figures + trailing-12-month savings rate for the ribbon.
   const lastBalance = n > 0 ? balance[n - 1] : null;
   const window12 = (series: number[]) => series.slice(Math.max(0, n - 12)).reduce((a, b) => a + b, 0);
-  const income12 = window12(incomeTotal);
-  const savings12 = income12 === 0 ? null : (window12(saved) / income12) * 100;
+  const saved12 = window12(balance);
+  const savings12 = savingsPct(saved12, window12(incomeTotal));
   const categoryCount = data ? data.expense.length + data.income.length + data.investment.length : null;
 
   return (
@@ -110,9 +110,9 @@ export function CashflowMatrixView() {
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-mono font-semibold text-foreground">
-              <PrivateNumber text={formatMoney(window12(saved), base)} />
+              <PrivateNumber text={formatMoney(saved12, base)} />
             </span>
-            {t("savedInvested12m")}
+            {t("saved12m")}
           </div>
         </Card>
 
