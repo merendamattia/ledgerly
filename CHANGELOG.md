@@ -1,3 +1,11 @@
+## [2.10.6](https://github.com/merendamattia/ledgerly/compare/v2.10.5...v2.10.6) (2026-12-25)
+
+
+### Bug Fixes
+
+* **cashflow:** deduct investments from net savings ([2b3284b](https://github.com/merendamattia/ledgerly/commit/2b3284be3d5c08bb7c4166ed3203a35782945eca)), closes [#104](https://github.com/merendamattia/ledgerly/issues/104)
+* **frontend:** use one net savings formula in overview and matrices ([56ea7d7](https://github.com/merendamattia/ledgerly/commit/56ea7d78988a93ba79bc6f24a62cca71d2fb4506)), closes [#104](https://github.com/merendamattia/ledgerly/issues/104)
+
 ## [2.10.5](https://github.com/merendamattia/ledgerly/compare/v2.10.4...v2.10.5) (2026-12-19)
 
 
